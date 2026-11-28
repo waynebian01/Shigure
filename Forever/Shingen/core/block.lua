@@ -91,8 +91,31 @@ colorBars:SetFrameStrata(COLOR_BARS_STRATA)
 colorBars:SetFrameLevel(COLOR_BARS_LEVEL)
 
 local pixelTextures = {}
+local pixelWriteCache = {}
+local pixelLayoutVersion = 0
+
+-- 秘密通道不参与比较；普通通道只在完整编码变化时提交给纹理。
+local function SetPixelColor(tex, r, g, b, a)
+    if issecretvalue(r) or issecretvalue(g) or issecretvalue(b) or issecretvalue(a) then
+        pixelWriteCache[tex] = nil
+        tex:SetColorTexture(r, g, b, a)
+        return
+    end
+    local previous = pixelWriteCache[tex]
+    if previous and previous[1] == r and previous[2] == g and previous[3] == b and previous[4] == a then return end
+    tex:SetColorTexture(r, g, b, a)
+    if not previous then previous = {}; pixelWriteCache[tex] = previous end
+    previous[1], previous[2], previous[3], previous[4] = r, g, b, a
+end
+
+function Shingen:ResetPixelWriteCache()
+    wipe(pixelWriteCache)
+    pixelLayoutVersion = pixelLayoutVersion + 1
+    if self.InvalidateNameplatePixels then self:InvalidateNameplatePixels() end
+end
 
 local function AnchorPixelTexture(tex, i)
+    pixelWriteCache[tex] = nil
     tex:SetSize(BLOCK_FIX_CONFIG.blockWidth, BLOCK_FIX_CONFIG.blockHeight)
     tex:ClearAllPoints()
     tex:SetPoint("TOPLEFT", colorBars, "TOPLEFT",
@@ -113,7 +136,7 @@ end
 local function DrawBlockEndMarker()
     local tex = createTextureByIndex(BLOCK_FIX_CONFIG.blockCount)
     if tex then
-        tex:SetColorTexture(BLOCK_END_COLOR[1], BLOCK_END_COLOR[2], BLOCK_END_COLOR[3], BLOCK_END_COLOR[4])
+        SetPixelColor(tex, BLOCK_END_COLOR[1], BLOCK_END_COLOR[2], BLOCK_END_COLOR[3], BLOCK_END_COLOR[4])
     end
 end
 
@@ -123,7 +146,7 @@ function Shingen:CreateTexture(i, b)
     local tex = createTextureByIndex(i)
     if tex then
         local r, g = EncodeBlockChannels(i)
-        tex:SetColorTexture(r, g, b, 1)
+        SetPixelColor(tex, r, g, b, 1)
     end
 end
 
@@ -134,10 +157,10 @@ function Shingen:CreateNumberTexture(index, value)
     local scheme = math.floor((index - 1) / BLOCK_SCHEME_SPAN)
     local position = index - scheme * BLOCK_SCHEME_SPAN
     local marker = createTextureByIndex(index)
-    marker:SetColorTexture((4 + scheme) / 255, position / 255,
+    SetPixelColor(marker, (4 + scheme) / 255, position / 255,
         (BLOCK_FIX_CONFIG.capacity / BLOCK_SCHEME_SPAN) / 255, 1)
     local payload = createTextureByIndex(index + 1)
-    payload:SetColorTexture(math.floor(value / 65536) / 255,
+    SetPixelColor(payload, math.floor(value / 65536) / 255,
         (math.floor(value / 256) % 256) / 255, (value % 256) / 255, 1)
 end
 
@@ -146,11 +169,11 @@ local npcIdPixelIndex = nil
 
 -- 两格 RGB 施法协议：定位格 (R=4..7, G=格号, B=容量档位)，下一格绘制原始 spellID。
 local function SpellRgbText(unit)
-    local _, _, _, _, _, _, _, _, castingSpellID = UnitCastingInfo(unit)
+    local _, _, _, _, _, _, _, _, castingSpellID = Shingen:ReadUnitCastInfo(unit, false)
     local ok, formatted = pcall(string.format, "|cFF%06X█|r", castingSpellID)
     if ok then return true, formatted end
 
-    local _, _, _, _, _, _, _, channelSpellID = UnitChannelInfo(unit)
+    local _, _, _, _, _, _, _, channelSpellID = Shingen:ReadUnitCastInfo(unit, true)
     ok, formatted = pcall(string.format, "|cFF%06X█|r", channelSpellID)
     if ok then return true, formatted end
     return false, nil
@@ -208,17 +231,21 @@ local function RefreshRgbPixel(index, getText, unit)
     end
 
     local frame = entry.frame
-    frame:SetSize(BLOCK_FIX_CONFIG.blockWidth, BLOCK_FIX_CONFIG.blockHeight)
-    frame:ClearAllPoints()
-    frame:SetPoint("TOPLEFT", colorBars, "TOPLEFT", index * BLOCK_FIX_CONFIG.blockWidth, 0)
+    -- 几何只由布局代次决定；秘密文字继续每次提交原生字体。
+    if entry.layoutVersion ~= pixelLayoutVersion then
+        frame:SetSize(BLOCK_FIX_CONFIG.blockWidth, BLOCK_FIX_CONFIG.blockHeight)
+        frame:ClearAllPoints()
+        frame:SetPoint("TOPLEFT", colorBars, "TOPLEFT", index * BLOCK_FIX_CONFIG.blockWidth, 0)
+        entry.layoutVersion = pixelLayoutVersion
+    end
 
     local scheme = math.floor((index - 1) / BLOCK_SCHEME_SPAN)
     local position = index - scheme * BLOCK_SCHEME_SPAN
     local marker = createTextureByIndex(index)
-    marker:SetColorTexture((4 + scheme) / 255, position / 255,
+    SetPixelColor(marker, (4 + scheme) / 255, position / 255,
         (BLOCK_FIX_CONFIG.capacity / BLOCK_SCHEME_SPAN) / 255, 1)
     local payload = createTextureByIndex(index + 1)
-    payload:SetColorTexture(0, 0, 0, 1)
+    SetPixelColor(payload, 0, 0, 0, 1)
 
     local hasText, formatted = getText(unit)
     if hasText then
@@ -231,6 +258,12 @@ end
 
 function Shingen:RefreshRgbSpellPixel(index, unit)
     RefreshRgbPixel(index, SpellRgbText, unit)
+end
+
+function Shingen:RefreshRgbNumberPixel(index, value)
+    local ok, formatted = pcall(string.format, "|cFF%06X█|r", value)
+    RefreshRgbPixel(index, function() return ok, formatted end)
+    return ok
 end
 
 function Shingen:ClearNpcIdPixel()
@@ -258,7 +291,7 @@ function Shingen:ClearNameplateTexture(i)
     if i > BLOCK_FIX_CONFIG.capacity then return end
     local tex = createTextureByIndex(i)
     if tex then
-        tex:SetColorTexture(0, 0, 0, 1)
+        SetPixelColor(tex, 0, 0, 0, 1)
     end
 end
 
@@ -266,6 +299,7 @@ Shingen.MainPixelCount = BLOCK_FIX_CONFIG.capacity
 Shingen.MainPixelMaxCount = BLOCK_MAX_CAPACITY
 
 function Shingen:ClearAllTextures()
+    self:ResetPixelWriteCache()
     for i = 1, BLOCK_FIX_CONFIG.capacity do
         self:CreateTexture(i, 0)
     end
@@ -284,6 +318,8 @@ function Shingen:ApplyMainPixelCapacity(required)
     end
 
     if capacity ~= BLOCK_FIX_CONFIG.capacity then
+        pixelLayoutVersion = pixelLayoutVersion + 1
+        if self.InvalidateNameplatePixels then self:InvalidateNameplatePixels() end
         BLOCK_FIX_CONFIG.capacity = capacity
         BLOCK_FIX_CONFIG.blockCount = capacity + 1
         BLOCK_FIX_CONFIG.blockWidth = screenWidth / BLOCK_FIX_CONFIG.blockCount
@@ -328,7 +364,7 @@ countClampBar:SetMinMaxValues(0, 255)
 
 local createdCountPixels = {}
 local spellIdToCountPixel = {}
-local creatureTypePixel = nil
+local creatureTypePixels = {}
 local playerLevelPixel = nil
 local BAR_EVENTS = { "SPELL_UPDATE_USES", "PLAYER_ENTERING_WORLD", "SPELL_UPDATE_CHARGES" }
 local UNIT_AURA_REBIND_ORDER = { "player", "target", "focus", "boss1", "boss2", "boss3", "boss4", "boss5" }
@@ -380,17 +416,18 @@ local function ReleaseCountPixel(frame)
     frame:SetParent(nil)
 end
 
-function Shingen:CreateCountPixel(valueType, spellId, index)
+function Shingen:CreateCountPixel(valueType, spellId, index, spellInfo)
     if spellIdToCountPixel[spellId] then
         return spellIdToCountPixel[spellId]
     end
 
     local frame = CreateSecretCountPixel(index, function()
-        if not self:IsSpellKnown(spellId) then return 0 end
+        local spellIdentifier, knownSpellID = self:ResolveCooldownSpell(spellId, spellInfo)
+        if not knownSpellID or not self:IsSpellKnown(knownSpellID) then return 0 end
         if valueType == "castCount" then
-            return C_Spell.GetSpellCastCount(spellId)
+            return C_Spell.GetSpellCastCount(spellIdentifier)
         elseif valueType == "charge" then
-            local charges = C_Spell.GetSpellCharges(spellId)
+            local charges = C_Spell.GetSpellCharges(spellIdentifier)
             if charges then return charges.currentCharges end
         end
         return 0
@@ -401,24 +438,24 @@ function Shingen:CreateCountPixel(valueType, spellId, index)
 end
 
 function Shingen:ClearCreatureTypePixel()
-    if creatureTypePixel then
-        ReleaseCountPixel(creatureTypePixel)
-        creatureTypePixel = nil
+    for key, frame in pairs(creatureTypePixels) do
+        ReleaseCountPixel(frame)
+        creatureTypePixels[key] = nil
     end
 end
 
-function Shingen:CreateCreatureTypePixel(index)
-    self:ClearCreatureTypePixel()
-    creatureTypePixel = CreateSecretCountPixel(index, function()
-        if not UnitExists("target") then return 0 end
-        local _, id = UnitCreatureType("target")
+function Shingen:CreateCreatureTypePixel(key, unit, index)
+    creatureTypePixels[key] = CreateSecretCountPixel(index, function()
+        if not UnitExists(unit) then return 0 end
+        local _, id = UnitCreatureType(unit)
         return id
-    end, { "PLAYER_ENTERING_WORLD", "PLAYER_TARGET_CHANGED" })
+    end, { "PLAYER_ENTERING_WORLD", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED",
+        "UPDATE_MOUSEOVER_UNIT", "INSTANCE_ENCOUNTER_ENGAGE_UNIT" })
 end
 
 function Shingen:RefreshCreatureTypePixel()
-    if creatureTypePixel then
-        local refresh = creatureTypePixel:GetScript("OnEvent")
+    for _, frame in pairs(creatureTypePixels) do
+        local refresh = frame:GetScript("OnEvent")
         if refresh then refresh() end
     end
 end
@@ -1270,6 +1307,8 @@ end
 local GROUP_ROLE_ZERO_AURA_ID = 27827
 local groupAuraContainers = {}        -- [memberIndex] = AuraContainer
 local groupRoleOverlayContainers = {} -- [memberIndex] = AuraContainer
+local groupPlayerDebuffContainers = {} -- [memberIndex][rank] = { host, container }
+local PLAYER_DEBUFF_FIELDS = { "playerDebuff1", "playerDebuff2", "playerDebuff3" }
 
 local function CollectGroupAuraDefs(auraTable)
     local defs = {}
@@ -1321,6 +1360,64 @@ function Shingen:ReleaseGroupAuraContainers()
         ReleaseFrame(container)
         groupRoleOverlayContainers[memberIndex] = nil
     end
+    for memberIndex, entries in pairs(groupPlayerDebuffContainers) do
+        for _, entry in pairs(entries) do
+            ReleaseFrame(entry.container)
+            entry.host:Hide()
+            entry.host:SetParent(nil)
+        end
+        groupPlayerDebuffContainers[memberIndex] = nil
+    end
+end
+
+-- 三个独立分组使用同一原生排序；裁剪每组的第 N 个位置，避免槽位重复选中第一个光环。
+local function CreateGroupPlayerDebuffContainer(memberIndex, rank, offset, groups)
+    EnsureAuraContainerLoaded()
+    local index = GroupAuraPixelIndex(groups, memberIndex, offset)
+    local host = CreateFrame("Frame", nil, UIParent)
+    host:SetSize(AURA_BLOCK_W, AURA_BLOCK_H)
+    host:SetPoint("TOPLEFT", UIParent, "TOPLEFT", AuraBlockXOffset(index), 0)
+    host:SetClipsChildren(true)
+    host:SetFrameStrata(AURA_DURATION_STRATA)
+    host:SetFrameLevel(AURA_DURATION_LEVEL)
+    local container = CreateFrame("AuraContainer", nil, host, "CustomAuraContainerTemplate")
+    container:SetPoint("TOPLEFT", host, "TOPLEFT", -(rank - 1) * AURA_BLOCK_W, 0)
+    container:SetFlowLayoutPadding(0, 0, 0, 0)
+    container:SetFlowLayoutMaximumLineSize(AURA_BLOCK_W * 3 + 1)
+    local r, g = EncodeBlockChannels(index)
+    local curve = C_CurveUtil.CreateColorCurve()
+    curve:SetType(Enum.LuaCurveType.Linear)
+    -- 永久光环总时长为 0，沿用现有光环的 255 表示；限时值不足 1 秒为 1。
+    curve:AddPoint(0, CreateColor(r, g, 1, 1))
+    curve:AddPoint(0.001, CreateColor(r, g, 1 / 255, 1))
+    curve:AddPoint(1, CreateColor(r, g, 1 / 255, 1))
+    curve:AddPoint(255, CreateColor(r, g, 1, 1))
+    container:AddAuraGroup("player_debuff", "HARMFUL", {
+        candidateFilters = { isFromPlayerOrPlayerPet = true },
+        maxFrameCount = 3,
+        sortMethod = AuraContainerSortMethod.Default,
+        sortDirection = AuraContainerSortDirection.Normal,
+        layout = { elementSpacing = 0, elementWidth = AURA_BLOCK_W, elementHeight = AURA_BLOCK_H },
+        initializeFrame = function(button)
+            button:SetSize(AURA_BLOCK_W, AURA_BLOCK_H)
+            button:SetClipsChildren(true)
+            ConfigureAuraButtonMouse(button)
+            local text = button:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+            text:SetPoint("CENTER", button, "CENTER", 0, 0)
+            text:SetJustifyH("CENTER")
+            text:SetJustifyV("MIDDLE")
+            text:SetFontHeight(88)
+            text:SetFixedColor(false)
+            local binding = C_DurationUtil.CreateDurationTextBinding()
+            binding:SetZeroDurationText(AURA_DURATION_CHAR)
+            button:SetDurationText(text, {
+                binding = binding,
+                textFormat = { formatString = AURA_DURATION_CHAR, components = {} },
+                textColor = { curve = curve, property = Enum.DurationTextBindingProperty.TotalDuration },
+            })
+        end,
+    })
+    return { host = host, container = container }
 end
 
 local function CreateGroupMemberRoleOverlayContainer(memberIndex, groups)
@@ -1408,8 +1505,9 @@ function Shingen:RefreshGroupAuraContainers()
     local auraDefs = CollectGroupAuraDefs(groups.aura)
     local dispelDefs = CollectGroupDispelDefs(groups)
     local needsAuraContainer = #auraDefs > 0 or #dispelDefs > 0
+    local needsPlayerDebuffs = groups.playerDebuff1 or groups.playerDebuff2 or groups.playerDebuff3
     local needsRoleOverlay = groups.role ~= nil
-    if not needsAuraContainer and not needsRoleOverlay then
+    if not needsAuraContainer and not needsRoleOverlay and not needsPlayerDebuffs then
         self:ReleaseGroupAuraContainers()
         return
     end
@@ -1418,11 +1516,35 @@ function Shingen:RefreshGroupAuraContainers()
     local group = Shingen.group or {}
     local usedAuraContainers = {}
     local usedRoleOverlayContainers = {}
+    local usedPlayerDebuffContainers = {}
 
     for _, unit in ipairs(groupList) do
         local obj = group[unit]
         if obj and obj.index then
             local memberIndex = obj.index
+            if needsPlayerDebuffs then
+                usedPlayerDebuffContainers[memberIndex] = true
+                local entries = groupPlayerDebuffContainers[memberIndex]
+                if not entries then entries = {}; groupPlayerDebuffContainers[memberIndex] = entries end
+                for rank, field in ipairs(PLAYER_DEBUFF_FIELDS) do
+                    local offset = groups[field]
+                    if offset then
+                        local index = GroupAuraPixelIndex(groups, memberIndex, offset)
+                        if index > 0 and index <= BLOCK_FIX_CONFIG.capacity then
+                            local entry = entries[rank]
+                            if not entry then
+                                entry = CreateGroupPlayerDebuffContainer(memberIndex, rank, offset, groups)
+                                entries[rank] = entry
+                            end
+                            entry.unit = unit
+                            entry.container:SetUnit(unit)
+                            entry.container:SetEnabled(true)
+                            entry.host:Show()
+                            entry.container:Show()
+                        end
+                    end
+                end
+            end
             if needsAuraContainer then
                 usedAuraContainers[memberIndex] = true
                 local container = groupAuraContainers[memberIndex]
@@ -1462,6 +1584,14 @@ function Shingen:RefreshGroupAuraContainers()
             container:Hide()
         end
     end
+    for memberIndex, entries in pairs(groupPlayerDebuffContainers) do
+        if not usedPlayerDebuffContainers[memberIndex] then
+            for _, entry in pairs(entries) do
+                entry.container:SetEnabled(false)
+                entry.host:Hide()
+            end
+        end
+    end
 end
 
 --- 过场后重绑全部光环槽的 spellId / 驱散过滤，避免槽位落到“第一个光环”。
@@ -1492,6 +1622,15 @@ function Shingen:RebindAuraSpellFilters()
     for _, memberIndex in ipairs(roleOverlayIndices) do
         local container = groupRoleOverlayContainers[memberIndex]
         RebindContainerSpellFilters(container, container.shingenUnit)
+    end
+
+    for _, entries in pairs(groupPlayerDebuffContainers) do
+        for _, entry in pairs(entries) do
+            if entry.unit then
+                entry.container:SetUnit(entry.unit)
+                entry.container:UpdateAllAuras()
+            end
+        end
     end
 
 end

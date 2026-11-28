@@ -222,12 +222,16 @@ function Fuyutsui:InitQuickToggleButton()
     -- barLayer 的 OnUpdate 只做显示：优先取次要爆发，剩余时间封顶 15 秒后按比例收缩；
     -- 归 0（含初始 BurstTime=0）或轨道宽无效时隐藏填充——SetWidth(0) 会清除 desired width
     -- 导致 1px 残段，故归零改 Hide 而不是设宽 0；c.cooldowns 的派生在独立 driver frame
+    local previousMinor, previousWidth, fillVisible
     barLayer:SetScript("OnUpdate", function(self)
         local now = GetTime()
         -- 次要爆发启用时优先显示绿色及其剩余时间，到期后恢复主爆发进度。
         local minor = Fuyutsui.MinorBurstTime > now
         local remaining = (minor and Fuyutsui.MinorBurstTime or Fuyutsui.BurstTime) - now
-        fill:SetColorTexture((minor and StateGreen or SliderLeft):GetRGB())
+        if previousMinor ~= minor then
+            fill:SetColorTexture((minor and StateGreen or SliderLeft):GetRGB())
+            previousMinor = minor
+        end
         if remaining > 15 then
             remaining = 15
         elseif remaining < 0 then
@@ -235,10 +239,11 @@ function Fuyutsui:InitQuickToggleButton()
         end
         local trackWidth = self:GetWidth() - 2 * SPACING
         if trackWidth > 0 and remaining > 0 then
-            fill:Show()
-            fill:SetWidth(trackWidth * remaining / 15)
+            if not fillVisible then fill:Show(); fillVisible = true end
+            local width = trackWidth * remaining / 15
+            if width ~= previousWidth then fill:SetWidth(width); previousWidth = width end
         else
-            fill:Hide()
+            if fillVisible ~= false then fill:Hide(); fillVisible = false end
         end
     end)
 

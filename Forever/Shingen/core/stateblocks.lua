@@ -19,8 +19,8 @@ local function GetHealthChannel(cache)
 end
 
 local function GetUnitPowerChannel(unit)
-    if not UnitExists(unit) then return 0 end
-    local powerPercent = UnitPowerPercent(unit, nil, nil, Shingen.curve100)
+    if not Shingen:ReadUnitValue(unit, "exists", UnitExists, unit) then return 0 end
+    local powerPercent = Shingen:ReadUnitValue(unit, "powerColor", UnitPowerPercent, unit, nil, nil, Shingen.curve100)
     ---@diagnostic disable-next-line: param-type-mismatch
     local _, _, b = powerPercent:GetRGB()
     return b
@@ -61,9 +61,9 @@ Shingen.powerNameMap = {
 function Shingen:GetUnitCastPixel(unit, mode)
     local castCurve = self.castCurve
     if mode == "channel" then
-        local channel = UnitChannelDuration(unit)
+        local channel = Shingen:ReadUnitValue(unit, "channelDuration", UnitChannelDuration, unit)
         if not channel then return 0 end
-        local _, _, _, _, _, _, _, _, _, _, castBarID = UnitChannelInfo(unit)
+        local _, _, _, _, _, _, _, _, _, _, castBarID = Shingen:ReadUnitCastInfo(unit, true)
         if not castBarID then return nil end
         local channelDurationColor = channel:EvaluateRemainingDuration(castCurve)
         ---@diagnostic disable-next-line: param-type-mismatch
@@ -71,7 +71,7 @@ function Shingen:GetUnitCastPixel(unit, mode)
         return b
     end
 
-    local cast = UnitCastingDuration(unit)
+    local cast = Shingen:ReadUnitValue(unit, "castingDuration", UnitCastingDuration, unit)
     if not cast then return 0 end
     local castingDurationColor
     if mode == "castElapsed" then
@@ -86,7 +86,7 @@ end
 
 -- 姓名板倒计时同时支持普通施法和引导，秘密颜色通道原样交给像素。
 function Shingen:GetUnitCastCountdownPixel(unit)
-    local duration = UnitCastingDuration(unit) or UnitChannelDuration(unit)
+    local duration = Shingen:ReadUnitValue(unit, "castingDuration", UnitCastingDuration, unit) or Shingen:ReadUnitValue(unit, "channelDuration", UnitChannelDuration, unit)
     if not duration then return 0 end
     local color = duration:EvaluateRemainingDuration(self.castCurve)
     ---@diagnostic disable-next-line: param-type-mismatch
@@ -97,9 +97,9 @@ end
 --- mode: "cast" | "channel"
 function Shingen:GetUnitInterruptiblePixel(unit, mode)
     if mode == "channel" then
-        local channel = UnitChannelDuration(unit)
+        local channel = Shingen:ReadUnitValue(unit, "channelDuration", UnitChannelDuration, unit)
         if not channel then return 0 end
-        local _, _, _, _, _, _, notInterruptible, _, _, _, castBarID = UnitChannelInfo(unit)
+        local _, _, _, _, _, _, notInterruptible, _, _, _, castBarID = Shingen:ReadUnitCastInfo(unit, true)
         if not castBarID then return nil end
         ---@diagnostic disable-next-line: param-type-mismatch
         local interruptibleColor = EvaluateColorFromBoolean(notInterruptible, ColorValue0, ColorValue1)
@@ -107,8 +107,8 @@ function Shingen:GetUnitInterruptiblePixel(unit, mode)
         return interruptible
     end
 
-    if not UnitCastingDuration(unit) then return 0 end
-    local _, _, _, _, _, _, _, notInterruptible = UnitCastingInfo(unit)
+    if not Shingen:ReadUnitValue(unit, "castingDuration", UnitCastingDuration, unit) then return 0 end
+    local _, _, _, _, _, _, _, notInterruptible = Shingen:ReadUnitCastInfo(unit, false)
     ---@diagnostic disable-next-line: param-type-mismatch
     local interruptibleColor = EvaluateColorFromBoolean(notInterruptible, ColorValue0, ColorValue1)
     local _, _, interruptible = interruptibleColor:GetRGB()
@@ -143,12 +143,24 @@ local function GetSpellCooldownPixel(spellID, curve)
     return b
 end
 
+-- 直接由时长对象按曲线编码，秘密通道原样传给纹理，不做 Lua 数值运算。
+local function GetSpellCooldownTotalPixel(spellID, curve)
+    if not C_Spell or not C_Spell.GetSpellCooldownDuration then return 0 end
+    local cooldown = C_Spell.GetSpellCooldownDuration(spellID)
+    if not cooldown or not cooldown.EvaluateTotalDuration then return 0 end
+    local color = cooldown:EvaluateTotalDuration(curve)
+    local _, _, b = color:GetRGB()
+    return b
+end
+
 -- stateBlockGetters[分类][名称]
 local stateBlockGetters = {
     ["区域"] = {
         ["大秘境层数"] = function() return state.mythicPlusLevel or 0 end,
         ["大秘境时间(分)"] = function() return state.mythicPlusMinutes or 0 end,
         ["大秘境时间(秒)"] = function() return state.mythicPlusSeconds or 0 end,
+        ["首领战时间(分)"] = function() return state.encounterMinutes or 0 end,
+        ["首领战时间(秒)"] = function() return state.encounterSeconds or 0 end,
         ["首领战难度"] = function() return (state.encounterDifficultyID or 0) / 255 end,
         ["副本难度"] = function() return (state.instanceDifficultyID or 0) / 255 end,
         ["地下城"] = function() return (state.dungeonIndex or 0) / 255 end,
@@ -171,8 +183,12 @@ local stateBlockGetters = {
         ["技能等级"] = function() return state.castingSpellRank or 0 end,
         ["上个技能"] = function() return state.PreviousSkill or 0 end,
         ["公共冷却"] = function(self) return GetSpellCooldownPixel(61304, self.curveMs) end,
+        ["公共冷却max"] = function(self) return GetSpellCooldownTotalPixel(61304, self.curveMs) end,
         ["自动射击"] = function() return GetBooleanPixel(C_Spell.IsAutoRepeatSpell(5019)) end,
         ["自动攻击"] = function() return GetBooleanPixel(C_Spell.IsCurrentSpell(6603)) end,
+        ["主手攻击剩余时间"] = function(self) return self:GetSwingRemainingPixel(0) end,
+        ["副手攻击剩余时间"] = function(self) return self:GetSwingRemainingPixel(1) end,
+        ["自动射击剩余时间"] = function(self) return self:GetSwingRemainingPixel(2) end,
 
         -- 配置开关
         ["爆发开关"] = function(self) return GetConfigPixel(self, "cooldowns") end,
@@ -188,7 +204,7 @@ local stateBlockGetters = {
                 state.channelingDuration = 0
                 return 0
             end
-            local channel = UnitChannelDuration("player")
+            local channel = Shingen:ReadUnitValue("player", "channelDuration", UnitChannelDuration, "player")
             if channel then
                 local channelDurationColor = channel:EvaluateRemainingDuration(self.castCurve)
                 ---@diagnostic disable-next-line: param-type-mismatch
@@ -204,7 +220,7 @@ local stateBlockGetters = {
                 state.empowerDuration = 0
                 return 0
             end
-            local empowerDuration = UnitEmpoweredChannelDuration("player")
+            local empowerDuration = Shingen:ReadUnitValue("player", "empowerDuration", UnitEmpoweredChannelDuration, "player")
             if empowerDuration then
                 local empowerDurationColor = empowerDuration:EvaluateRemainingDuration(self.castCurve)
                 ---@diagnostic disable-next-line: param-type-mismatch
@@ -244,19 +260,7 @@ local stateBlockGetters = {
         ["倒数"] = function() return state.playerCountdown or 0 end,
         ["战斗计时(秒)"] = function() return state.combatTimerSec or 0 end,
         ["战斗计时(分)"] = function() return state.combatTimerMin or 0 end,
-        ["酒池"] = function() return state.staggerPercent or 0 end,
-        ["收割者战刃"] = function() return state.reaverGlaive or 0 end,
-        ["英勇打击"] = function() return state.heroicStrike or 0 end,
-        ["符文"] = function() return GetRunePixel() end,
         ["姿态"] = function() return state.shapeshiftFormID or 0 end,
-        ["天启骑士数量"] = function() return state.knightCount or 0 end,
-        ["自律"] = function() return state.forbearance or 0 end,
-        ["沸点"] = function() return state.boilingPoint or 0 end,
-        ["强化锁喉"] = function() return state.targetImprovedGarrote or 0 end,
-        ["风暴涌流图腾"] = function() return state.stormSurgeTotem or 0 end,
-        ["风暴涌流图腾数量"] = function() return state.stormSurgeTotemCount or 0 end,
-        ["治疗之泉图腾"] = function() return state.healingStreamTotem or 0 end,
-        ["治疗之泉图腾数量"] = function() return state.healingStreamTotemCount or 0 end,
     },
     ["能量"] = {
         ["符文"] = function() return GetRunePixel() end,
@@ -270,8 +274,8 @@ local stateBlockGetters = {
         ["延迟"] = function(self) return GetConfigPixel(self, "delay") end,
     },
     ["目标"] = {
-        ["类型"] = function() return target.type or 0 end,
         ["单位"] = function() return target.unit or 0 end,
+        ["的目标单位"] = function() return target.targetUnit or 0 end,
         ["可攻击"] = function() return GetBooleanPixel(target.attackable) end,
         ["可协助"] = function() return GetBooleanPixel(target.assistable) end,
         ["存活"] = function() return GetBooleanPixel(target.deadOrGhost, true) end,
@@ -289,7 +293,6 @@ local stateBlockGetters = {
         ["引导可打断"] = function(self) return self:GetUnitInterruptiblePixel("target", "channel") end,
     },
     ["焦点"] = {
-        ["类型"] = function() return focus.type or 0 end,
         ["单位"] = function() return focus.unit or 0 end,
         ["可攻击"] = function() return GetBooleanPixel(focus.attackable) end,
         ["可协助"] = function() return GetBooleanPixel(focus.assistable) end,
@@ -308,7 +311,6 @@ local stateBlockGetters = {
         ["引导可打断"] = function(self) return self:GetUnitInterruptiblePixel("focus", "channel") end,
     },
     ["鼠标"] = {
-        ["类型"] = function() return mouseover.type or 0 end,
         ["单位"] = function() return mouseover.unit or 0 end,
         ["可攻击"] = function() return GetBooleanPixel(mouseover.attackable) end,
         ["可协助"] = function() return GetBooleanPixel(mouseover.assistable) end,
@@ -344,7 +346,6 @@ for index = 1, 5 do
     local cache = boss[unit]
 
     stateBlockGetters[category] = {
-        ["类型"] = function() return cache.type or 0 end,
         ["可攻击"] = function() return GetBooleanPixel(cache.attackable) end,
         ["可协助"] = function() return GetBooleanPixel(cache.assistable) end,
         ["存活"] = function() return GetBooleanPixel(cache.deadOrGhost, true) end,
@@ -389,6 +390,21 @@ local rgbSpellUnits = {
 }
 
 function Shingen:UpdateStateBlock(category, name)
+    if category == "特殊" and (name == "主手临时附魔" or name == "副手临时附魔") then
+        local index = self.blocks and self.blocks.state and self.blocks.state[name]
+        if not index then return end
+        local slot = name == "主手临时附魔" and INVSLOT_MAINHAND or INVSLOT_OFFHAND
+        local info = C_PaperDollInfo and C_PaperDollInfo.GetTemporaryEnchantmentInfo
+            and C_PaperDollInfo.GetTemporaryEnchantmentInfo(slot)
+        local milliseconds = info and info.remainingTimeMs
+        -- 秘密值不可参与运算；接口不可用或没有附魔时输出 0。
+        local seconds = 0
+        if not issecretvalue(milliseconds) and type(milliseconds) == "number" then
+            seconds = math.ceil(math.max(0, milliseconds) / 1000)
+        end
+        self:CreateNumberTexture(index, seconds)
+        return
+    end
     if category == "区域" and (name == "地图" or name == "首领战") then
         local blocks = self.blocks
         local index = blocks and blocks.state and blocks.state[name]
@@ -404,10 +420,6 @@ function Shingen:UpdateStateBlock(category, name)
     end
     if category == "状态" and name == "等级" then
         self:RefreshPlayerLevelPixel()
-        return
-    end
-    if category == "状态" and name == "生物类型" then
-        self:RefreshCreatureTypePixel()
         return
     end
     if name == "施法技能" and rgbSpellUnits[category] then

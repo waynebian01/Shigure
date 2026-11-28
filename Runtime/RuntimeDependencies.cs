@@ -27,6 +27,7 @@ internal interface IRuntimeStateBuilder
 internal interface IRuntimeLogic
 {
     bool HasPendingHitDelay => false;
+    bool RequiresVolume(int? classId, int? specId, GameState state) => true;
     void DecisionSent(LogicDecision decision) { }
     void ResetTriggers() { }
     void BeginSingleTrigger() { }
@@ -45,10 +46,14 @@ internal interface IRuntimeSoundInput : IDisposable
     string? FailureReason { get; }
 }
 
-internal sealed record SoundRecognitionEvent(string Name, long Id, DateTimeOffset DetectedAt);
-
-internal interface IRuntimeVolumeInput
+internal sealed record SoundRecognitionEvent(string Name, long Id, DateTimeOffset DetectedAt)
 {
+    internal long? DetectedTimestamp { get; init; }
+}
+
+internal interface IRuntimeVolumeInput : IDisposable
+{
+    void IDisposable.Dispose() { }
     VolumePeakSample ReadPeak(nint expectedWindow);
 }
 

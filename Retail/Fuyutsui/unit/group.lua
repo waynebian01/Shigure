@@ -6,6 +6,9 @@ local state = Fuyutsui.state
 local roleMap = Fuyutsui.roleMap
 local groupHealthCurves = Fuyutsui.groupHealthCurves
 local ColorValue0 = CreateColor(0, 0, 0, 1)
+local roleColors = {}
+for role, value in pairs(roleMap) do roleColors[role] = CreateColor(0, 0, value / 255, 1) end
+local unknownRoleColor = CreateColor(0, 0, 5 / 255, 1)
 local updateIndex = 1
 local GROUP_MAX_MEMBERS = 40
 
@@ -42,7 +45,7 @@ function Fuyutsui:RefreshGroupMemberHealth(unit)
     local obj = group[unit]
     if not blocks or not blocks.groups or not blocks.groups.healthPercent or not obj then return end
     local index = blocks.groups.start + (obj.index - 1) * blocks.groups.num + blocks.groups.healthPercent
-    local healthPercent = UnitHealthPercent(unit, true, obj.curve or groupHealthCurves.default)
+    local healthPercent = Fuyutsui:ReadUnitValue(unit, "groupHealthColor", UnitHealthPercent, unit, true, obj.curve or groupHealthCurves.default)
     ---@diagnostic disable-next-line: param-type-mismatch
     local _, _, b = healthPercent:GetRGB()
     obj.healthPercent = b
@@ -92,8 +95,7 @@ function Fuyutsui:RefreshNextGroupMemberState()
     obj.valid = not obj.isDead and obj.canAssist and obj.inSight
     if obj.valid then
         local inRange = UnitIsUnit(unit, "player") and true or UnitInRange(unit)
-        local roleValue = roleMap[obj.role] and roleMap[obj.role] / 255 or 5 / 255
-        local trueValue = CreateColor(0, 0, roleValue, 1)
+        local trueValue = roleColors[obj.role] or unknownRoleColor
         local booleanValue = EvaluateColorFromBoolean(inRange, trueValue, ColorValue0)
         local _, _, b = booleanValue:GetRGB()
         self:CreateTexture(index, b)
@@ -174,6 +176,7 @@ function Fuyutsui:ClearGroupStateBlocks()
 end
 
 function Fuyutsui:RebuildGroupRoster()
+    self:ResetUnitCache()
     self:ClearGroupStateBlocks()
     updateIndex = 1
     self.group = {}

@@ -16,8 +16,6 @@ function Shingen:RefreshPlayerState()
     self:UpdatePlayerHealth()
     self:RefreshAssistedCombatSuggestion()
     self:RefreshTrackedUnitIdentityStates()
-    self:RefreshTargetTypeState()
-    self:RefreshFocusTypeState()
     self:RefreshGroupTypeState()
     self:RefreshGroupCountState()
     self:RefreshPlayerMapState()
@@ -45,6 +43,8 @@ end
 
 -- 载入玩家 blocks 配置
 function Shingen:LoadPlayerBlocks(specIndex)
+    self:ResetUnitCache()
+    self:ResetPixelWriteCache()
     if not specIndex or not self.ClassBlocks then
         return
     end
@@ -55,7 +55,9 @@ function Shingen:LoadPlayerBlocks(specIndex)
         items = {},
         auras = {},
         spells = {},
+        talents = {},
         overrides = {},
+        current = {},
         counts = {},
         nameplates = nil,
     }
@@ -90,7 +92,9 @@ function Shingen:LoadPlayerBlocks(specIndex)
                             local stateName = name == "难度" and "首领战难度" or name
                             local key = bareKeyCategories[category] and stateName or (category .. stateName)
                             blocks.state[key] = index
-                            local rgbState = (name == "NPCID" and category == "目标")
+                            local rgbState = (category == "特殊" and (name == "主手临时附魔" or name == "副手临时附魔"))
+                                or (category == "能量" and (name:match("基础恢复$") or name:match("施法恢复$")))
+                                or (name == "NPCID" and category == "目标")
                                 or ((name == "地图" or name == "首领战") and category == "区域")
                                 or name == "施法技能" and (category == "目标" or category == "焦点"
                                 or category == "首领1" or category == "首领2" or category == "首领3"
@@ -104,7 +108,7 @@ function Shingen:LoadPlayerBlocks(specIndex)
             for _, name in ipairs(t.states) do
                 if name then
                     blocks.state[name == "难度" and "首领战难度" or name] = index
-                    index = index + ((name == "目标NPCID" or name == "地图" or name == "首领战") and 2 or 1)
+                    index = index + ((name == "目标NPCID" or name == "地图" or name == "首领战" or name == "主手临时附魔" or name == "副手临时附魔" or name:match("基础恢复$") or name:match("施法恢复$")) and 2 or 1)
                 end
             end
         end
@@ -182,6 +186,8 @@ function Shingen:LoadPlayerBlocks(specIndex)
                     blocks.spells[spellId] = {}
                 end
                 blocks.spells[spellId].highPrecision = spell.highPrecision == true
+                blocks.spells[spellId].useSpellName = spell.useSpellName == true
+                blocks.spells[spellId].name = spell.name
                 if spell.charge then
                     blocks.spells[spellId].index = index
                     blocks.spells[spellId].charge = index + 1
@@ -205,9 +211,26 @@ function Shingen:LoadPlayerBlocks(specIndex)
                 if countType and not countSpellIds[spellId] then
                     countSpellIds[spellId] = true
                     blocks.spells[spellId].count = index
-                    tinsert(blocks.counts, { valueType = countType, spellId = spellId, index = index })
+                    tinsert(blocks.counts, { valueType = countType, spellId = spellId, index = index, name = spell.name, useSpellName = spell.useSpellName == true })
                     index = index + 1
                 end
+                if spell.showDuration then
+                    blocks.spells[spellId].duration = index
+                    index = index + 1
+                end
+            end
+        end
+    end
+
+    -- 天赋按配置顺序占用像素，与 Shigure 转换器保持一致。
+    if type(t.talents) == "table" then
+        for _, talent in ipairs(t.talents) do
+            if type(talent) == "table" and type(talent.spellId) == "number" and talent.spellId > 0
+                and talent.spellId % 1 == 0 then
+                blocks.talents[#blocks.talents + 1] = { spellId = talent.spellId, index = index }
+                index = index + 1
+            else
+                print("LoadPlayerBlocks: talent 缺少有效 spellId，已跳过")
             end
         end
     end
@@ -226,6 +249,34 @@ function Shingen:LoadPlayerBlocks(specIndex)
             local info = t.override[originalID]
             blocks.overrides[originalID] = { index = index, targets = info.overrideSpellID }
             index = index + 1
+        end
+    end
+
+    -- 数字 ID 升序，名称按 UTF-8 字节顺序，必须与配置转换器一致。
+    if type(t.current) == "table" then
+        local ids, names = {}, {}
+        for identifier, enabled in pairs(t.current) do
+            if enabled == true then
+                if type(identifier) == "number" and identifier > 0 and identifier <= 9007199254740991 and identifier % 1 == 0 then
+                    ids[#ids + 1] = identifier
+                elseif type(identifier) == "string" and identifier ~= "" and not identifier:match("^%d+$") then
+                    names[#names + 1] = identifier
+                end
+            end
+        end
+        table.sort(ids)
+        table.sort(names, function(a, b)
+            for i = 1, math.min(#a, #b) do
+                local x, y = a:byte(i), b:byte(i)
+                if x ~= y then return x < y end
+            end
+            return #a < #b
+        end)
+        for _, list in ipairs({ ids, names }) do
+            for _, identifier in ipairs(list) do
+                blocks.current[#blocks.current + 1] = { identifier = identifier, index = index }
+                index = index + 1
+            end
         end
     end
 
@@ -278,7 +329,8 @@ function Shingen:LoadPlayerBlocks(specIndex)
         end
         local dispelFields = { "dispelMagic", "dispelCurse", "dispelDisease", "dispelPoison", "dispelBleed" }
         local supported = { healthPercent = true, role = true, class = true,
-            dispelMagic = true, dispelCurse = true, dispelDisease = true, dispelPoison = true, dispelBleed = true }
+            dispelMagic = true, dispelCurse = true, dispelDisease = true, dispelPoison = true, dispelBleed = true,
+            playerDebuff1 = true, playerDebuff2 = true, playerDebuff3 = true }
         local function AddGroupStateField(field)
             -- 旧驱散在原位置展开；与 C# 的布局迁移保持一致。
             if field == "dispel" then
@@ -401,12 +453,20 @@ function Shingen:LoadPlayerBlocks(specIndex)
     end
 
     self.blocks = blocks
+    self:RebuildPixelUpdateNeeds()
+    self:RefreshTalents()
     self:RefreshOverrideSpells()
+    self:RefreshCurrentSpells()
     self:UpdateStateBlock("目标", "NPCID")
     -- 容量和索引确定后重建；字段关闭时释放旧像素。
     self:ClearCreatureTypePixel()
-    if blocks.state["生物类型"] then
-        self:CreateCreatureTypePixel(blocks.state["生物类型"])
+    for category, unit in pairs({ ["目标"] = "target", ["焦点"] = "focus", ["鼠标"] = "mouseover",
+        ["首领1"] = "boss1", ["首领2"] = "boss2", ["首领3"] = "boss3",
+        ["首领4"] = "boss4", ["首领5"] = "boss5" }) do
+        local key = category .. "生物类型"
+        if blocks.state[key] then
+            self:CreateCreatureTypePixel(key, unit, blocks.state[key])
+        end
     end
     self:ClearPlayerLevelPixel()
     if blocks.state["等级"] then
@@ -423,6 +483,19 @@ function Shingen:LoadPlayerBlocks(specIndex)
     if self.LoadNameplatePixels then
         self:LoadNameplatePixels(blocks.nameplates)
         self:RefreshNameplatePixels()
+    end
+    -- 在旧姓名板区域恢复后再清空新光环格，防止重载时旧区域覆盖新布局。
+    for auraIndex in pairs(blocks.auras) do self:ClearNameplateTexture(auraIndex) end
+    if blocks.groups then
+        for slot = 1, 40 do
+            for offset in pairs(blocks.groups.aura) do
+                self:ClearNameplateTexture(blocks.groups.start + (slot - 1) * blocks.groups.num + offset)
+            end
+            for _, field in ipairs({ "playerDebuff1", "playerDebuff2", "playerDebuff3" }) do
+                local offset = blocks.groups[field]
+                if offset then self:ClearNameplateTexture(blocks.groups.start + (slot - 1) * blocks.groups.num + offset) end
+            end
+        end
     end
 end
 

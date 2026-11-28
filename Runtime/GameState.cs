@@ -1,4 +1,7 @@
-﻿namespace Shigure;
+using System.Collections.Frozen;
+using System.Collections.ObjectModel;
+
+namespace Shigure;
 
 public sealed class GameState
 {
@@ -12,37 +15,58 @@ public sealed class GameState
     public IReadOnlyDictionary<string, object?> Spells =>
         Values.TryGetValue("spells", out var value) && value is IReadOnlyDictionary<string, object?> spells
             ? spells
-            : new Dictionary<string, object?>();
+            : FrozenDictionary<string, object?>.Empty;
 
     public IReadOnlyDictionary<string, object?> Auras =>
         Values.TryGetValue("auras", out var value) && value is IReadOnlyDictionary<string, object?> auras
             ? auras
-            : new Dictionary<string, object?>();
+            : FrozenDictionary<string, object?>.Empty;
 
     public IReadOnlyDictionary<string, string> SpellDisplayTypes =>
         Values.TryGetValue("$spellDisplayTypes", out var value) && value is IReadOnlyDictionary<string, string> displayTypes
             ? displayTypes
-            : new Dictionary<string, string>();
+            : FrozenDictionary<string, string>.Empty;
 
     public IReadOnlyDictionary<string, IReadOnlyList<long>> AuraDisplayIds =>
         Values.TryGetValue("$auraDisplayIds", out var value) && value is IReadOnlyDictionary<string, IReadOnlyList<long>> displayIds
             ? displayIds
-            : new Dictionary<string, IReadOnlyList<long>>();
+            : FrozenDictionary<string, IReadOnlyList<long>>.Empty;
 
     public IReadOnlyDictionary<string, long> ItemIds =>
         Values.TryGetValue("$itemIds", out var value) && value is IReadOnlyDictionary<string, long> itemIds
             ? itemIds
-            : new Dictionary<string, long>();
+            : FrozenDictionary<string, long>.Empty;
 
     public IReadOnlyDictionary<string, IReadOnlyDictionary<string, object?>> Group =>
         Values.TryGetValue("group", out var value) && value is IReadOnlyDictionary<string, IReadOnlyDictionary<string, object?>> group
             ? group
-            : new Dictionary<string, IReadOnlyDictionary<string, object?>>();
+            : FrozenDictionary<string, IReadOnlyDictionary<string, object?>>.Empty;
 
     public IReadOnlyDictionary<string, IReadOnlyDictionary<string, object?>> Nameplates =>
         Values.TryGetValue("nameplates", out var value) && value is IReadOnlyDictionary<string, IReadOnlyDictionary<string, object?>> nameplates
             ? nameplates
-            : new Dictionary<string, IReadOnlyDictionary<string, object?>>();
+            : FrozenDictionary<string, IReadOnlyDictionary<string, object?>>.Empty;
+
+    // UI 快照与运行状态完全脱离；嵌套集合不再被后续逻辑修改。
+    internal GameState CreateSnapshot() => new(Values.ToDictionary(pair => pair.Key, pair => SnapshotValue(pair.Value), StringComparer.Ordinal));
+    private static IReadOnlyDictionary<string, T> ReadOnlyCopy<T>(IEnumerable<KeyValuePair<string, T>> values)
+        => new ReadOnlyDictionary<string, T>(values.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal));
+    internal static object? SnapshotValue(object? value) => value switch
+    {
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, object?>> members =>
+            ReadOnlyCopy(members.Select(pair => new KeyValuePair<string, IReadOnlyDictionary<string, object?>>(pair.Key,
+                ReadOnlyCopy(pair.Value.Select(field => new KeyValuePair<string, object?>(field.Key, SnapshotValue(field.Value))))))),
+        IReadOnlyDictionary<string, object?> fields => ReadOnlyCopy(fields.Select(pair =>
+            new KeyValuePair<string, object?>(pair.Key, SnapshotValue(pair.Value)))),
+        IReadOnlyDictionary<string, string> strings => ReadOnlyCopy(strings),
+        IReadOnlyDictionary<string, int> numbers => ReadOnlyCopy(numbers),
+        IReadOnlyDictionary<string, long> ids => ReadOnlyCopy(ids),
+        IReadOnlyDictionary<string, string[]> aliases => ReadOnlyCopy(aliases.Select(pair =>
+            new KeyValuePair<string, string[]>(pair.Key, pair.Value.ToArray()))),
+        IReadOnlyDictionary<string, IReadOnlyList<long>> ids => ReadOnlyCopy(ids.Select(pair =>
+            new KeyValuePair<string, IReadOnlyList<long>>(pair.Key, Array.AsReadOnly(pair.Value.ToArray())))),
+        _ => value
+    };
 
     public int GetInt(string key, int defaultValue = 0)
     {
@@ -93,19 +117,9 @@ public sealed class GameState
             return Spells.TryGetValue(normalized["spells.".Length..], out var value) ? value : null;
         }
 
-        if (normalized.StartsWith("spell.", StringComparison.OrdinalIgnoreCase))
-        {
-            return Spells.TryGetValue(normalized["spell.".Length..], out var value) ? value : null;
-        }
-
         if (normalized.StartsWith("auras.", StringComparison.OrdinalIgnoreCase))
         {
             return Auras.TryGetValue(normalized["auras.".Length..], out var value) ? value : null;
-        }
-
-        if (normalized.StartsWith("aura.", StringComparison.OrdinalIgnoreCase))
-        {
-            return Auras.TryGetValue(normalized["aura.".Length..], out var value) ? value : null;
         }
 
         if (normalized.StartsWith("nameplates.", StringComparison.OrdinalIgnoreCase))

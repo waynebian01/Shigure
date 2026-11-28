@@ -1,7 +1,7 @@
 ## Interface: 16001
 
 ## Title: Shingen
-## Version: 1.2.1.37
+## Version: 1.2.2.0
 ## Author: Wayne
 ## IconTexture: Interface\AddOns\Shingen\core\Spell_Misc_EmotionHappy.blp
 ## OptionalDeps: LibRangeCheck-3.0
@@ -27,6 +27,7 @@ embeds.xml
 Libs/LibRangeCheck-3.0/LibRangeCheck-3.0.lua
 
 core/core.lua
+core/unitcache.lua
 core/config.lua
 core/curves.lua
 core/block.lua

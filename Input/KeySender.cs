@@ -1,4 +1,4 @@
-﻿namespace Shigure;
+namespace Shigure;
 
 public sealed class KeySender : IRuntimeKeyOutput
 {
@@ -125,7 +125,9 @@ public sealed class KeySender : IRuntimeKeyOutput
             : $"向目标窗口发送按键失败，Win32 错误码: {firstError}");
     }
 
-    private static (List<string> Mods, string? MainKey) ParseHotkey(string hotkey)
+    private static readonly BoundedCache<string, (List<string> Mods, string? MainKey)> Hotkeys = new(2048, ParseHotkeyCore);
+    private static (List<string> Mods, string? MainKey) ParseHotkey(string hotkey) => Hotkeys.Get(hotkey);
+    private static (List<string> Mods, string? MainKey) ParseHotkeyCore(string hotkey)
     {
         if (string.IsNullOrWhiteSpace(hotkey))
         {

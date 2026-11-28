@@ -66,6 +66,9 @@ internal sealed class RuntimeSessionCoordinator : IAsyncDisposable
         }
     }
 
+    internal void SetVolumeObservation(bool enabled)
+        => Volatile.Read(ref _current)?.Runtime.SetVolumeObservation(enabled);
+
     public void ToggleEnabled()
     {
         var session = Volatile.Read(ref _current);
@@ -170,6 +173,7 @@ internal sealed class RuntimeSessionCoordinator : IAsyncDisposable
             if (requestVersion != _latestRequestVersion)
             {
                 cancellation.Dispose();
+                runtime.DisposeUnstarted();
                 return;
             }
 
@@ -185,6 +189,7 @@ internal sealed class RuntimeSessionCoordinator : IAsyncDisposable
             {
                 runtime.SnapshotUpdated -= snapshotHandler;
                 cancellation.Dispose();
+                runtime.DisposeUnstarted();
                 throw;
             }
         }

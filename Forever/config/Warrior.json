@@ -94,224 +94,488 @@
       "type": "int",
       "category": "状态"
     },
-    "生物类型": {
+    "等级": {
       "step": 12,
       "type": "int",
       "category": "状态"
     },
-    "等级": {
+    "主手攻击剩余时间": {
       "step": 13,
+      "type": "deciseconds",
+      "category": "状态"
+    },
+    "副手攻击剩余时间": {
+      "step": 14,
+      "type": "deciseconds",
+      "category": "状态"
+    },
+    "自动射击剩余时间": {
+      "step": 15,
+      "type": "deciseconds",
+      "category": "状态"
+    },
+    "战斗时间": {
+      "step": 16,
       "type": "int",
       "category": "状态"
     },
+    "自动攻击": {
+      "step": 17,
+      "type": "bool",
+      "category": "状态"
+    },
+    "引导": {
+      "step": 18,
+      "type": "deciseconds",
+      "category": "状态"
+    },
+    "施法(倒计时)": {
+      "step": 19,
+      "type": "deciseconds",
+      "category": "状态"
+    },
+    "姿态": {
+      "step": 20,
+      "type": "int",
+      "category": "特殊"
+    },
+    "主手临时附魔": {
+      "step": 21,
+      "type": "int",
+      "category": "特殊",
+      "pixelFormat": "rgb24",
+      "payloadStep": 22
+    },
+    "副手临时附魔": {
+      "step": 23,
+      "type": "int",
+      "category": "特殊",
+      "pixelFormat": "rgb24",
+      "payloadStep": 24
+    },
     "怒气值": {
-      "step": 14,
+      "step": 25,
       "type": "int",
       "category": "能量"
     },
     "地图": {
-      "step": 15,
+      "step": 26,
       "type": "int",
       "category": "区域",
       "pixelFormat": "rgb24",
-      "payloadStep": 16
+      "payloadStep": 27
     },
     "地下城": {
-      "step": 17,
+      "step": 28,
       "type": "int",
       "category": "区域"
     },
     "团队副本": {
-      "step": 18,
+      "step": 29,
       "type": "int",
       "category": "区域"
     },
     "首领战": {
-      "step": 19,
+      "step": 30,
       "type": "int",
       "category": "区域",
       "pixelFormat": "rgb24",
-      "payloadStep": 20
+      "payloadStep": 31
     },
-    "目标施法技能": {
-      "step": 21,
+    "爆发开关": {
+      "step": 32,
       "type": "int",
-      "category": "目标",
-      "pixelFormat": "rgb24",
-      "payloadStep": 22
+      "category": "配置开关"
     },
-    "目标类型": {
-      "step": 23,
+    "次要爆发": {
+      "step": 33,
+      "type": "int",
+      "category": "配置开关"
+    },
+    "自定义模式": {
+      "step": 34,
+      "type": "int",
+      "category": "配置开关"
+    },
+    "目标生物类型": {
+      "step": 35,
       "type": "int",
       "category": "目标"
     },
+    "目标施法技能": {
+      "step": 36,
+      "type": "int",
+      "category": "目标",
+      "pixelFormat": "rgb24",
+      "payloadStep": 37
+    },
     "目标生命值": {
-      "step": 24,
+      "step": 38,
       "type": "int",
       "category": "目标"
     },
     "目标距离": {
-      "step": 25,
+      "step": 39,
       "type": "int",
       "category": "目标"
     },
     "目标NPCID": {
-      "step": 26,
+      "step": 40,
       "type": "int",
       "category": "目标",
       "pixelFormat": "rgb24",
-      "payloadStep": 27
+      "payloadStep": 41
     },
     "目标单位": {
-      "step": 28,
+      "step": 42,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标的目标单位": {
+      "step": 43,
       "type": "int",
       "category": "目标"
     },
     "目标可攻击": {
-      "step": 29,
+      "step": 44,
       "type": "bool",
       "category": "目标"
     },
     "目标可协助": {
-      "step": 30,
+      "step": 45,
       "type": "bool",
       "category": "目标"
     },
     "目标存活": {
-      "step": 31,
+      "step": 46,
       "type": "bool",
       "category": "目标"
     },
+    "目标施法(倒计时)": {
+      "step": 47,
+      "type": "deciseconds",
+      "category": "目标"
+    },
+    "目标驱散类型": {
+      "step": 48,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标引导": {
+      "step": 49,
+      "type": "deciseconds",
+      "category": "目标"
+    },
+    "目标施法可打断": {
+      "step": 50,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标引导可打断": {
+      "step": 51,
+      "type": "int",
+      "category": "目标"
+    },
     "焦点施法技能": {
-      "step": 32,
+      "step": 52,
       "type": "int",
       "category": "焦点",
       "pixelFormat": "rgb24",
-      "payloadStep": 33
+      "payloadStep": 53
     },
     "焦点生命值": {
-      "step": 34,
+      "step": 54,
       "type": "int",
       "category": "焦点"
     },
     "焦点单位": {
-      "step": 35,
+      "step": 55,
       "type": "int",
       "category": "焦点"
     },
     "焦点可攻击": {
-      "step": 36,
+      "step": 56,
       "type": "bool",
       "category": "焦点"
     },
     "焦点可协助": {
-      "step": 37,
+      "step": 57,
       "type": "bool",
       "category": "焦点"
     },
     "焦点存活": {
-      "step": 38,
+      "step": 58,
       "type": "bool",
       "category": "焦点"
     },
     "鼠标单位": {
-      "step": 39,
+      "step": 59,
       "type": "int",
       "category": "鼠标"
     },
     "鼠标可攻击": {
-      "step": 40,
+      "step": 60,
       "type": "bool",
       "category": "鼠标"
     },
     "鼠标可协助": {
-      "step": 41,
+      "step": 61,
       "type": "bool",
       "category": "鼠标"
     },
     "鼠标存活": {
-      "step": 42,
+      "step": 62,
       "type": "bool",
       "category": "鼠标"
     },
     "首领1可攻击": {
-      "step": 43,
+      "step": 63,
       "type": "bool",
       "category": "首领1"
     },
     "首领1可协助": {
-      "step": 44,
+      "step": 64,
       "type": "bool",
       "category": "首领1"
     },
     "首领1存活": {
-      "step": 45,
+      "step": 65,
       "type": "bool",
       "category": "首领1"
     },
     "首领2可攻击": {
-      "step": 46,
+      "step": 66,
       "type": "bool",
       "category": "首领2"
     },
     "首领2可协助": {
-      "step": 47,
+      "step": 67,
       "type": "bool",
       "category": "首领2"
     },
     "首领2存活": {
-      "step": 48,
+      "step": 68,
       "type": "bool",
       "category": "首领2"
     },
     "首领3可攻击": {
-      "step": 49,
+      "step": 69,
       "type": "bool",
       "category": "首领3"
     },
     "首领3可协助": {
-      "step": 50,
+      "step": 70,
       "type": "bool",
       "category": "首领3"
     },
     "首领3存活": {
-      "step": 51,
+      "step": 71,
       "type": "bool",
       "category": "首领3"
     },
     "首领4可攻击": {
-      "step": 52,
+      "step": 72,
       "type": "bool",
       "category": "首领4"
     },
     "首领4可协助": {
-      "step": 53,
+      "step": 73,
       "type": "bool",
       "category": "首领4"
     },
     "首领4存活": {
-      "step": 54,
+      "step": 74,
       "type": "bool",
       "category": "首领4"
     },
     "首领5可攻击": {
-      "step": 55,
+      "step": 75,
       "type": "bool",
       "category": "首领5"
     },
     "首领5可协助": {
-      "step": 56,
+      "step": 76,
       "type": "bool",
       "category": "首领5"
     },
     "首领5存活": {
-      "step": 57,
+      "step": 77,
       "type": "bool",
       "category": "首领5"
     },
+    "技能列队.英勇打击": {
+      "step": 115,
+      "type": "bool",
+      "category": "技能列队"
+    },
+    "技能列队.顺劈斩": {
+      "step": 116,
+      "type": "bool",
+      "category": "技能列队"
+    },
+    "鱼竿": {
+      "step": 117,
+      "type": "int",
+      "category": "物品",
+      "itemId": 6256,
+      "isEquipped": true
+    },
+    "夜色虫": {
+      "step": 118,
+      "type": "int",
+      "category": "物品",
+      "itemId": 6530,
+      "isEquipped": false
+    },
+    "明亮的小珠": {
+      "step": 119,
+      "type": "int",
+      "category": "物品",
+      "itemId": 6532,
+      "isEquipped": false
+    },
+    "auras": {
+      "player.5242.value": {
+        "step": 78,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "战斗怒吼",
+        "spellId": 5242,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          6673,
+          5242,
+          6192,
+          11549,
+          11550,
+          11551,
+          25289
+        ]
+      },
+      "player.2565.value": {
+        "step": 79,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "盾牌格挡",
+        "spellId": 2565,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          2565
+        ]
+      },
+      "player.2565.apps": {
+        "step": 80,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "盾牌格挡层数",
+        "spellId": 2565,
+        "scope": "player",
+        "metric": "apps",
+        "spellIds": [
+          2565
+        ]
+      },
+      "player.402975.value": {
+        "step": 81,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "胜利在望",
+        "spellId": 402975,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          402975
+        ]
+      },
+      "target.harmful.772.value": {
+        "step": 82,
+        "type": "int",
+        "category": "目标减益",
+        "displayName": "撕裂",
+        "spellId": 772,
+        "scope": "target.harmful",
+        "metric": "value",
+        "spellIds": [
+          772,
+          6546,
+          6547,
+          6548,
+          11572,
+          11573,
+          11574
+        ]
+      },
+      "target.harmful.6343.value": {
+        "step": 83,
+        "type": "int",
+        "category": "目标减益",
+        "displayName": "雷霆一击",
+        "spellId": 6343,
+        "scope": "target.harmful",
+        "metric": "value",
+        "spellIds": [
+          6343,
+          8198,
+          8204,
+          8205,
+          11580,
+          11581
+        ]
+      },
+      "target.harmful.7386.value": {
+        "step": 84,
+        "type": "int",
+        "category": "目标减益",
+        "displayName": "破甲攻击",
+        "spellId": 7386,
+        "scope": "target.harmful",
+        "metric": "value",
+        "spellIds": [
+          7386,
+          7405,
+          8380,
+          11596,
+          11597
+        ]
+      },
+      "target.harmful.7386.apps": {
+        "step": 85,
+        "type": "int",
+        "category": "目标减益",
+        "displayName": "破甲攻击层数",
+        "spellId": 7386,
+        "scope": "target.harmful",
+        "metric": "apps",
+        "spellIds": [
+          7386,
+          7405,
+          8380,
+          11596,
+          11597
+        ]
+      },
+      "target.harmful.1160.value": {
+        "step": 86,
+        "type": "int",
+        "category": "目标减益",
+        "displayName": "挫志怒吼",
+        "spellId": 1160,
+        "scope": "target.harmful",
+        "metric": "value",
+        "spellIds": [
+          1160,
+          6190,
+          11554,
+          11555,
+          11556
+        ]
+      }
+    },
     "spells": {
       "100.cooldown": {
-        "step": 58,
+        "step": 87,
         "type": "int",
         "displayName": "冲锋",
         "spellId": 100,
@@ -319,7 +583,7 @@
         "displayType": "冷却"
       },
       "355.cooldown": {
-        "step": 59,
+        "step": 88,
         "type": "int",
         "displayName": "嘲讽",
         "spellId": 355,
@@ -327,7 +591,7 @@
         "displayType": "冷却"
       },
       "7384.cooldown": {
-        "step": 60,
+        "step": 89,
         "type": "int",
         "displayName": "压制",
         "spellId": 7384,
@@ -335,7 +599,7 @@
         "displayType": "冷却"
       },
       "72.cooldown": {
-        "step": 61,
+        "step": 90,
         "type": "int",
         "displayName": "盾击",
         "spellId": 72,
@@ -343,7 +607,7 @@
         "displayType": "冷却"
       },
       "2565.cooldown": {
-        "step": 62,
+        "step": 91,
         "type": "int",
         "displayName": "盾牌格挡",
         "spellId": 2565,
@@ -351,7 +615,7 @@
         "displayType": "冷却"
       },
       "676.cooldown": {
-        "step": 63,
+        "step": 92,
         "type": "int",
         "displayName": "缴械",
         "spellId": 676,
@@ -359,7 +623,7 @@
         "displayType": "冷却"
       },
       "20230.cooldown": {
-        "step": 64,
+        "step": 93,
         "type": "int",
         "displayName": "反击风暴",
         "spellId": 20230,
@@ -367,7 +631,7 @@
         "displayType": "冷却"
       },
       "5246.cooldown": {
-        "step": 65,
+        "step": 94,
         "type": "int",
         "displayName": "破胆怒吼",
         "spellId": 5246,
@@ -375,7 +639,7 @@
         "displayType": "冷却"
       },
       "1161.cooldown": {
-        "step": 66,
+        "step": 95,
         "type": "int",
         "displayName": "挑战怒吼",
         "spellId": 1161,
@@ -383,7 +647,7 @@
         "displayType": "冷却"
       },
       "871.cooldown": {
-        "step": 67,
+        "step": 96,
         "type": "int",
         "displayName": "盾墙",
         "spellId": 871,
@@ -391,7 +655,7 @@
         "displayType": "冷却"
       },
       "20252.cooldown": {
-        "step": 68,
+        "step": 97,
         "type": "int",
         "displayName": "拦截",
         "spellId": 20252,
@@ -399,7 +663,7 @@
         "displayType": "冷却"
       },
       "18499.cooldown": {
-        "step": 69,
+        "step": 98,
         "type": "int",
         "displayName": "狂暴之怒",
         "spellId": 18499,
@@ -407,7 +671,7 @@
         "displayType": "冷却"
       },
       "6552.cooldown": {
-        "step": 70,
+        "step": 99,
         "type": "int",
         "displayName": "拳击",
         "spellId": 6552,
@@ -415,7 +679,7 @@
         "displayType": "冷却"
       },
       "1719.cooldown": {
-        "step": 71,
+        "step": 100,
         "type": "int",
         "displayName": "鲁莽",
         "spellId": 1719,
@@ -423,7 +687,7 @@
         "displayType": "冷却"
       },
       "12294.cooldown": {
-        "step": 72,
+        "step": 101,
         "type": "int",
         "displayName": "致死打击",
         "spellId": 12294,
@@ -431,7 +695,7 @@
         "displayType": "冷却"
       },
       "23881.cooldown": {
-        "step": 73,
+        "step": 102,
         "type": "int",
         "displayName": "嗜血",
         "spellId": 23881,
@@ -439,7 +703,7 @@
         "displayType": "冷却"
       },
       "23922.cooldown": {
-        "step": 74,
+        "step": 103,
         "type": "int",
         "displayName": "盾牌猛击",
         "spellId": 23922,
@@ -447,7 +711,7 @@
         "displayType": "冷却"
       },
       "12975.cooldown": {
-        "step": 75,
+        "step": 104,
         "type": "int",
         "displayName": "破釜沉舟",
         "spellId": 12975,
@@ -455,7 +719,7 @@
         "displayType": "冷却"
       },
       "12323.cooldown": {
-        "step": 76,
+        "step": 105,
         "type": "int",
         "displayName": "刺耳怒吼",
         "spellId": 12323,
@@ -463,7 +727,7 @@
         "displayType": "冷却"
       },
       "12328.cooldown": {
-        "step": 77,
+        "step": 106,
         "type": "int",
         "displayName": "死亡之愿",
         "spellId": 12328,
@@ -471,16 +735,72 @@
         "displayType": "冷却"
       },
       "12292.cooldown": {
-        "step": 78,
+        "step": 107,
         "type": "int",
         "displayName": "横扫攻击",
         "spellId": 12292,
         "metric": "cooldown",
         "displayType": "冷却"
+      },
+      "7386.cooldown": {
+        "step": 108,
+        "type": "int",
+        "displayName": "破甲攻击",
+        "spellId": 7386,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "6572.cooldown": {
+        "step": 109,
+        "type": "int",
+        "displayName": "复仇",
+        "spellId": 6572,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "6343.cooldown": {
+        "step": 110,
+        "type": "int",
+        "displayName": "雷霆一击",
+        "spellId": 6343,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "402927.cooldown": {
+        "step": 111,
+        "type": "int",
+        "displayName": "乘胜追击",
+        "spellId": 402927,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "1160.cooldown": {
+        "step": 112,
+        "type": "int",
+        "displayName": "挫志怒吼",
+        "spellId": 1160,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "2687.cooldown": {
+        "step": 113,
+        "type": "int",
+        "displayName": "血性狂暴",
+        "spellId": 2687,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "12809.cooldown": {
+        "step": 114,
+        "type": "int",
+        "displayName": "震荡猛击",
+        "spellId": 12809,
+        "metric": "cooldown",
+        "displayType": "冷却"
       }
     },
     "group": {
-      "start": 79,
+      "start": 120,
       "生命值": {
         "step": 1,
         "type": "int"
@@ -489,6 +809,81 @@
         "step": 2,
         "type": "int"
       }
+    },
+    "姓名板目标": {
+      "step": 201,
+      "type": "int",
+      "category": "姓名板"
+    },
+    "姓名板焦点": {
+      "step": 202,
+      "type": "int",
+      "category": "姓名板"
+    },
+    "姓名板首领1": {
+      "step": 203,
+      "type": "int",
+      "category": "姓名板"
+    },
+    "姓名板首领2": {
+      "step": 204,
+      "type": "int",
+      "category": "姓名板"
+    },
+    "姓名板首领3": {
+      "step": 205,
+      "type": "int",
+      "category": "姓名板"
+    },
+    "姓名板首领4": {
+      "step": 206,
+      "type": "int",
+      "category": "姓名板"
+    },
+    "姓名板首领5": {
+      "step": 207,
+      "type": "int",
+      "category": "姓名板"
+    },
+    "nameplates": {
+      "start": 201,
+      "mappingCount": 7,
+      "healthPercent": 1,
+      "range": 2,
+      "combat": 3,
+      "auraStart": 4,
+      "auras": [
+        {
+          "name": "雷霆一击",
+          "spellId": 6343,
+          "type": "int",
+          "valueOffset": 4,
+          "spellIds": [
+            8198,
+            8204,
+            8205,
+            11580,
+            11581
+          ]
+        },
+        {
+          "name": "挫志怒吼",
+          "spellId": 1160,
+          "type": "int",
+          "valueOffset": 5,
+          "spellIds": [
+            6190,
+            11554,
+            11555,
+            11556
+          ]
+        }
+      ],
+      "threatOffset": 6,
+      "castSpellOffset": 7,
+      "castSpellPayloadOffset": 8,
+      "castCountdownOffset": 9,
+      "num": 9
     }
   }
 }

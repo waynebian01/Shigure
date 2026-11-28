@@ -113,15 +113,15 @@
       "type": "int",
       "category": "状态"
     },
-    "生物类型": {
+    "等级": {
       "step": 12,
       "type": "int",
       "category": "状态"
     },
-    "等级": {
+    "姿态": {
       "step": 13,
       "type": "int",
-      "category": "状态"
+      "category": "特殊"
     },
     "法力值": {
       "step": 14,
@@ -167,17 +167,17 @@
       "pixelFormat": "rgb24",
       "payloadStep": 23
     },
-    "目标施法技能": {
+    "目标生物类型": {
       "step": 24,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标施法技能": {
+      "step": 25,
       "type": "int",
       "category": "目标",
       "pixelFormat": "rgb24",
-      "payloadStep": 25
-    },
-    "目标类型": {
-      "step": 26,
-      "type": "int",
-      "category": "目标"
+      "payloadStep": 26
     },
     "目标生命值": {
       "step": 27,
@@ -201,151 +201,156 @@
       "type": "int",
       "category": "目标"
     },
-    "目标可攻击": {
+    "目标的目标单位": {
       "step": 32,
-      "type": "bool",
+      "type": "int",
       "category": "目标"
     },
-    "目标可协助": {
+    "目标可攻击": {
       "step": 33,
       "type": "bool",
       "category": "目标"
     },
-    "目标存活": {
+    "目标可协助": {
       "step": 34,
       "type": "bool",
       "category": "目标"
     },
-    "焦点施法技能": {
+    "目标存活": {
       "step": 35,
+      "type": "bool",
+      "category": "目标"
+    },
+    "焦点施法技能": {
+      "step": 36,
       "type": "int",
       "category": "焦点",
       "pixelFormat": "rgb24",
-      "payloadStep": 36
+      "payloadStep": 37
     },
     "焦点生命值": {
-      "step": 37,
-      "type": "int",
-      "category": "焦点"
-    },
-    "焦点单位": {
       "step": 38,
       "type": "int",
       "category": "焦点"
     },
-    "焦点可攻击": {
+    "焦点单位": {
       "step": 39,
-      "type": "bool",
+      "type": "int",
       "category": "焦点"
     },
-    "焦点可协助": {
+    "焦点可攻击": {
       "step": 40,
       "type": "bool",
       "category": "焦点"
     },
-    "焦点存活": {
+    "焦点可协助": {
       "step": 41,
       "type": "bool",
       "category": "焦点"
     },
-    "鼠标单位": {
+    "焦点存活": {
       "step": 42,
+      "type": "bool",
+      "category": "焦点"
+    },
+    "鼠标单位": {
+      "step": 43,
       "type": "int",
       "category": "鼠标"
     },
     "鼠标可攻击": {
-      "step": 43,
-      "type": "bool",
-      "category": "鼠标"
-    },
-    "鼠标可协助": {
       "step": 44,
       "type": "bool",
       "category": "鼠标"
     },
-    "鼠标存活": {
+    "鼠标可协助": {
       "step": 45,
       "type": "bool",
       "category": "鼠标"
     },
-    "首领1可攻击": {
+    "鼠标存活": {
       "step": 46,
       "type": "bool",
-      "category": "首领1"
+      "category": "鼠标"
     },
-    "首领1可协助": {
+    "首领1可攻击": {
       "step": 47,
       "type": "bool",
       "category": "首领1"
     },
-    "首领1存活": {
+    "首领1可协助": {
       "step": 48,
       "type": "bool",
       "category": "首领1"
     },
-    "首领2可攻击": {
+    "首领1存活": {
       "step": 49,
       "type": "bool",
-      "category": "首领2"
+      "category": "首领1"
     },
-    "首领2可协助": {
+    "首领2可攻击": {
       "step": 50,
       "type": "bool",
       "category": "首领2"
     },
-    "首领2存活": {
+    "首领2可协助": {
       "step": 51,
       "type": "bool",
       "category": "首领2"
     },
-    "首领3可攻击": {
+    "首领2存活": {
       "step": 52,
       "type": "bool",
-      "category": "首领3"
+      "category": "首领2"
     },
-    "首领3可协助": {
+    "首领3可攻击": {
       "step": 53,
       "type": "bool",
       "category": "首领3"
     },
-    "首领3存活": {
+    "首领3可协助": {
       "step": 54,
       "type": "bool",
       "category": "首领3"
     },
-    "首领4可攻击": {
+    "首领3存活": {
       "step": 55,
       "type": "bool",
-      "category": "首领4"
+      "category": "首领3"
     },
-    "首领4可协助": {
+    "首领4可攻击": {
       "step": 56,
       "type": "bool",
       "category": "首领4"
     },
-    "首领4存活": {
+    "首领4可协助": {
       "step": 57,
       "type": "bool",
       "category": "首领4"
     },
-    "首领5可攻击": {
+    "首领4存活": {
       "step": 58,
       "type": "bool",
-      "category": "首领5"
+      "category": "首领4"
     },
-    "首领5可协助": {
+    "首领5可攻击": {
       "step": 59,
       "type": "bool",
       "category": "首领5"
     },
-    "首领5存活": {
+    "首领5可协助": {
       "step": 60,
+      "type": "bool",
+      "category": "首领5"
+    },
+    "首领5存活": {
+      "step": 61,
       "type": "bool",
       "category": "首领5"
     },
     "spells": {
       "22845.cooldown": {
-        "step": 61,
+        "step": 62,
         "type": "int",
         "displayName": "狂暴回复",
         "spellId": 22845,
@@ -353,7 +358,7 @@
         "displayType": "冷却"
       },
       "5229.cooldown": {
-        "step": 62,
+        "step": 63,
         "type": "int",
         "displayName": "激怒",
         "spellId": 5229,
@@ -361,7 +366,7 @@
         "displayType": "冷却"
       },
       "5211.cooldown": {
-        "step": 63,
+        "step": 64,
         "type": "int",
         "displayName": "猛击",
         "spellId": 5211,
@@ -369,7 +374,7 @@
         "displayType": "冷却"
       },
       "20484.cooldown": {
-        "step": 64,
+        "step": 65,
         "type": "int",
         "displayName": "复生",
         "spellId": 20484,
@@ -377,7 +382,7 @@
         "displayType": "冷却"
       },
       "1850.cooldown": {
-        "step": 65,
+        "step": 66,
         "type": "int",
         "displayName": "急奔",
         "spellId": 1850,
@@ -385,7 +390,7 @@
         "displayType": "冷却"
       },
       "5209.cooldown": {
-        "step": 66,
+        "step": 67,
         "type": "int",
         "displayName": "挑战咆哮",
         "spellId": 5209,
@@ -393,7 +398,7 @@
         "displayType": "冷却"
       },
       "740.cooldown": {
-        "step": 67,
+        "step": 68,
         "type": "int",
         "displayName": "宁静",
         "spellId": 740,
@@ -401,7 +406,7 @@
         "displayType": "冷却"
       },
       "29166.cooldown": {
-        "step": 68,
+        "step": 69,
         "type": "int",
         "displayName": "激活",
         "spellId": 29166,
@@ -409,7 +414,7 @@
         "displayType": "冷却"
       },
       "22812.cooldown": {
-        "step": 69,
+        "step": 70,
         "type": "int",
         "displayName": "树皮术",
         "spellId": 22812,
@@ -417,7 +422,7 @@
         "displayType": "冷却"
       },
       "17116.cooldown": {
-        "step": 70,
+        "step": 71,
         "type": "int",
         "displayName": "自然迅捷",
         "spellId": 17116,
@@ -425,7 +430,7 @@
         "displayType": "冷却"
       },
       "18562.cooldown": {
-        "step": 71,
+        "step": 72,
         "type": "int",
         "displayName": "迅捷治愈",
         "spellId": 18562,
@@ -433,7 +438,7 @@
         "displayType": "冷却"
       },
       "24858.cooldown": {
-        "step": 72,
+        "step": 73,
         "type": "int",
         "displayName": "枭兽形态",
         "spellId": 24858,
@@ -441,7 +446,7 @@
         "displayType": "冷却"
       },
       "5570.cooldown": {
-        "step": 73,
+        "step": 74,
         "type": "int",
         "displayName": "虫群",
         "spellId": 5570,
@@ -449,7 +454,7 @@
         "displayType": "冷却"
       },
       "16979.cooldown": {
-        "step": 74,
+        "step": 75,
         "type": "int",
         "displayName": "野性冲锋（熊）",
         "spellId": 16979,
@@ -458,7 +463,7 @@
       }
     },
     "group": {
-      "start": 75,
+      "start": 76,
       "生命值": {
         "step": 1,
         "type": "int"

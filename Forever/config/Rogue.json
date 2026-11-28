@@ -86,49 +86,49 @@
       "type": "int",
       "category": "状态"
     },
-    "生物类型": {
+    "等级": {
       "step": 12,
       "type": "int",
       "category": "状态"
     },
-    "等级": {
-      "step": 13,
-      "type": "int",
-      "category": "状态"
-    },
     "能量值": {
-      "step": 14,
+      "step": 13,
       "type": "int",
       "category": "能量"
     },
     "连击点": {
-      "step": 15,
+      "step": 14,
       "type": "int",
       "category": "能量"
     },
     "地图": {
-      "step": 16,
+      "step": 15,
       "type": "int",
       "category": "区域",
       "pixelFormat": "rgb24",
-      "payloadStep": 17
+      "payloadStep": 16
     },
     "地下城": {
-      "step": 18,
+      "step": 17,
       "type": "int",
       "category": "区域"
     },
     "团队副本": {
-      "step": 19,
+      "step": 18,
       "type": "int",
       "category": "区域"
     },
     "首领战": {
-      "step": 20,
+      "step": 19,
       "type": "int",
       "category": "区域",
       "pixelFormat": "rgb24",
-      "payloadStep": 21
+      "payloadStep": 20
+    },
+    "目标生物类型": {
+      "step": 21,
+      "type": "int",
+      "category": "目标"
     },
     "目标施法技能": {
       "step": 22,
@@ -137,29 +137,29 @@
       "pixelFormat": "rgb24",
       "payloadStep": 23
     },
-    "目标类型": {
+    "目标生命值": {
       "step": 24,
       "type": "int",
       "category": "目标"
     },
-    "目标生命值": {
+    "目标距离": {
       "step": 25,
       "type": "int",
       "category": "目标"
     },
-    "目标距离": {
-      "step": 26,
-      "type": "int",
-      "category": "目标"
-    },
     "目标NPCID": {
-      "step": 27,
+      "step": 26,
       "type": "int",
       "category": "目标",
       "pixelFormat": "rgb24",
-      "payloadStep": 28
+      "payloadStep": 27
     },
     "目标单位": {
+      "step": 28,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标的目标单位": {
       "step": 29,
       "type": "int",
       "category": "目标"

@@ -40,3 +40,5 @@ outputs/
 
 # 本地 WCL API 凭据
 /wcl_credentials.json
+
+Rename-Project.py

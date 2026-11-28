@@ -27,9 +27,11 @@ public sealed class ShigureRuntime
     private IReadOnlyDictionary<string, object?> _unitInfo = new Dictionary<string, object?>();
     private bool _enabled;
     private bool _clickPending;
-    private readonly Dictionary<string, DateTimeOffset> _lastRuleSentAt = new(StringComparer.Ordinal);
-    private DateTimeOffset _logicPausedUntil = DateTimeOffset.MinValue;
+    private readonly Dictionary<string, TimeSpan> _lastRuleSentAt = new(StringComparer.Ordinal);
+    private TimeSpan _logicPausedUntil;
+    private bool _observeVolume;
     private nint _latestTargetWindowHandle;
+    private int _resourcesDisposed;
 
     internal ShigureRuntime(
         AppOptions options,
@@ -56,6 +58,10 @@ public sealed class ShigureRuntime
     public event Action<RenderSnapshot>? SnapshotUpdated;
 
     public AppOptions Options => _options;
+    private TimeSpan MonotonicNow => _timeProvider.GetElapsedTime(0, _timeProvider.GetTimestamp());
+
+    internal void SetVolumeObservation(bool enabled)
+        => _pendingCommands.Enqueue(new RuntimeCommand(RuntimeCommandKind.ObserveVolume, enabled));
 
     public void SetEnabled(bool enabled)
     {
@@ -75,7 +81,7 @@ public sealed class ShigureRuntime
         {
             ResetSoundTriggers();
             _lastRuleSentAt.Clear();
-            _logicPausedUntil = DateTimeOffset.MinValue;
+            _logicPausedUntil = TimeSpan.Zero;
         }
 
         _currentStep = enabled ? "手动开启" : "手动关闭";
@@ -88,6 +94,9 @@ public sealed class ShigureRuntime
         {
             switch (command.Kind)
             {
+                case RuntimeCommandKind.ObserveVolume:
+                    _observeVolume = command.Enabled;
+                    break;
                 case RuntimeCommandKind.SetEnabled:
                     ApplyEnabled(command.Enabled);
                     break;
@@ -111,23 +120,23 @@ public sealed class ShigureRuntime
             }
 
             var previousPressed = false;
-            var lastScanAt = DateTimeOffset.MinValue;
-            var lastLogicAt = DateTimeOffset.MinValue;
-            var lastRenderAt = DateTimeOffset.MinValue;
-            var lastToggleAt = DateTimeOffset.MinValue;
+            var lastScanAt = TimeSpan.MinValue;
+            var lastLogicAt = TimeSpan.MinValue;
+            var lastRenderAt = TimeSpan.MinValue;
+            var lastToggleAt = TimeSpan.MinValue;
             _currentStep = "已启动";
             PublishSnapshot();
 
             while (!cancellationToken.IsCancellationRequested)
             {
                 DrainPendingCommands();
-                var now = _timeProvider.GetUtcNow();
+                var now = MonotonicNow;
                 var keySample = _triggerKeyState.Read(toggleVk.Value);
                 var pressed = keySample.IsDown;
                 // 低位表示自上次查询以来曾经按下过。它能捕获短促的侧键点击，
                 // 即使按下和松开都发生在本循环的采样间隔内。
                 var rising = (pressed && !previousPressed || keySample.WasPressed)
-                    && now - lastToggleAt >= TimeSpan.FromMilliseconds(120);
+                    && (lastToggleAt == TimeSpan.MinValue || now - lastToggleAt >= TimeSpan.FromMilliseconds(120));
                 var falling = !pressed && previousPressed;
 
                 if (rising)
@@ -143,20 +152,20 @@ public sealed class ShigureRuntime
                     {
                         ResetSoundTriggers();
                         _lastRuleSentAt.Clear();
-                        _logicPausedUntil = DateTimeOffset.MinValue;
+                        _logicPausedUntil = TimeSpan.Zero;
                         _currentStep = "按住结束";
                     }
                 }
 
                 previousPressed = pressed;
 
-                if (now - lastScanAt >= _options.ScanInterval)
+                if (lastScanAt == TimeSpan.MinValue || now - lastScanAt >= _options.ScanInterval)
                 {
                     lastScanAt = now;
                     TickScan();
                 }
 
-                if (now - lastLogicAt >= _options.LogicInterval)
+                if (lastLogicAt == TimeSpan.MinValue || now - lastLogicAt >= _options.LogicInterval)
                 {
                     lastLogicAt = now;
                     if (now >= _logicPausedUntil)
@@ -165,26 +174,47 @@ public sealed class ShigureRuntime
                     }
                 }
 
-                if (now - lastRenderAt >= _options.RenderInterval)
+                if (lastRenderAt == TimeSpan.MinValue || now - lastRenderAt >= _options.RenderInterval)
                 {
                     lastRenderAt = now;
                     PublishSnapshot();
                 }
 
-                await Task.Delay(TimeSpan.FromMilliseconds(25), _timeProvider, cancellationToken);
+                var afterWork = MonotonicNow;
+                var remaining = TimeSpan.FromTicks(Math.Min(
+                    (lastScanAt + _options.ScanInterval - afterWork).Ticks,
+                    Math.Min((lastLogicAt + _options.LogicInterval - afterWork).Ticks,
+                        (lastRenderAt + _options.RenderInterval - afterWork).Ticks)));
+                var wait = TimeSpan.FromMilliseconds(Math.Clamp(remaining.TotalMilliseconds, 1, 25));
+                await Task.Delay(wait, _timeProvider, cancellationToken);
             }
         }
         finally
         {
-            ResetSoundTriggers();
-            _enabled = false;
-            _clickPending = false;
-            _logicPausedUntil = DateTimeOffset.MinValue;
-            _nameplateTtdTracker.Clear();
-            _currentStep = "已停止";
-            PublishSnapshot();
-            try { _scanner.Dispose(); }
-            finally { _soundInput?.Dispose(); }
+            try
+            {
+                ResetSoundTriggers();
+                _enabled = false;
+                _clickPending = false;
+                _logicPausedUntil = TimeSpan.Zero;
+                _nameplateTtdTracker.Clear();
+                _currentStep = "已停止";
+                PublishSnapshot();
+            }
+            finally { DisposeResources(); }
+        }
+    }
+
+    // 工厂创建后请求已被取代时不会进入 RunAsync，也必须清理注入资源。
+    internal void DisposeUnstarted() => DisposeResources();
+    private void DisposeResources()
+    {
+        if (Interlocked.Exchange(ref _resourcesDisposed, 1) != 0) return;
+        try { _scanner.Dispose(); }
+        finally
+        {
+            try { _soundInput?.Dispose(); }
+            finally { _volumeInput?.Dispose(); }
         }
     }
 
@@ -195,7 +225,7 @@ public sealed class ShigureRuntime
             case SendMode.Click:
                 ResetSoundTriggers();
                 _lastRuleSentAt.Clear();
-                _logicPausedUntil = DateTimeOffset.MinValue;
+                _logicPausedUntil = TimeSpan.Zero;
                 _logic.BeginSingleTrigger();
                 _enabled = true;
                 _clickPending = true;
@@ -212,7 +242,7 @@ public sealed class ShigureRuntime
                 {
                     ResetSoundTriggers();
                     _lastRuleSentAt.Clear();
-                    _logicPausedUntil = DateTimeOffset.MinValue;
+                    _logicPausedUntil = TimeSpan.Zero;
                 }
 
                 _currentStep = _enabled ? "逻辑开启" : "逻辑关闭";
@@ -222,6 +252,7 @@ public sealed class ShigureRuntime
 
     private void TickScan()
     {
+        using var measurement = RuntimeMetrics.Measure("scan");
         var scan = _scanner.ScanScreenData();
         _scanFailureReason = scan.FailureReason;
 
@@ -247,7 +278,7 @@ public sealed class ShigureRuntime
 
         _latestTargetWindowHandle = scan.TargetWindowHandle;
         _state = _stateBuilder.Build(scan.RowData, scan.BarData, scan.HealAbsorbData);
-        _nameplateTtdTracker.Apply(_state, _timeProvider.GetUtcNow());
+        _nameplateTtdTracker.Apply(_state, DateTimeOffset.UnixEpoch + MonotonicNow);
         _classId = _state.GetInt("职业");
         _specId = _state.GetInt("专精");
         (_className, _specName) = ClassNames.GetClassAndSpecName(_classId, _specId);
@@ -263,12 +294,14 @@ public sealed class ShigureRuntime
 
     private void TickLogic()
     {
+        using var measurement = RuntimeMetrics.Measure("logic");
         if (_state is null || !_state.GetBool("有效性"))
         {
             return;
         }
 
-        var peak = _volumeInput?.ReadPeak(_latestTargetWindowHandle);
+        var needsVolume = _observeVolume || _logic.RequiresVolume(_classId, _specId, _state);
+        var peak = needsVolume ? _volumeInput?.ReadPeak(_latestTargetWindowHandle) : null;
         _state.Values[ShigureConditionFields.VolumeRecognition] = peak?.PeakPercent;
         if (peak?.FailureReason is { } peakFailure)
             _state.Values["音量识别错误"] = peakFailure;
@@ -324,7 +357,7 @@ public sealed class ShigureRuntime
                 continue;
             }
 
-            var sendAttemptAt = _timeProvider.GetUtcNow();
+            var sendAttemptAt = MonotonicNow;
             if (CanSend(decision, sendAttemptAt))
             {
                 SendAndPauseLogic(decision, targetWindowHandle);
@@ -347,16 +380,16 @@ public sealed class ShigureRuntime
             return;
         }
 
-        var sentAt = _timeProvider.GetUtcNow();
+        var sentAt = MonotonicNow;
         RecordSent(decision, sentAt);
         _logic.DecisionSent(decision);
         if (decision.LogicDelayMs > 0)
         {
-            _logicPausedUntil = sentAt.AddMilliseconds(decision.LogicDelayMs);
+            _logicPausedUntil = sentAt + TimeSpan.FromMilliseconds(decision.LogicDelayMs);
         }
     }
 
-    private bool CanSend(LogicDecision decision, DateTimeOffset now)
+    private bool CanSend(LogicDecision decision, TimeSpan now)
     {
         if (decision.DelayMs <= 0)
         {
@@ -386,7 +419,7 @@ public sealed class ShigureRuntime
         }
     }
 
-    private void RecordSent(LogicDecision decision, DateTimeOffset now)
+    private void RecordSent(LogicDecision decision, TimeSpan now)
     {
         if (decision.DelayMs <= 0)
         {
@@ -408,9 +441,9 @@ public sealed class ShigureRuntime
             _classId,
             _specId,
             _moduleName,
-            _state,
+            _state?.CreateSnapshot(),
             _currentStep,
-            _unitInfo,
+            new System.Collections.ObjectModel.ReadOnlyDictionary<string, object?>(_unitInfo.ToDictionary(pair => pair.Key, pair => GameState.SnapshotValue(pair.Value))),
             BuildDynamicValues(_state),
             _scanFailureReason));
     }
@@ -490,6 +523,7 @@ public sealed class ShigureRuntime
 
     private enum RuntimeCommandKind
     {
+        ObserveVolume,
         SetEnabled,
         ToggleEnabled
     }

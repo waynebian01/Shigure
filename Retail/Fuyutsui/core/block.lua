@@ -91,8 +91,31 @@ colorBars:SetFrameStrata(COLOR_BARS_STRATA)
 colorBars:SetFrameLevel(COLOR_BARS_LEVEL)
 
 local pixelTextures = {}
+local pixelWriteCache = {}
+local pixelLayoutVersion = 0
+
+-- 秘密通道不参与比较；普通通道只在完整编码变化时提交给纹理。
+local function SetPixelColor(tex, r, g, b, a)
+    if issecretvalue(r) or issecretvalue(g) or issecretvalue(b) or issecretvalue(a) then
+        pixelWriteCache[tex] = nil
+        tex:SetColorTexture(r, g, b, a)
+        return
+    end
+    local previous = pixelWriteCache[tex]
+    if previous and previous[1] == r and previous[2] == g and previous[3] == b and previous[4] == a then return end
+    tex:SetColorTexture(r, g, b, a)
+    if not previous then previous = {}; pixelWriteCache[tex] = previous end
+    previous[1], previous[2], previous[3], previous[4] = r, g, b, a
+end
+
+function Fuyutsui:ResetPixelWriteCache()
+    wipe(pixelWriteCache)
+    pixelLayoutVersion = pixelLayoutVersion + 1
+    if self.InvalidateNameplatePixels then self:InvalidateNameplatePixels() end
+end
 
 local function AnchorPixelTexture(tex, i)
+    pixelWriteCache[tex] = nil
     tex:SetSize(BLOCK_FIX_CONFIG.blockWidth, BLOCK_FIX_CONFIG.blockHeight)
     tex:ClearAllPoints()
     tex:SetPoint("TOPLEFT", colorBars, "TOPLEFT",
@@ -113,7 +136,7 @@ end
 local function DrawBlockEndMarker()
     local tex = createTextureByIndex(BLOCK_FIX_CONFIG.blockCount)
     if tex then
-        tex:SetColorTexture(BLOCK_END_COLOR[1], BLOCK_END_COLOR[2], BLOCK_END_COLOR[3], BLOCK_END_COLOR[4])
+        SetPixelColor(tex, BLOCK_END_COLOR[1], BLOCK_END_COLOR[2], BLOCK_END_COLOR[3], BLOCK_END_COLOR[4])
     end
 end
 
@@ -123,7 +146,7 @@ function Fuyutsui:CreateTexture(i, b)
     local tex = createTextureByIndex(i)
     if tex then
         local r, g = EncodeBlockChannels(i)
-        tex:SetColorTexture(r, g, b, 1)
+        SetPixelColor(tex, r, g, b, 1)
     end
 end
 
@@ -134,10 +157,10 @@ function Fuyutsui:CreateNumberTexture(index, value)
     local scheme = math.floor((index - 1) / BLOCK_SCHEME_SPAN)
     local position = index - scheme * BLOCK_SCHEME_SPAN
     local marker = createTextureByIndex(index)
-    marker:SetColorTexture((4 + scheme) / 255, position / 255,
+    SetPixelColor(marker, (4 + scheme) / 255, position / 255,
         (BLOCK_FIX_CONFIG.capacity / BLOCK_SCHEME_SPAN) / 255, 1)
     local payload = createTextureByIndex(index + 1)
-    payload:SetColorTexture(math.floor(value / 65536) / 255,
+    SetPixelColor(payload, math.floor(value / 65536) / 255,
         (math.floor(value / 256) % 256) / 255, (value % 256) / 255, 1)
 end
 
@@ -145,11 +168,11 @@ local rgbSpellPixels = {}
 
 -- 两格 RGB 施法协议：定位格 (R=4..7, G=格号, B=容量档位)，下一格绘制原始 spellID。
 local function SpellRgbText(unit)
-    local _, _, _, _, _, _, _, _, castingSpellID = UnitCastingInfo(unit)
+    local _, _, _, _, _, _, _, _, castingSpellID = Fuyutsui:ReadUnitCastInfo(unit, false)
     local ok, formatted = pcall(string.format, "|cFF%06X█|r", castingSpellID)
     if ok then return true, formatted end
 
-    local _, _, _, _, _, _, _, channelSpellID = UnitChannelInfo(unit)
+    local _, _, _, _, _, _, _, channelSpellID = Fuyutsui:ReadUnitCastInfo(unit, true)
     ok, formatted = pcall(string.format, "|cFF%06X█|r", channelSpellID)
     if ok then return true, formatted end
     return false, nil
@@ -189,17 +212,21 @@ local function RefreshRgbPixelText(index, hasText, formatted)
     end
 
     local frame = entry.frame
-    frame:SetSize(BLOCK_FIX_CONFIG.blockWidth, BLOCK_FIX_CONFIG.blockHeight)
-    frame:ClearAllPoints()
-    frame:SetPoint("TOPLEFT", colorBars, "TOPLEFT", index * BLOCK_FIX_CONFIG.blockWidth, 0)
+    -- 几何只由布局代次决定；秘密文字继续每次提交原生字体。
+    if entry.layoutVersion ~= pixelLayoutVersion then
+        frame:SetSize(BLOCK_FIX_CONFIG.blockWidth, BLOCK_FIX_CONFIG.blockHeight)
+        frame:ClearAllPoints()
+        frame:SetPoint("TOPLEFT", colorBars, "TOPLEFT", index * BLOCK_FIX_CONFIG.blockWidth, 0)
+        entry.layoutVersion = pixelLayoutVersion
+    end
 
     local scheme = math.floor((index - 1) / BLOCK_SCHEME_SPAN)
     local position = index - scheme * BLOCK_SCHEME_SPAN
     local marker = createTextureByIndex(index)
-    marker:SetColorTexture((4 + scheme) / 255, position / 255,
+    SetPixelColor(marker, (4 + scheme) / 255, position / 255,
         (BLOCK_FIX_CONFIG.capacity / BLOCK_SCHEME_SPAN) / 255, 1)
     local payload = createTextureByIndex(index + 1)
-    payload:SetColorTexture(0, 0, 0, 1)
+    SetPixelColor(payload, 0, 0, 0, 1)
 
     if hasText then
         entry.glyph:SetText(formatted)
@@ -218,6 +245,7 @@ end
 function Fuyutsui:RefreshRgbNumberPixel(index, value)
     local ok, formatted = pcall(string.format, "|cFF%06X█|r", value)
     RefreshRgbPixelText(index, ok, formatted)
+    return ok
 end
 
 -- 姓名板单位不存在时清除索引通道，读取端由索引是否存在判断单位存在。
@@ -225,7 +253,7 @@ function Fuyutsui:ClearNameplateTexture(i)
     if i > BLOCK_FIX_CONFIG.capacity then return end
     local tex = createTextureByIndex(i)
     if tex then
-        tex:SetColorTexture(0, 0, 0, 1)
+        SetPixelColor(tex, 0, 0, 0, 1)
     end
 end
 
@@ -233,6 +261,7 @@ Fuyutsui.MainPixelCount = BLOCK_FIX_CONFIG.capacity
 Fuyutsui.MainPixelMaxCount = BLOCK_MAX_CAPACITY
 
 function Fuyutsui:ClearAllTextures()
+    self:ResetPixelWriteCache()
     for i = 1, BLOCK_FIX_CONFIG.capacity do
         self:CreateTexture(i, 0)
     end
@@ -251,6 +280,8 @@ function Fuyutsui:ApplyMainPixelCapacity(required)
     end
 
     if capacity ~= BLOCK_FIX_CONFIG.capacity then
+        pixelLayoutVersion = pixelLayoutVersion + 1
+        if self.InvalidateNameplatePixels then self:InvalidateNameplatePixels() end
         BLOCK_FIX_CONFIG.capacity = capacity
         BLOCK_FIX_CONFIG.blockCount = capacity + 1
         BLOCK_FIX_CONFIG.blockWidth = screenWidth / BLOCK_FIX_CONFIG.blockCount
@@ -295,7 +326,7 @@ countClampBar:SetMinMaxValues(0, 255)
 
 local createdCountPixels = {}
 local spellIdToCountPixel = {}
-local creatureTypePixel = nil
+local creatureTypePixels = {}
 local playerLevelPixel = nil
 local BAR_EVENTS = { "SPELL_UPDATE_USES", "PLAYER_ENTERING_WORLD", "SPELL_UPDATE_CHARGES" }
 local UNIT_AURA_REBIND_ORDER = { "player", "target", "focus", "boss1", "boss2", "boss3", "boss4", "boss5" }
@@ -347,17 +378,18 @@ local function ReleaseCountPixel(frame)
     frame:SetParent(nil)
 end
 
-function Fuyutsui:CreateCountPixel(valueType, spellId, index)
+function Fuyutsui:CreateCountPixel(valueType, spellId, index, spellInfo)
     if spellIdToCountPixel[spellId] then
         return spellIdToCountPixel[spellId]
     end
 
     local frame = CreateSecretCountPixel(index, function()
-        if not self:IsSpellKnown(spellId) then return 0 end
+        local spellIdentifier, knownSpellID = self:ResolveCooldownSpell(spellId, spellInfo)
+        if not knownSpellID or not self:IsSpellKnown(knownSpellID) then return 0 end
         if valueType == "castCount" then
-            return C_Spell.GetSpellCastCount(spellId)
+            return C_Spell.GetSpellCastCount(spellIdentifier)
         elseif valueType == "charge" then
-            local charges = C_Spell.GetSpellCharges(spellId)
+            local charges = C_Spell.GetSpellCharges(spellIdentifier)
             if charges then return charges.currentCharges end
         end
         return 0
@@ -368,24 +400,24 @@ function Fuyutsui:CreateCountPixel(valueType, spellId, index)
 end
 
 function Fuyutsui:ClearCreatureTypePixel()
-    if creatureTypePixel then
-        ReleaseCountPixel(creatureTypePixel)
-        creatureTypePixel = nil
+    for key, frame in pairs(creatureTypePixels) do
+        ReleaseCountPixel(frame)
+        creatureTypePixels[key] = nil
     end
 end
 
-function Fuyutsui:CreateCreatureTypePixel(index)
-    self:ClearCreatureTypePixel()
-    creatureTypePixel = CreateSecretCountPixel(index, function()
-        if not UnitExists("target") then return 0 end
-        local _, id = UnitCreatureType("target")
+function Fuyutsui:CreateCreatureTypePixel(key, unit, index)
+    creatureTypePixels[key] = CreateSecretCountPixel(index, function()
+        if not UnitExists(unit) then return 0 end
+        local _, id = UnitCreatureType(unit)
         return id
-    end, { "PLAYER_ENTERING_WORLD", "PLAYER_TARGET_CHANGED" })
+    end, { "PLAYER_ENTERING_WORLD", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED",
+        "UPDATE_MOUSEOVER_UNIT", "INSTANCE_ENCOUNTER_ENGAGE_UNIT" })
 end
 
 function Fuyutsui:RefreshCreatureTypePixel()
-    if creatureTypePixel then
-        local refresh = creatureTypePixel:GetScript("OnEvent")
+    for _, frame in pairs(creatureTypePixels) do
+        local refresh = frame:GetScript("OnEvent")
         if refresh then refresh() end
     end
 end

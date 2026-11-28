@@ -2,7 +2,6 @@ if UnitClassBase("player") ~= "SHAMAN" then return end
 local addon, ns = ...
 Fuyutsui.ClassBlocks = {
     [1] = {
-        timeline = true,
         states = {
             ["状态"] = {
                 "锚点",
@@ -54,7 +53,6 @@ Fuyutsui.ClassBlocks = {
             },
             ["目标"] = {
                 "施法技能",
-                "类型",
                 "生命值",
                 "施法(倒计时)",
                 "施法(正计时)",
@@ -64,6 +62,7 @@ Fuyutsui.ClassBlocks = {
                 "距离",
                 "驱散类型",
                 "单位",
+                "的目标单位",
                 "可攻击",
                 "可协助",
                 "存活",
@@ -81,7 +80,6 @@ Fuyutsui.ClassBlocks = {
                 "存活",
             },
             ["鼠标"] = {
-                "类型",
                 "驱散类型",
                 "生命值",
                 "距离",
@@ -109,33 +107,45 @@ Fuyutsui.ClassBlocks = {
                 "可协助",
                 "存活",
             },
-            ["首领3"] = { "可攻击", "可协助", "存活" },
-            ["首领4"] = { "可攻击", "可协助", "存活" },
-            ["首领5"] = { "可攻击", "可协助", "存活" },
+            ["首领3"] = {
+                "可攻击",
+                "可协助",
+                "存活",
+            },
+            ["首领4"] = {
+                "可攻击",
+                "可协助",
+                "存活",
+            },
+            ["首领5"] = {
+                "可攻击",
+                "可协助",
+                "存活",
+            },
         },
         auras = {
             player = {
                 { name = "天怒", spellId = 462854, isPlayer = true, },
                 { name = "熔岩奔腾", spellId = 77762, isPlayer = true, },
                 { name = "风暴守护者", spellId = 191634, maxApps = true, isPlayer = true, },
-                { name = "暴风", spellId = 454015, maxApps = true, isPlayer = true, },
-                { name = "元素宗师", spellId = 267344, isPlayer = true, },
+                { name = "狂风怒号", spellId = 454015, maxApps = true, isPlayer = true, },
                 { name = "净化烈焰", spellId = 1259491, isPlayer = true, },
                 { name = "风之爆发", spellId = 263806, maxApps = true, isPlayer = true, },
-                { name = "先祖召唤", spellId = 447244, isPlayer = true, },
+                { name = "先祖召唤", spellId = 447244, maxApps = true, isPlayer = true, },
                 { name = "升腾", spellId = 1219480, isPlayer = true, },
                 { name = "火元素", spellId = 188592, isPlayer = true, },
                 { name = "风暴元素", spellId = 157299, isPlayer = true, },
                 { name = "漩涡之力", spellId = 191877, maxApps = true, isPlayer = true, },
-                { name = "元素冲击暴击", spellId = 118522, isPlayer = true, },
-                { name = "元素冲击急速", spellId = 173183, isPlayer = true, },
-                { name = "元素冲击精通", spellId = 173184, isPlayer = true, },
+                { name = "元素冲击：爆击", spellId = 118522, isPlayer = true, },
+                { name = "元素冲击：急速", spellId = 173183, isPlayer = true, },
+                { name = "元素冲击：精通", spellId = 173184, isPlayer = true, },
                 { name = "闪电之盾", spellId = 192106, isPlayer = true, },
                 { name = "先祖迅捷", spellId = 443454, isPlayer = true, },
                 { name = "元素奔涌", spellId = 1300219, isPlayer = true, },
                 { name = "过载！", spellId = 1300222, isPlayer = true, },
                 { name = "元素宗师", spellId = 260734, isPlayer = true, },
                 { name = "妖术领主的厄运", spellId = 1307470, maxApps = true, isPlayer = true, },
+                { name = "呼啸狂风", spellId = 217185, maxApps = true, isPlayer = true, },
             },
             target = {
                 harmful = {
@@ -166,37 +176,52 @@ Fuyutsui.ClassBlocks = {
             { spellId = 191634, name = "风暴守护者" },
             { spellId = 443454, name = "先祖迅捷" },
             { spellId = 117014, name = "元素冲击" },
-            { spellId = 61882, name = "地震术" },
+            { spellId = 462620, name = "地震术" },
             { spellId = 8042, name = "大地震击" },
             { spellId = 188443, name = "闪电链" },
             { spellId = 188196, name = "闪电箭" },
             { spellId = 470411, name = "烈焰震击" },
-            { spellId = 1259471, name = "净化烈焰" },
-            { spellId = 16166, name = "元素宗师" },
             { spellId = 370, name = "净化术" },
+            { spellId = 454009, name = "狂风怒号" },
         },
+        talents = {
+            { spellId = 381708, name = "风暴之眼" },
+            { spellId = 117014, name = "元素冲击" },
+            { spellId = 443450, name = "先祖的召唤" },
+            { spellId = 16166, name = "元素宗师" },
+            { spellId = 1259471, name = "净化烈焰" },
+            { spellId = 1258843, name = "熔岩之怒" },
+            { spellId = 454009, name = "狂风怒号" },
+            { spellId = 1259047, name = "炼狱弧光" },
+            { spellId = 470057, name = "流电炽焰" },
+        },
+        timeline = true,
         items = {
             [5512] = { name = "治疗石", isEquipped = false },
             [241288] = { name = "鲁莽药水", isEquipped = false },
             [241304] = { name = "治疗药水", isEquipped = false },
             [241308] = { name = "圣光潜力", isEquipped = false },
-            [250215] = { name = "货运者水壶", isEquipped = false },
-            [250255] = { name = "动荡的邪心水晶", isEquipped = false },
+            [250215] = { name = "货运者水壶", isEquipped = true },
+            [250255] = { name = "动荡的邪心水晶", isEquipped = true },
             [270169] = { name = "妖术领主的厄运神像", isEquipped = true },
             [271883] = { name = "浓缩银月城治疗药水", isEquipped = false },
+            [273649] = { name = "达萨的束风纹章", isEquipped = true },
             [273796] = { name = "一瓶肮脏的烈性毒液", isEquipped = true },
         },
         group = {
             state = { "healthPercent", "role", "dispelCurse", },
         },
         nameplates = {
+            threat = false,
+            castSpell = false,
+            castCountdown = false,
             auras = {
                 { name = "烈焰震击", spellId = 188389, isPlayer = false, },
+                { name = "引雷针", spellId = 197209, isPlayer = false, },
             },
         },
     },
     [2] = {
-        timeline = true,
         states = {
             ["状态"] = {
                 "锚点",
@@ -241,7 +266,6 @@ Fuyutsui.ClassBlocks = {
             },
             ["目标"] = {
                 "施法技能",
-                "类型",
                 "生命值",
                 "施法(倒计时)",
                 "施法(正计时)",
@@ -250,6 +274,7 @@ Fuyutsui.ClassBlocks = {
                 "引导可打断",
                 "距离",
                 "单位",
+                "的目标单位",
                 "可攻击",
                 "可协助",
                 "存活",
@@ -267,7 +292,6 @@ Fuyutsui.ClassBlocks = {
                 "存活",
             },
             ["鼠标"] = {
-                "类型",
                 "驱散类型",
                 "生命值",
                 "距离",
@@ -281,11 +305,31 @@ Fuyutsui.ClassBlocks = {
                 "可协助",
                 "存活",
             },
-            ["首领1"] = { "可攻击", "可协助", "存活" },
-            ["首领2"] = { "可攻击", "可协助", "存活" },
-            ["首领3"] = { "可攻击", "可协助", "存活" },
-            ["首领4"] = { "可攻击", "可协助", "存活" },
-            ["首领5"] = { "可攻击", "可协助", "存活" },
+            ["首领1"] = {
+                "可攻击",
+                "可协助",
+                "存活",
+            },
+            ["首领2"] = {
+                "可攻击",
+                "可协助",
+                "存活",
+            },
+            ["首领3"] = {
+                "可攻击",
+                "可协助",
+                "存活",
+            },
+            ["首领4"] = {
+                "可攻击",
+                "可协助",
+                "存活",
+            },
+            ["首领5"] = {
+                "可攻击",
+                "可协助",
+                "存活",
+            },
         },
         spells = {
             { spellId = 57994, name = "风剪" },
@@ -307,9 +351,9 @@ Fuyutsui.ClassBlocks = {
             { spellId = 108271, name = "星界转移" },
             { spellId = 8004, name = "溢流漩涡", castCount = true },
         },
+        timeline = true,
     },
     [3] = {
-        timeline = true,
         states = {
             ["状态"] = {
                 "锚点",
@@ -360,7 +404,6 @@ Fuyutsui.ClassBlocks = {
             },
             ["目标"] = {
                 "施法技能",
-                "类型",
                 "施法(倒计时)",
                 "施法(正计时)",
                 "施法可打断",
@@ -369,6 +412,7 @@ Fuyutsui.ClassBlocks = {
                 "驱散类型",
                 "距离",
                 "单位",
+                "的目标单位",
                 "可攻击",
                 "可协助",
                 "存活",
@@ -386,7 +430,6 @@ Fuyutsui.ClassBlocks = {
                 "存活",
             },
             ["鼠标"] = {
-                "类型",
                 "驱散类型",
                 "生命值",
                 "距离",
@@ -412,9 +455,21 @@ Fuyutsui.ClassBlocks = {
                 "可协助",
                 "存活",
             },
-            ["首领3"] = { "可攻击", "可协助", "存活" },
-            ["首领4"] = { "可攻击", "可协助", "存活" },
-            ["首领5"] = { "可攻击", "可协助", "存活" },
+            ["首领3"] = {
+                "可攻击",
+                "可协助",
+                "存活",
+            },
+            ["首领4"] = {
+                "可攻击",
+                "可协助",
+                "存活",
+            },
+            ["首领5"] = {
+                "可攻击",
+                "可协助",
+                "存活",
+            },
         },
         auras = {
             player = {
@@ -467,6 +522,7 @@ Fuyutsui.ClassBlocks = {
             { spellId = 370, name = "净化术" },
             { spellId = 192077, name = "狂风图腾" },
         },
+        timeline = true,
         items = {
             [5512] = { name = "治疗石", isEquipped = false },
             [241304] = { name = "银月城生命药水", isEquipped = false },
@@ -589,8 +645,11 @@ Fuyutsui.spellsList = {
     [368970]  = { index = 253, name = "扫尾" },
     [357214]  = { index = 254, name = "飞翼打击" },
     [436344]  = { index = 255, name = "艾泽里特涌动" },
-    [8004] = { index = 56, name = "治疗之涌" },
-    [114051] = { index = 57, name = "空气升腾" },
+    [8004]    = { index = 56, name = "治疗之涌" },
+    [114051]  = { index = 57, name = "空气升腾" },
+    [1259047] = { index = 58, name = "炼狱弧光" },
+    [454015]  = { index = 59, name = "狂风怒号" },
+    [454009]  = { index = 67, name = "狂风怒号" },
 }
 
 Fuyutsui.itemsList = {
@@ -618,4 +677,5 @@ Fuyutsui.itemsList = {
     [270169] = { index = 22, name = "妖术领主的厄运神像" },
     [250215] = { index = 23, name = "货运者水壶" },
     [250255] = { index = 24, name = "动荡的邪心水晶" },
+    [273649] = { index = 25, name = "达萨的束风纹章" },
 }

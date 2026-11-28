@@ -2,6 +2,7 @@ local addon, ns = ...
 
 local GetSpellName = C_Spell.GetSpellName
 local GetSpellCooldown = C_Spell.GetSpellCooldown
+local IsSpellUsable = C_Spell.IsSpellUsable
 local GetSpellChargeDuration = C_Spell.GetSpellChargeDuration
 local GetSpellCooldownDuration = C_Spell.GetSpellCooldownDuration
 local EvaluateColorFromBoolean = C_CurveUtil.EvaluateColorFromBoolean
@@ -17,6 +18,8 @@ local insertSpellTimer, insertSpellIndex = nil, nil
 local insertItemTimer, insertItemIndex, insertItemId = nil, nil, nil
 
 local ColorValue255 = CreateColor(0, 0, 1, 1)
+local CooldownValue = CreateColor(0, 0, 0, 1)
+local UnusableCooldown = CreateColor(0, 0, 1, 1)
 
 local dispelCurve = C_CurveUtil.CreateColorCurve()
 target.enemyCurve = C_CurveUtil.CreateColorCurve()
@@ -45,6 +48,15 @@ Shingen.DebugPrintSpellBlockLine = DebugPrintSpellBlockLine
 
 function Shingen:IsSpellKnown(spellID)
     return IsSpellKnown(spellID)
+end
+
+-- 技能名称仅用于查询；像素和配置身份仍使用原始 spellId。
+function Shingen:ResolveCooldownSpell(spellID, info)
+    if info.useSpellName and type(info.name) == "string" and info.name:match("%S") then
+        local spellInfo = C_Spell.GetSpellInfo(info.name)
+        return info.name, spellInfo and spellInfo.spellID
+    end
+    return spellID, spellID
 end
 
 function Shingen:ClearInsertSpell()
@@ -133,9 +145,10 @@ local function UpdateCooldownSpellKnown()
         local blocks = Shingen.blocks
         if not blocks or not blocks.spells then return end
         for spellID, info in pairs(blocks.spells) do
-            local isKnown = Shingen:IsSpellKnown(spellID)
+            local _, knownSpellID = Shingen:ResolveCooldownSpell(spellID, info)
+            local isKnown = knownSpellID and Shingen:IsSpellKnown(knownSpellID)
             if info.inSpellBook then
-                isKnown = IsSpellInSpellBook(spellID)
+                isKnown = knownSpellID and IsSpellInSpellBook(knownSpellID)
             end
             if isKnown or info.forcedKnown then
                 spells[spellID] = info
@@ -145,6 +158,9 @@ local function UpdateCooldownSpellKnown()
                 end
                 if info.charge then
                     Shingen:CreateTexture(info.charge, 1)
+                end
+                if info.duration then
+                    Shingen:CreateTexture(info.duration, 1)
                 end
             end
         end
@@ -231,12 +247,13 @@ function Shingen:UpdateSpellCooldown()
     if not spells then return end
     local curve255 = self.curve255
     for spellID, info in pairs(spells) do
+        local spellIdentifier = self:ResolveCooldownSpell(spellID, info)
         local index = info.index
         local curve = info.highPrecision and self.castCurve or curve255
         -- charge-only 条目只有 .charge，没有冷却像素索引
+        local cdDurationObj = (index or info.duration) and GetSpellCooldownDuration(spellIdentifier)
         if index then
-            local cdDurationObj = GetSpellCooldownDuration(spellID)
-            local cdInfo = GetSpellCooldown(spellID)
+            local cdInfo = GetSpellCooldown(spellIdentifier)
             if cdDurationObj and cdInfo then
                 local result = cdDurationObj:EvaluateRemainingDuration(curve, 1)
                 ColorValue255:SetRGBA(0, index / 255, 254 / 255)
@@ -245,14 +262,29 @@ function Shingen:UpdateSpellCooldown()
                 local _, _, b = value:GetRGB()
                 ---@diagnostic disable-next-line: undefined-field
                 if cdInfo.isOnGCD then b = 0 end
+                local isUsable, insufficientPower = IsSpellUsable(spellIdentifier)
+                CooldownValue:SetRGBA(0, 0, b, 1)
+                -- 两个返回值都为 false 时标记不可用；能量不足仍保留原冷却。
+                local powerValue = EvaluateColorFromBoolean(insufficientPower, CooldownValue, UnusableCooldown)
+                local usableValue = EvaluateColorFromBoolean(isUsable, CooldownValue, powerValue)
+                _, _, b = usableValue:GetRGB()
                 self:CreateTexture(index, b)
             else
                 self:CreateTexture(index, 1)
             end
         end
+        if info.duration then
+            if cdDurationObj and cdDurationObj.EvaluateTotalDuration then
+                local color = cdDurationObj:EvaluateTotalDuration(curve)
+                local _, _, b = color:GetRGB()
+                self:CreateTexture(info.duration, b)
+            else
+                self:CreateTexture(info.duration, 1)
+            end
+        end
         local chargeIndex = info.charge
         if chargeIndex then
-            local chDurationObj = GetSpellChargeDuration(spellID)
+            local chDurationObj = GetSpellChargeDuration(spellIdentifier)
             if chDurationObj then
                 local result = chDurationObj:EvaluateRemainingDuration(curve)
                 ---@diagnostic disable-next-line: param-type-mismatch
@@ -299,6 +331,15 @@ function Shingen:UpdateItemCooldown()
     end
 end
 
+-- 直接判断配置的法术 ID，不使用会查询替换技的 IsSpellKnown 包装。
+function Shingen:RefreshTalents()
+    local talents = self.blocks and self.blocks.talents
+    if not talents then return end
+    for _, talent in ipairs(talents) do
+        self:CreateTexture(talent.index, IsSpellKnown(talent.spellId) and 1 / 255 or 0)
+    end
+end
+
 -- 返回固定目标槽位 1–5；原始技能、未知替换和无法读取的结果均清零。
 function Shingen:RefreshOverrideSpells()
     local overrides = self.blocks and self.blocks.overrides
@@ -320,5 +361,18 @@ function Shingen:RefreshOverrideSpells()
             end
         end
         self:CreateTexture(info.index, value / 255)
+    end
+end
+
+-- 秘密布尔值只交给原生颜色求值，不参与 Lua 判断。
+local currentFalseColor = CreateColor(0, 0, 0, 1)
+local currentTrueColor = CreateColor(0, 0, 1 / 255, 1)
+function Shingen:RefreshCurrentSpells()
+    local current = self.blocks and self.blocks.current
+    if not current then return end
+    for _, entry in ipairs(current) do
+        local color = C_CurveUtil.EvaluateColorFromBoolean(C_Spell.IsCurrentSpell(entry.identifier), currentTrueColor, currentFalseColor)
+        local _, _, blue = color:GetRGB()
+        self:CreateTexture(entry.index, blue)
     end
 end

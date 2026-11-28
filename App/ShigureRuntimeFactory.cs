@@ -35,7 +35,7 @@ internal sealed class ShigureRuntimeFactory : IShigureRuntimeFactory
         var config = ConfigService.LoadFromBaseDirectory(profile.RuntimeDirectory);
         var keymap = new KeymapService(profile.RuntimeDirectory, config, profile.AddonRoot);
         var processLocator = _processLocator.ForProfile(profile, _activeProfile.ExecutablePath);
-        var soundInput = new WasapiSoundInput();
+        var soundInput = new WasapiSoundInput(_timeProvider);
 
         return new ShigureRuntime(
             options,

@@ -286,42 +286,42 @@
       "pixelFormat": "rgb24",
       "payloadStep": 33
     },
-    "目标类型": {
+    "目标生命值": {
       "step": 34,
       "type": "int",
       "category": "目标"
     },
-    "目标生命值": {
-      "step": 35,
-      "type": "int",
-      "category": "目标"
-    },
     "目标施法(倒计时)": {
-      "step": 36,
+      "step": 35,
       "type": "deciseconds",
       "category": "目标"
     },
     "目标施法(正计时)": {
-      "step": 37,
+      "step": 36,
       "type": "deciseconds",
       "category": "目标"
     },
     "目标施法可打断": {
-      "step": 38,
+      "step": 37,
       "type": "int",
       "category": "目标"
     },
     "目标引导": {
-      "step": 39,
+      "step": 38,
       "type": "deciseconds",
       "category": "目标"
     },
     "目标引导可打断": {
-      "step": 40,
+      "step": 39,
       "type": "int",
       "category": "目标"
     },
     "目标单位": {
+      "step": 40,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标的目标单位": {
       "step": 41,
       "type": "int",
       "category": "目标"
@@ -393,209 +393,204 @@
       "type": "bool",
       "category": "焦点"
     },
-    "鼠标类型": {
+    "鼠标驱散类型": {
       "step": 56,
       "type": "int",
       "category": "鼠标"
     },
-    "鼠标驱散类型": {
+    "鼠标生命值": {
       "step": 57,
       "type": "int",
       "category": "鼠标"
     },
-    "鼠标生命值": {
+    "鼠标距离": {
       "step": 58,
       "type": "int",
       "category": "鼠标"
     },
-    "鼠标距离": {
-      "step": 59,
-      "type": "int",
-      "category": "鼠标"
-    },
     "鼠标施法(倒计时)": {
-      "step": 60,
+      "step": 59,
       "type": "deciseconds",
       "category": "鼠标"
     },
     "鼠标施法(正计时)": {
-      "step": 61,
+      "step": 60,
       "type": "deciseconds",
       "category": "鼠标"
     },
     "鼠标施法可打断": {
-      "step": 62,
+      "step": 61,
       "type": "int",
       "category": "鼠标"
     },
     "鼠标引导": {
-      "step": 63,
+      "step": 62,
       "type": "deciseconds",
       "category": "鼠标"
     },
     "鼠标引导可打断": {
-      "step": 64,
+      "step": 63,
       "type": "int",
       "category": "鼠标"
     },
     "鼠标单位": {
-      "step": 65,
+      "step": 64,
       "type": "int",
       "category": "鼠标"
     },
     "鼠标可攻击": {
-      "step": 66,
+      "step": 65,
       "type": "bool",
       "category": "鼠标"
     },
     "鼠标可协助": {
-      "step": 67,
+      "step": 66,
       "type": "bool",
       "category": "鼠标"
     },
     "鼠标存活": {
-      "step": 68,
+      "step": 67,
       "type": "bool",
       "category": "鼠标"
     },
     "首领1可攻击": {
-      "step": 69,
+      "step": 68,
       "type": "bool",
       "category": "首领1"
     },
     "首领1可协助": {
-      "step": 70,
+      "step": 69,
       "type": "bool",
       "category": "首领1"
     },
     "首领1存活": {
-      "step": 71,
+      "step": 70,
       "type": "bool",
       "category": "首领1"
     },
     "首领2可攻击": {
-      "step": 72,
+      "step": 71,
       "type": "bool",
       "category": "首领2"
     },
     "首领2可协助": {
-      "step": 73,
+      "step": 72,
       "type": "bool",
       "category": "首领2"
     },
     "首领2存活": {
-      "step": 74,
+      "step": 73,
       "type": "bool",
       "category": "首领2"
     },
     "首领3可攻击": {
-      "step": 75,
+      "step": 74,
       "type": "bool",
       "category": "首领3"
     },
     "首领3可协助": {
-      "step": 76,
+      "step": 75,
       "type": "bool",
       "category": "首领3"
     },
     "首领3存活": {
-      "step": 77,
+      "step": 76,
       "type": "bool",
       "category": "首领3"
     },
     "首领4可攻击": {
-      "step": 78,
+      "step": 77,
       "type": "bool",
       "category": "首领4"
     },
     "首领4可协助": {
-      "step": 79,
+      "step": 78,
       "type": "bool",
       "category": "首领4"
     },
     "首领4存活": {
-      "step": 80,
+      "step": 79,
       "type": "bool",
       "category": "首领4"
     },
     "首领5可攻击": {
-      "step": 81,
+      "step": 80,
       "type": "bool",
       "category": "首领5"
     },
     "首领5可协助": {
-      "step": 82,
+      "step": 81,
       "type": "bool",
       "category": "首领5"
     },
     "首领5存活": {
-      "step": 83,
+      "step": 82,
       "type": "bool",
       "category": "首领5"
     },
     "时间轴1技能ID": {
-      "step": 90,
+      "step": 89,
       "type": "int",
       "category": "时间轴",
       "pixelFormat": "rgb24",
-      "payloadStep": 91
+      "payloadStep": 90
     },
     "时间轴1剩余时间": {
-      "step": 92,
+      "step": 91,
       "type": "deciseconds",
       "category": "时间轴"
     },
     "时间轴2技能ID": {
-      "step": 93,
+      "step": 92,
       "type": "int",
       "category": "时间轴",
       "pixelFormat": "rgb24",
-      "payloadStep": 94
+      "payloadStep": 93
     },
     "时间轴2剩余时间": {
-      "step": 95,
+      "step": 94,
       "type": "deciseconds",
       "category": "时间轴"
     },
     "时间轴3技能ID": {
-      "step": 96,
+      "step": 95,
       "type": "int",
       "category": "时间轴",
       "pixelFormat": "rgb24",
-      "payloadStep": 97
+      "payloadStep": 96
     },
     "时间轴3剩余时间": {
-      "step": 98,
+      "step": 97,
       "type": "deciseconds",
       "category": "时间轴"
     },
     "时间轴4技能ID": {
-      "step": 99,
+      "step": 98,
       "type": "int",
       "category": "时间轴",
       "pixelFormat": "rgb24",
-      "payloadStep": 100
+      "payloadStep": 99
     },
     "时间轴4剩余时间": {
-      "step": 101,
+      "step": 100,
       "type": "deciseconds",
       "category": "时间轴"
     },
     "时间轴5技能ID": {
-      "step": 102,
+      "step": 101,
       "type": "int",
       "category": "时间轴",
       "pixelFormat": "rgb24",
-      "payloadStep": 103
+      "payloadStep": 102
     },
     "时间轴5剩余时间": {
-      "step": 104,
+      "step": 103,
       "type": "deciseconds",
       "category": "时间轴"
     },
     "spells": {
       "22812.cooldown": {
-        "step": 84,
+        "step": 83,
         "type": "int",
         "displayName": "树皮术",
         "spellId": 22812,
@@ -603,7 +598,7 @@
         "displayType": "冷却"
       },
       "132469.cooldown": {
-        "step": 85,
+        "step": 84,
         "type": "int",
         "displayName": "台风",
         "spellId": 132469,
@@ -611,7 +606,7 @@
         "displayType": "冷却"
       },
       "99.cooldown": {
-        "step": 86,
+        "step": 85,
         "type": "int",
         "displayName": "夺魂咆哮",
         "spellId": 99,
@@ -619,7 +614,7 @@
         "displayType": "冷却"
       },
       "29166.cooldown": {
-        "step": 87,
+        "step": 86,
         "type": "int",
         "displayName": "激活",
         "spellId": 29166,
@@ -627,7 +622,7 @@
         "displayType": "冷却"
       },
       "102793.cooldown": {
-        "step": 88,
+        "step": 87,
         "type": "int",
         "displayName": "乌索尔旋风",
         "spellId": 102793,
@@ -635,7 +630,7 @@
         "displayType": "冷却"
       },
       "78675.cooldown": {
-        "step": 89,
+        "step": 88,
         "type": "int",
         "displayName": "日光术",
         "spellId": 78675,
@@ -786,42 +781,42 @@
       "pixelFormat": "rgb24",
       "payloadStep": 33
     },
-    "目标类型": {
+    "目标生命值": {
       "step": 34,
       "type": "int",
       "category": "目标"
     },
-    "目标生命值": {
-      "step": 35,
-      "type": "int",
-      "category": "目标"
-    },
     "目标施法(倒计时)": {
-      "step": 36,
+      "step": 35,
       "type": "deciseconds",
       "category": "目标"
     },
     "目标施法(正计时)": {
-      "step": 37,
+      "step": 36,
       "type": "deciseconds",
       "category": "目标"
     },
     "目标施法可打断": {
-      "step": 38,
+      "step": 37,
       "type": "int",
       "category": "目标"
     },
     "目标引导": {
-      "step": 39,
+      "step": 38,
       "type": "deciseconds",
       "category": "目标"
     },
     "目标引导可打断": {
-      "step": 40,
+      "step": 39,
       "type": "int",
       "category": "目标"
     },
     "目标单位": {
+      "step": 40,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标的目标单位": {
       "step": 41,
       "type": "int",
       "category": "目标"
@@ -893,209 +888,204 @@
       "type": "bool",
       "category": "焦点"
     },
-    "鼠标类型": {
+    "鼠标驱散类型": {
       "step": 56,
       "type": "int",
       "category": "鼠标"
     },
-    "鼠标驱散类型": {
+    "鼠标生命值": {
       "step": 57,
       "type": "int",
       "category": "鼠标"
     },
-    "鼠标生命值": {
+    "鼠标距离": {
       "step": 58,
       "type": "int",
       "category": "鼠标"
     },
-    "鼠标距离": {
-      "step": 59,
-      "type": "int",
-      "category": "鼠标"
-    },
     "鼠标施法(倒计时)": {
-      "step": 60,
+      "step": 59,
       "type": "deciseconds",
       "category": "鼠标"
     },
     "鼠标施法(正计时)": {
-      "step": 61,
+      "step": 60,
       "type": "deciseconds",
       "category": "鼠标"
     },
     "鼠标施法可打断": {
-      "step": 62,
+      "step": 61,
       "type": "int",
       "category": "鼠标"
     },
     "鼠标引导": {
-      "step": 63,
+      "step": 62,
       "type": "deciseconds",
       "category": "鼠标"
     },
     "鼠标引导可打断": {
-      "step": 64,
+      "step": 63,
       "type": "int",
       "category": "鼠标"
     },
     "鼠标单位": {
-      "step": 65,
+      "step": 64,
       "type": "int",
       "category": "鼠标"
     },
     "鼠标可攻击": {
-      "step": 66,
+      "step": 65,
       "type": "bool",
       "category": "鼠标"
     },
     "鼠标可协助": {
-      "step": 67,
+      "step": 66,
       "type": "bool",
       "category": "鼠标"
     },
     "鼠标存活": {
-      "step": 68,
+      "step": 67,
       "type": "bool",
       "category": "鼠标"
     },
     "首领1可攻击": {
-      "step": 69,
+      "step": 68,
       "type": "bool",
       "category": "首领1"
     },
     "首领1可协助": {
-      "step": 70,
+      "step": 69,
       "type": "bool",
       "category": "首领1"
     },
     "首领1存活": {
-      "step": 71,
+      "step": 70,
       "type": "bool",
       "category": "首领1"
     },
     "首领2可攻击": {
-      "step": 72,
+      "step": 71,
       "type": "bool",
       "category": "首领2"
     },
     "首领2可协助": {
-      "step": 73,
+      "step": 72,
       "type": "bool",
       "category": "首领2"
     },
     "首领2存活": {
-      "step": 74,
+      "step": 73,
       "type": "bool",
       "category": "首领2"
     },
     "首领3可攻击": {
-      "step": 75,
+      "step": 74,
       "type": "bool",
       "category": "首领3"
     },
     "首领3可协助": {
-      "step": 76,
+      "step": 75,
       "type": "bool",
       "category": "首领3"
     },
     "首领3存活": {
-      "step": 77,
+      "step": 76,
       "type": "bool",
       "category": "首领3"
     },
     "首领4可攻击": {
-      "step": 78,
+      "step": 77,
       "type": "bool",
       "category": "首领4"
     },
     "首领4可协助": {
-      "step": 79,
+      "step": 78,
       "type": "bool",
       "category": "首领4"
     },
     "首领4存活": {
-      "step": 80,
+      "step": 79,
       "type": "bool",
       "category": "首领4"
     },
     "首领5可攻击": {
-      "step": 81,
+      "step": 80,
       "type": "bool",
       "category": "首领5"
     },
     "首领5可协助": {
-      "step": 82,
+      "step": 81,
       "type": "bool",
       "category": "首领5"
     },
     "首领5存活": {
-      "step": 83,
+      "step": 82,
       "type": "bool",
       "category": "首领5"
     },
     "时间轴1技能ID": {
-      "step": 89,
+      "step": 88,
       "type": "int",
       "category": "时间轴",
       "pixelFormat": "rgb24",
-      "payloadStep": 90
+      "payloadStep": 89
     },
     "时间轴1剩余时间": {
-      "step": 91,
+      "step": 90,
       "type": "deciseconds",
       "category": "时间轴"
     },
     "时间轴2技能ID": {
-      "step": 92,
+      "step": 91,
       "type": "int",
       "category": "时间轴",
       "pixelFormat": "rgb24",
-      "payloadStep": 93
+      "payloadStep": 92
     },
     "时间轴2剩余时间": {
-      "step": 94,
+      "step": 93,
       "type": "deciseconds",
       "category": "时间轴"
     },
     "时间轴3技能ID": {
-      "step": 95,
+      "step": 94,
       "type": "int",
       "category": "时间轴",
       "pixelFormat": "rgb24",
-      "payloadStep": 96
+      "payloadStep": 95
     },
     "时间轴3剩余时间": {
-      "step": 97,
+      "step": 96,
       "type": "deciseconds",
       "category": "时间轴"
     },
     "时间轴4技能ID": {
-      "step": 98,
+      "step": 97,
       "type": "int",
       "category": "时间轴",
       "pixelFormat": "rgb24",
-      "payloadStep": 99
+      "payloadStep": 98
     },
     "时间轴4剩余时间": {
-      "step": 100,
+      "step": 99,
       "type": "deciseconds",
       "category": "时间轴"
     },
     "时间轴5技能ID": {
-      "step": 101,
+      "step": 100,
       "type": "int",
       "category": "时间轴",
       "pixelFormat": "rgb24",
-      "payloadStep": 102
+      "payloadStep": 101
     },
     "时间轴5剩余时间": {
-      "step": 103,
+      "step": 102,
       "type": "deciseconds",
       "category": "时间轴"
     },
     "spells": {
       "22812.cooldown": {
-        "step": 84,
+        "step": 83,
         "type": "int",
         "displayName": "树皮术",
         "spellId": 22812,
@@ -1103,7 +1093,7 @@
         "displayType": "冷却"
       },
       "132469.cooldown": {
-        "step": 85,
+        "step": 84,
         "type": "int",
         "displayName": "台风",
         "spellId": 132469,
@@ -1111,7 +1101,7 @@
         "displayType": "冷却"
       },
       "99.cooldown": {
-        "step": 86,
+        "step": 85,
         "type": "int",
         "displayName": "夺魂咆哮",
         "spellId": 99,
@@ -1119,7 +1109,7 @@
         "displayType": "冷却"
       },
       "29166.cooldown": {
-        "step": 87,
+        "step": 86,
         "type": "int",
         "displayName": "激活",
         "spellId": 29166,
@@ -1127,7 +1117,7 @@
         "displayType": "冷却"
       },
       "102793.cooldown": {
-        "step": 88,
+        "step": 87,
         "type": "int",
         "displayName": "乌索尔旋风",
         "spellId": 102793,
@@ -1268,42 +1258,42 @@
       "pixelFormat": "rgb24",
       "payloadStep": 31
     },
-    "目标类型": {
+    "目标生命值": {
       "step": 32,
       "type": "int",
       "category": "目标"
     },
-    "目标生命值": {
-      "step": 33,
-      "type": "int",
-      "category": "目标"
-    },
     "目标施法(倒计时)": {
-      "step": 34,
+      "step": 33,
       "type": "deciseconds",
       "category": "目标"
     },
     "目标施法(正计时)": {
-      "step": 35,
+      "step": 34,
       "type": "deciseconds",
       "category": "目标"
     },
     "目标施法可打断": {
-      "step": 36,
+      "step": 35,
       "type": "int",
       "category": "目标"
     },
     "目标引导": {
-      "step": 37,
+      "step": 36,
       "type": "deciseconds",
       "category": "目标"
     },
     "目标引导可打断": {
-      "step": 38,
+      "step": 37,
       "type": "int",
       "category": "目标"
     },
     "目标单位": {
+      "step": 38,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标的目标单位": {
       "step": 39,
       "type": "int",
       "category": "目标"
@@ -1375,209 +1365,204 @@
       "type": "bool",
       "category": "焦点"
     },
-    "鼠标类型": {
+    "鼠标驱散类型": {
       "step": 54,
       "type": "int",
       "category": "鼠标"
     },
-    "鼠标驱散类型": {
+    "鼠标生命值": {
       "step": 55,
       "type": "int",
       "category": "鼠标"
     },
-    "鼠标生命值": {
+    "鼠标距离": {
       "step": 56,
       "type": "int",
       "category": "鼠标"
     },
-    "鼠标距离": {
-      "step": 57,
-      "type": "int",
-      "category": "鼠标"
-    },
     "鼠标施法(倒计时)": {
-      "step": 58,
+      "step": 57,
       "type": "deciseconds",
       "category": "鼠标"
     },
     "鼠标施法(正计时)": {
-      "step": 59,
+      "step": 58,
       "type": "deciseconds",
       "category": "鼠标"
     },
     "鼠标施法可打断": {
-      "step": 60,
+      "step": 59,
       "type": "int",
       "category": "鼠标"
     },
     "鼠标引导": {
-      "step": 61,
+      "step": 60,
       "type": "deciseconds",
       "category": "鼠标"
     },
     "鼠标引导可打断": {
-      "step": 62,
+      "step": 61,
       "type": "int",
       "category": "鼠标"
     },
     "鼠标单位": {
-      "step": 63,
+      "step": 62,
       "type": "int",
       "category": "鼠标"
     },
     "鼠标可攻击": {
-      "step": 64,
+      "step": 63,
       "type": "bool",
       "category": "鼠标"
     },
     "鼠标可协助": {
-      "step": 65,
+      "step": 64,
       "type": "bool",
       "category": "鼠标"
     },
     "鼠标存活": {
-      "step": 66,
+      "step": 65,
       "type": "bool",
       "category": "鼠标"
     },
     "首领1可攻击": {
-      "step": 67,
+      "step": 66,
       "type": "bool",
       "category": "首领1"
     },
     "首领1可协助": {
-      "step": 68,
+      "step": 67,
       "type": "bool",
       "category": "首领1"
     },
     "首领1存活": {
-      "step": 69,
+      "step": 68,
       "type": "bool",
       "category": "首领1"
     },
     "首领2可攻击": {
-      "step": 70,
+      "step": 69,
       "type": "bool",
       "category": "首领2"
     },
     "首领2可协助": {
-      "step": 71,
+      "step": 70,
       "type": "bool",
       "category": "首领2"
     },
     "首领2存活": {
-      "step": 72,
+      "step": 71,
       "type": "bool",
       "category": "首领2"
     },
     "首领3可攻击": {
-      "step": 73,
+      "step": 72,
       "type": "bool",
       "category": "首领3"
     },
     "首领3可协助": {
-      "step": 74,
+      "step": 73,
       "type": "bool",
       "category": "首领3"
     },
     "首领3存活": {
-      "step": 75,
+      "step": 74,
       "type": "bool",
       "category": "首领3"
     },
     "首领4可攻击": {
-      "step": 76,
+      "step": 75,
       "type": "bool",
       "category": "首领4"
     },
     "首领4可协助": {
-      "step": 77,
+      "step": 76,
       "type": "bool",
       "category": "首领4"
     },
     "首领4存活": {
-      "step": 78,
+      "step": 77,
       "type": "bool",
       "category": "首领4"
     },
     "首领5可攻击": {
-      "step": 79,
+      "step": 78,
       "type": "bool",
       "category": "首领5"
     },
     "首领5可协助": {
-      "step": 80,
+      "step": 79,
       "type": "bool",
       "category": "首领5"
     },
     "首领5存活": {
-      "step": 81,
+      "step": 80,
       "type": "bool",
       "category": "首领5"
     },
     "时间轴1技能ID": {
-      "step": 105,
+      "step": 104,
       "type": "int",
       "category": "时间轴",
       "pixelFormat": "rgb24",
-      "payloadStep": 106
+      "payloadStep": 105
     },
     "时间轴1剩余时间": {
-      "step": 107,
+      "step": 106,
       "type": "deciseconds",
       "category": "时间轴"
     },
     "时间轴2技能ID": {
-      "step": 108,
+      "step": 107,
       "type": "int",
       "category": "时间轴",
       "pixelFormat": "rgb24",
-      "payloadStep": 109
+      "payloadStep": 108
     },
     "时间轴2剩余时间": {
-      "step": 110,
+      "step": 109,
       "type": "deciseconds",
       "category": "时间轴"
     },
     "时间轴3技能ID": {
-      "step": 111,
+      "step": 110,
       "type": "int",
       "category": "时间轴",
       "pixelFormat": "rgb24",
-      "payloadStep": 112
+      "payloadStep": 111
     },
     "时间轴3剩余时间": {
-      "step": 113,
+      "step": 112,
       "type": "deciseconds",
       "category": "时间轴"
     },
     "时间轴4技能ID": {
-      "step": 114,
+      "step": 113,
       "type": "int",
       "category": "时间轴",
       "pixelFormat": "rgb24",
-      "payloadStep": 115
+      "payloadStep": 114
     },
     "时间轴4剩余时间": {
-      "step": 116,
+      "step": 115,
       "type": "deciseconds",
       "category": "时间轴"
     },
     "时间轴5技能ID": {
-      "step": 117,
+      "step": 116,
       "type": "int",
       "category": "时间轴",
       "pixelFormat": "rgb24",
-      "payloadStep": 118
+      "payloadStep": 117
     },
     "时间轴5剩余时间": {
-      "step": 119,
+      "step": 118,
       "type": "deciseconds",
       "category": "时间轴"
     },
     "auras": {
       "player.192081.value": {
-        "step": 82,
+        "step": 81,
         "type": "int",
         "category": "玩家",
         "displayName": "铁鬓",
@@ -1589,7 +1574,7 @@
         ]
       },
       "player.192081.apps": {
-        "step": 83,
+        "step": 82,
         "type": "int",
         "category": "玩家",
         "displayName": "铁鬓层数",
@@ -1601,7 +1586,7 @@
         ]
       },
       "player.102558.value": {
-        "step": 84,
+        "step": 83,
         "type": "int",
         "category": "玩家",
         "displayName": "化身：乌索克的守护者",
@@ -1613,7 +1598,7 @@
         ]
       },
       "player.213708.value": {
-        "step": 85,
+        "step": 84,
         "type": "int",
         "category": "玩家",
         "displayName": "星河守护者",
@@ -1625,7 +1610,7 @@
         ]
       },
       "target.harmful.164812.value": {
-        "step": 86,
+        "step": 85,
         "type": "int",
         "category": "目标减益",
         "displayName": "月火术",
@@ -1637,7 +1622,7 @@
         ]
       },
       "target.harmful.192090.value": {
-        "step": 87,
+        "step": 86,
         "type": "int",
         "category": "目标减益",
         "displayName": "痛击",
@@ -1649,7 +1634,7 @@
         ]
       },
       "target.harmful.192090.apps": {
-        "step": 88,
+        "step": 87,
         "type": "int",
         "category": "目标减益",
         "displayName": "痛击层数",
@@ -1661,7 +1646,7 @@
         ]
       },
       "target.harmful.1270292.value": {
-        "step": 89,
+        "step": 88,
         "type": "int",
         "category": "目标减益",
         "displayName": "月光普照",
@@ -1675,7 +1660,7 @@
     },
     "spells": {
       "22812.cooldown": {
-        "step": 90,
+        "step": 89,
         "type": "int",
         "displayName": "树皮术",
         "spellId": 22812,
@@ -1683,7 +1668,7 @@
         "displayType": "冷却"
       },
       "132469.cooldown": {
-        "step": 91,
+        "step": 90,
         "type": "int",
         "displayName": "台风",
         "spellId": 132469,
@@ -1691,7 +1676,7 @@
         "displayType": "冷却"
       },
       "99.cooldown": {
-        "step": 92,
+        "step": 91,
         "type": "int",
         "displayName": "夺魂咆哮",
         "spellId": 99,
@@ -1699,7 +1684,7 @@
         "displayType": "冷却"
       },
       "29166.cooldown": {
-        "step": 93,
+        "step": 92,
         "type": "int",
         "displayName": "激活",
         "spellId": 29166,
@@ -1707,7 +1692,7 @@
         "displayType": "冷却"
       },
       "102793.cooldown": {
-        "step": 94,
+        "step": 93,
         "type": "int",
         "displayName": "乌索尔旋风",
         "spellId": 102793,
@@ -1715,7 +1700,7 @@
         "displayType": "冷却"
       },
       "22842.cooldown": {
-        "step": 95,
+        "step": 94,
         "type": "int",
         "displayName": "狂暴回复",
         "spellId": 22842,
@@ -1723,7 +1708,7 @@
         "displayType": "冷却"
       },
       "22842.chargeCooldown": {
-        "step": 96,
+        "step": 95,
         "type": "int",
         "displayName": "狂暴回复充能",
         "spellId": 22842,
@@ -1731,7 +1716,7 @@
         "displayType": "充能"
       },
       "22842.count": {
-        "step": 97,
+        "step": 96,
         "type": "int",
         "displayName": "狂暴回复层数",
         "spellId": 22842,
@@ -1739,7 +1724,7 @@
         "displayType": "充能层数"
       },
       "61336.cooldown": {
-        "step": 98,
+        "step": 97,
         "type": "int",
         "displayName": "生存本能",
         "spellId": 61336,
@@ -1747,7 +1732,7 @@
         "displayType": "冷却"
       },
       "102558.cooldown": {
-        "step": 99,
+        "step": 98,
         "type": "int",
         "displayName": "化身：乌索克的守护者",
         "spellId": 102558,
@@ -1755,7 +1740,7 @@
         "displayType": "冷却"
       },
       "1261867.cooldown": {
-        "step": 100,
+        "step": 99,
         "type": "int",
         "displayName": "野性之心",
         "spellId": 1261867,
@@ -1763,7 +1748,7 @@
         "displayType": "冷却"
       },
       "1253799.cooldown": {
-        "step": 101,
+        "step": 100,
         "type": "int",
         "displayName": "碎甲咆哮",
         "spellId": 1253799,
@@ -1771,7 +1756,7 @@
         "displayType": "冷却"
       },
       "1252871.cooldown": {
-        "step": 102,
+        "step": 101,
         "type": "int",
         "displayName": "赤红之月",
         "spellId": 1252871,
@@ -1779,7 +1764,7 @@
         "displayType": "冷却"
       },
       "6807.cooldown": {
-        "step": 103,
+        "step": 102,
         "type": "int",
         "displayName": "重殴",
         "spellId": 6807,
@@ -1787,7 +1772,7 @@
         "displayType": "冷却"
       },
       "77758.cooldown": {
-        "step": 104,
+        "step": 103,
         "type": "int",
         "displayName": "痛击",
         "spellId": 77758,
@@ -1963,32 +1948,32 @@
       "pixelFormat": "rgb24",
       "payloadStep": 38
     },
-    "目标类型": {
+    "目标距离": {
       "step": 39,
       "type": "int",
       "category": "目标"
     },
-    "目标距离": {
-      "step": 40,
-      "type": "int",
-      "category": "目标"
-    },
     "目标施法(倒计时)": {
-      "step": 41,
+      "step": 40,
       "type": "deciseconds",
       "category": "目标"
     },
     "目标施法(正计时)": {
-      "step": 42,
+      "step": 41,
       "type": "deciseconds",
       "category": "目标"
     },
     "目标施法可打断": {
-      "step": 43,
+      "step": 42,
       "type": "int",
       "category": "目标"
     },
     "目标单位": {
+      "step": 43,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标的目标单位": {
       "step": 44,
       "type": "int",
       "category": "目标"
@@ -2035,243 +2020,238 @@
       "type": "bool",
       "category": "焦点"
     },
-    "鼠标类型": {
+    "鼠标驱散类型": {
       "step": 54,
       "type": "int",
       "category": "鼠标"
     },
-    "鼠标驱散类型": {
+    "鼠标生命值": {
       "step": 55,
       "type": "int",
       "category": "鼠标"
     },
-    "鼠标生命值": {
+    "鼠标距离": {
       "step": 56,
       "type": "int",
       "category": "鼠标"
     },
-    "鼠标距离": {
-      "step": 57,
-      "type": "int",
-      "category": "鼠标"
-    },
     "鼠标施法(倒计时)": {
-      "step": 58,
+      "step": 57,
       "type": "deciseconds",
       "category": "鼠标"
     },
     "鼠标施法(正计时)": {
-      "step": 59,
+      "step": 58,
       "type": "deciseconds",
       "category": "鼠标"
     },
     "鼠标施法可打断": {
-      "step": 60,
+      "step": 59,
       "type": "int",
       "category": "鼠标"
     },
     "鼠标引导": {
-      "step": 61,
+      "step": 60,
       "type": "deciseconds",
       "category": "鼠标"
     },
     "鼠标引导可打断": {
-      "step": 62,
+      "step": 61,
       "type": "int",
       "category": "鼠标"
     },
     "鼠标单位": {
-      "step": 63,
+      "step": 62,
       "type": "int",
       "category": "鼠标"
     },
     "鼠标可攻击": {
-      "step": 64,
+      "step": 63,
       "type": "bool",
       "category": "鼠标"
     },
     "鼠标可协助": {
-      "step": 65,
+      "step": 64,
       "type": "bool",
       "category": "鼠标"
     },
     "鼠标存活": {
-      "step": 66,
+      "step": 65,
       "type": "bool",
       "category": "鼠标"
     },
     "首领1引导": {
-      "step": 67,
+      "step": 66,
       "type": "deciseconds",
       "category": "首领1"
     },
     "首领1能量值": {
-      "step": 68,
+      "step": 67,
       "type": "int",
       "category": "首领1"
     },
     "首领1施法技能": {
-      "step": 69,
+      "step": 68,
       "type": "int",
       "category": "首领1",
       "pixelFormat": "rgb24",
-      "payloadStep": 70
+      "payloadStep": 69
     },
     "首领1施法(倒计时)": {
-      "step": 71,
+      "step": 70,
       "type": "deciseconds",
       "category": "首领1"
     },
     "首领1可攻击": {
-      "step": 72,
+      "step": 71,
       "type": "bool",
       "category": "首领1"
     },
     "首领1可协助": {
-      "step": 73,
+      "step": 72,
       "type": "bool",
       "category": "首领1"
     },
     "首领1存活": {
-      "step": 74,
+      "step": 73,
       "type": "bool",
       "category": "首领1"
     },
     "首领2施法技能": {
-      "step": 75,
+      "step": 74,
       "type": "int",
       "category": "首领2",
       "pixelFormat": "rgb24",
-      "payloadStep": 76
+      "payloadStep": 75
     },
     "首领2施法(倒计时)": {
-      "step": 77,
+      "step": 76,
       "type": "deciseconds",
       "category": "首领2"
     },
     "首领2可攻击": {
-      "step": 78,
+      "step": 77,
       "type": "bool",
       "category": "首领2"
     },
     "首领2可协助": {
-      "step": 79,
+      "step": 78,
       "type": "bool",
       "category": "首领2"
     },
     "首领2存活": {
-      "step": 80,
+      "step": 79,
       "type": "bool",
       "category": "首领2"
     },
     "首领3可攻击": {
-      "step": 81,
+      "step": 80,
       "type": "bool",
       "category": "首领3"
     },
     "首领3可协助": {
-      "step": 82,
+      "step": 81,
       "type": "bool",
       "category": "首领3"
     },
     "首领3存活": {
-      "step": 83,
+      "step": 82,
       "type": "bool",
       "category": "首领3"
     },
     "首领4可攻击": {
-      "step": 84,
+      "step": 83,
       "type": "bool",
       "category": "首领4"
     },
     "首领4可协助": {
-      "step": 85,
+      "step": 84,
       "type": "bool",
       "category": "首领4"
     },
     "首领4存活": {
-      "step": 86,
+      "step": 85,
       "type": "bool",
       "category": "首领4"
     },
     "首领5可攻击": {
-      "step": 87,
+      "step": 86,
       "type": "bool",
       "category": "首领5"
     },
     "首领5可协助": {
-      "step": 88,
+      "step": 87,
       "type": "bool",
       "category": "首领5"
     },
     "首领5存活": {
-      "step": 89,
+      "step": 88,
       "type": "bool",
       "category": "首领5"
     },
     "时间轴1技能ID": {
-      "step": 125,
+      "step": 124,
       "type": "int",
       "category": "时间轴",
       "pixelFormat": "rgb24",
-      "payloadStep": 126
+      "payloadStep": 125
     },
     "时间轴1剩余时间": {
-      "step": 127,
+      "step": 126,
       "type": "deciseconds",
       "category": "时间轴"
     },
     "时间轴2技能ID": {
-      "step": 128,
+      "step": 127,
       "type": "int",
       "category": "时间轴",
       "pixelFormat": "rgb24",
-      "payloadStep": 129
+      "payloadStep": 128
     },
     "时间轴2剩余时间": {
-      "step": 130,
+      "step": 129,
       "type": "deciseconds",
       "category": "时间轴"
     },
     "时间轴3技能ID": {
-      "step": 131,
+      "step": 130,
       "type": "int",
       "category": "时间轴",
       "pixelFormat": "rgb24",
-      "payloadStep": 132
+      "payloadStep": 131
     },
     "时间轴3剩余时间": {
-      "step": 133,
+      "step": 132,
       "type": "deciseconds",
       "category": "时间轴"
     },
     "时间轴4技能ID": {
-      "step": 134,
+      "step": 133,
       "type": "int",
       "category": "时间轴",
       "pixelFormat": "rgb24",
-      "payloadStep": 135
+      "payloadStep": 134
     },
     "时间轴4剩余时间": {
-      "step": 136,
+      "step": 135,
       "type": "deciseconds",
       "category": "时间轴"
     },
     "时间轴5技能ID": {
-      "step": 137,
+      "step": 136,
       "type": "int",
       "category": "时间轴",
       "pixelFormat": "rgb24",
-      "payloadStep": 138
+      "payloadStep": 137
     },
     "时间轴5剩余时间": {
-      "step": 139,
+      "step": 138,
       "type": "deciseconds",
       "category": "时间轴"
     },
     "auras": {
       "player.16870.value": {
-        "step": 90,
+        "step": 89,
         "type": "int",
         "category": "玩家",
         "displayName": "节能施法",
@@ -2283,7 +2263,7 @@
         ]
       },
       "player.33763.value": {
-        "step": 91,
+        "step": 90,
         "type": "int",
         "category": "玩家",
         "displayName": "生命绽放",
@@ -2295,7 +2275,7 @@
         ]
       },
       "player.33763.apps": {
-        "step": 92,
+        "step": 91,
         "type": "int",
         "category": "玩家",
         "displayName": "生命绽放层数",
@@ -2307,7 +2287,7 @@
         ]
       },
       "player.132158.value": {
-        "step": 93,
+        "step": 92,
         "type": "int",
         "category": "玩家",
         "displayName": "自然迅捷",
@@ -2319,7 +2299,7 @@
         ]
       },
       "player.1301989.value": {
-        "step": 94,
+        "step": 93,
         "type": "int",
         "category": "玩家",
         "displayName": "过度生长",
@@ -2331,7 +2311,7 @@
         ]
       },
       "player.774.value": {
-        "step": 95,
+        "step": 94,
         "type": "int",
         "category": "玩家",
         "displayName": "回春术",
@@ -2343,7 +2323,7 @@
         ]
       },
       "player.155777.value": {
-        "step": 96,
+        "step": 95,
         "type": "int",
         "category": "玩家",
         "displayName": "萌芽",
@@ -2355,7 +2335,7 @@
         ]
       },
       "player.8936.value": {
-        "step": 97,
+        "step": 96,
         "type": "int",
         "category": "玩家",
         "displayName": "愈合",
@@ -2367,7 +2347,7 @@
         ]
       },
       "player.48438.value": {
-        "step": 98,
+        "step": 97,
         "type": "int",
         "category": "玩家",
         "displayName": "野性成长",
@@ -2379,7 +2359,7 @@
         ]
       },
       "player.474754.value": {
-        "step": 99,
+        "step": 98,
         "type": "int",
         "category": "玩家",
         "displayName": "共生关系",
@@ -2391,7 +2371,7 @@
         ]
       },
       "player.114108.value": {
-        "step": 100,
+        "step": 99,
         "type": "int",
         "category": "玩家",
         "displayName": "丛林之魂",
@@ -2403,7 +2383,7 @@
         ]
       },
       "player.207640.value": {
-        "step": 101,
+        "step": 100,
         "type": "int",
         "category": "玩家",
         "displayName": "丰饶",
@@ -2415,7 +2395,7 @@
         ]
       },
       "player.117679.value": {
-        "step": 102,
+        "step": 101,
         "type": "int",
         "category": "玩家",
         "displayName": "化身",
@@ -2427,7 +2407,7 @@
         ]
       },
       "player.33891.value": {
-        "step": 103,
+        "step": 102,
         "type": "int",
         "category": "玩家",
         "displayName": "化身：生命之树",
@@ -2439,7 +2419,7 @@
         ]
       },
       "player.392360.value": {
-        "step": 104,
+        "step": 103,
         "type": "int",
         "category": "玩家",
         "displayName": "森林再生",
@@ -2451,7 +2431,7 @@
         ]
       },
       "player.392360.apps": {
-        "step": 105,
+        "step": 104,
         "type": "int",
         "category": "玩家",
         "displayName": "森林再生层数",
@@ -2463,7 +2443,7 @@
         ]
       },
       "player.1126.value": {
-        "step": 106,
+        "step": 105,
         "type": "int",
         "category": "玩家",
         "displayName": "野性印记",
@@ -2475,7 +2455,7 @@
         ]
       },
       "target.harmful.155722.value": {
-        "step": 107,
+        "step": 106,
         "type": "int",
         "category": "目标减益",
         "displayName": "斜掠",
@@ -2487,7 +2467,7 @@
         ]
       },
       "target.harmful.1079.value": {
-        "step": 108,
+        "step": 107,
         "type": "int",
         "category": "目标减益",
         "displayName": "割裂",
@@ -2499,7 +2479,7 @@
         ]
       },
       "target.harmful.164812.value": {
-        "step": 109,
+        "step": 108,
         "type": "int",
         "category": "目标减益",
         "displayName": "月火术",
@@ -2513,7 +2493,7 @@
     },
     "spells": {
       "22812.cooldown": {
-        "step": 110,
+        "step": 109,
         "type": "int",
         "displayName": "树皮术",
         "spellId": 22812,
@@ -2521,7 +2501,7 @@
         "displayType": "冷却"
       },
       "132469.cooldown": {
-        "step": 111,
+        "step": 110,
         "type": "int",
         "displayName": "台风",
         "spellId": 132469,
@@ -2529,7 +2509,7 @@
         "displayType": "冷却"
       },
       "99.cooldown": {
-        "step": 112,
+        "step": 111,
         "type": "int",
         "displayName": "夺魂咆哮",
         "spellId": 99,
@@ -2537,7 +2517,7 @@
         "displayType": "冷却"
       },
       "29166.cooldown": {
-        "step": 113,
+        "step": 112,
         "type": "int",
         "displayName": "激活",
         "spellId": 29166,
@@ -2545,7 +2525,7 @@
         "displayType": "冷却"
       },
       "102793.cooldown": {
-        "step": 114,
+        "step": 113,
         "type": "int",
         "displayName": "乌索尔旋风",
         "spellId": 102793,
@@ -2553,7 +2533,7 @@
         "displayType": "冷却"
       },
       "18562.cooldown": {
-        "step": 115,
+        "step": 114,
         "type": "int",
         "displayName": "迅捷治愈",
         "spellId": 18562,
@@ -2561,7 +2541,7 @@
         "displayType": "冷却"
       },
       "18562.chargeCooldown": {
-        "step": 116,
+        "step": 115,
         "type": "int",
         "displayName": "迅捷治愈充能",
         "spellId": 18562,
@@ -2569,7 +2549,7 @@
         "displayType": "充能"
       },
       "18562.count": {
-        "step": 117,
+        "step": 116,
         "type": "int",
         "displayName": "迅捷治愈层数",
         "spellId": 18562,
@@ -2577,7 +2557,7 @@
         "displayType": "充能层数"
       },
       "48438.cooldown": {
-        "step": 118,
+        "step": 117,
         "type": "int",
         "displayName": "野性成长",
         "spellId": 48438,
@@ -2585,7 +2565,7 @@
         "displayType": "冷却"
       },
       "391528.cooldown": {
-        "step": 119,
+        "step": 118,
         "type": "int",
         "displayName": "万灵之召",
         "spellId": 391528,
@@ -2593,7 +2573,7 @@
         "displayType": "冷却"
       },
       "88423.cooldown": {
-        "step": 120,
+        "step": 119,
         "type": "int",
         "displayName": "自然之愈",
         "spellId": 88423,
@@ -2601,7 +2581,7 @@
         "displayType": "冷却"
       },
       "102342.cooldown": {
-        "step": 121,
+        "step": 120,
         "type": "int",
         "displayName": "铁木树皮",
         "spellId": 102342,
@@ -2609,7 +2589,7 @@
         "displayType": "冷却"
       },
       "132158.cooldown": {
-        "step": 122,
+        "step": 121,
         "type": "int",
         "displayName": "自然迅捷",
         "spellId": 132158,
@@ -2617,7 +2597,7 @@
         "displayType": "冷却"
       },
       "1261867.cooldown": {
-        "step": 123,
+        "step": 122,
         "type": "int",
         "displayName": "野性之心",
         "spellId": 1261867,
@@ -2625,7 +2605,7 @@
         "displayType": "冷却"
       },
       "392378.cooldown": {
-        "step": 124,
+        "step": 123,
         "type": "int",
         "displayName": "强化自然之愈",
         "spellId": 392378,
@@ -2634,7 +2614,7 @@
       }
     },
     "group": {
-      "start": 140,
+      "start": 139,
       "生命值": {
         "step": 1,
         "type": "int"
@@ -2724,42 +2704,42 @@
       }
     },
     "姓名板目标": {
-      "step": 661,
+      "step": 660,
       "type": "int",
       "category": "姓名板"
     },
     "姓名板焦点": {
-      "step": 662,
+      "step": 661,
       "type": "int",
       "category": "姓名板"
     },
     "姓名板首领1": {
-      "step": 663,
+      "step": 662,
       "type": "int",
       "category": "姓名板"
     },
     "姓名板首领2": {
-      "step": 664,
+      "step": 663,
       "type": "int",
       "category": "姓名板"
     },
     "姓名板首领3": {
-      "step": 665,
+      "step": 664,
       "type": "int",
       "category": "姓名板"
     },
     "姓名板首领4": {
-      "step": 666,
+      "step": 665,
       "type": "int",
       "category": "姓名板"
     },
     "姓名板首领5": {
-      "step": 667,
+      "step": 666,
       "type": "int",
       "category": "姓名板"
     },
     "nameplates": {
-      "start": 661,
+      "start": 660,
       "mappingCount": 7,
       "healthPercent": 1,
       "range": 2,

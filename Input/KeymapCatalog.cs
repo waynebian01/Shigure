@@ -241,7 +241,7 @@ public sealed class KeymapCatalog
                     }
 
                     var rawUnit = JsonHelpers.GetInt(JsonHelpers.Get(entry, "unit")) ?? 0;
-                    var normalizedMacro = MacroConditionText.NormalizeKeymapUnit(
+                    var normalizedMacro = KeymapCompatibility.NormalizeKeymapUnit(
                         rawUnit,
                         JsonHelpers.GetString(JsonHelpers.Get(entry, "宏条件")),
                         unitMappingVersion);

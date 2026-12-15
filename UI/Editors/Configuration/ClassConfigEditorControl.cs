@@ -1,7 +1,7 @@
 using System.Drawing;
 using System.Globalization;
 
-namespace Shigure;
+namespace Core;
 
 public sealed record ClassConfigPostSaveResult(
     string? AddonSyncIssue,
@@ -19,30 +19,49 @@ public sealed class ClassConfigEditorControl : UserControl
     private readonly Func<string?> _resolveClassDirectory;
     private readonly Func<string, int, Task<ClassConfigPostSaveResult>> _updateConfigAsync;
 
-    private readonly ClassSpecTreeSidebar _classTree = new();
+    private readonly ClassIconStrip _classStrip = new();
+    private readonly SpecIconStrip _specStrip = new();
+    private readonly ConfigTreeSidebar _configTree = new();
+    private readonly Label _sectionBreadcrumbLabel = new();
+    private readonly Label _activeClassSpecLabel = new();
+    private readonly Panel _macrosWorkspace = new();
+    private Control _classConfigWorkspace = null!;
+    private ClassMacrosEditorControl? _macrosEditor;
+    private bool _showingMacros;
+    private Action? _syncTopBarLayout;
+    private Control[] _sectionPages = [];
     private readonly List<ClassListItem> _classItems = new();
     private readonly List<SpecOption> _specItems = new();
     private readonly Label _pathLabel = new();
     private readonly Label _statusLabel = new();
+    private readonly UiStatusPill _statusPill = new() { AutoSize = true };
     private readonly ToolTip _toolTip = new();
     private readonly Button _reloadButton = null!;
     private readonly Button _saveButton = null!;
-    private const int ConfigFooterBarHeight = 64;
 
     private readonly DataGridView _statesGrid = new UiThemedDataGridView();
     private readonly DataGridViewComboBoxColumn _stateNameColumn = new();
     private ToolStripDropDown? _stateComboDropDown;
     private readonly DataGridView _aurasGrid = new UiThemedDataGridView();
+    private readonly (CheckBox RemainingDuration, CheckBox TotalDuration, CheckBox IsPlayer)[] _playerDebuffBoxes =
+        new (CheckBox, CheckBox, CheckBox)[PlayerDebuffLayout.SlotCount];
+    private Control _playerDebuffPanel = null!;
+    private Control _auraMoveButtons = null!;
     private readonly DataGridView _spellsGrid = new UiThemedDataGridView();
     private readonly DataGridView _talentsGrid = new UiThemedDataGridView();
     private readonly TextBox _talentsSearchBox = new UiThemedTextBox();
+    private readonly CheckBox _traitsSpentBox = new();
+    private readonly CheckBox _traitsRanksBox = new();
+    private Control _traitsOptionsPanel = null!;
     private readonly DataGridView _overridesGrid = new UiThemedDataGridView();
     private readonly DataGridView _currentGrid = new UiThemedDataGridView();
-    private readonly CheckBox _timelineEnabledBox = new();
+    private readonly UiToggleSwitch _timelineEnabledBox = new();
     private readonly Label _timelineHint = new();
     private readonly TextBox _spellsSearchBox = new UiThemedTextBox();
     private readonly DataGridView _itemsGrid = new UiThemedDataGridView();
     private readonly TextBox _itemsSearchBox = new UiThemedTextBox();
+    private readonly DataGridView _equippedItemsGrid = new UiThemedDataGridView();
+    private readonly Label _equippedItemsPixelSummary = new() { AutoSize = true };
     private readonly DataGridView _itemsListGrid = new UiThemedDataGridView();
     private readonly TextBox _itemsListSearchBox = new UiThemedTextBox();
     private readonly DataGridView _itemDatabaseGrid = new UiThemedDataGridView();
@@ -72,17 +91,17 @@ public sealed class ClassConfigEditorControl : UserControl
     private CancellationTokenSource? _spellDatabaseFilterCancellation;
     private int _spellDatabaseFilterVersion;
     private readonly Label _groupPixelSummary = new() { AutoSize = true };
-    private readonly CheckBox _groupEnabledBox = new();
+    private readonly UiToggleSwitch _groupEnabledBox = new();
     private readonly CheckBox _groupHasHealthBox = new();
     private readonly CheckBox _groupHasRoleBox = new();
     private readonly Dictionary<string, CheckBox> _groupDispelBoxes = GroupDispelCatalog.Entries
         .ToDictionary(entry => entry.ConfigName, _ => new CheckBox());
     private readonly CheckBox _groupHasClassBox = new();
-    private readonly Dictionary<string, CheckBox> _groupPlayerDebuffBoxes = GroupStateLayout.PlayerDebuffFields.ToDictionary(field => field, _ => new CheckBox());
-    private readonly List<Control> _groupPlayerDebuffCards = [];
+    private readonly (CheckBox RemainingDuration, CheckBox TotalDuration, CheckBox Icon, CheckBox IsPlayer)[] _groupDebuffBoxes =
+        new (CheckBox, CheckBox, CheckBox, CheckBox)[GroupStateLayout.DebuffSlotCount];
     private readonly DataGridView _groupAurasGrid = new UiThemedDataGridView();
     private readonly Label _nameplatePixelSummary = new() { AutoSize = true };
-    private readonly CheckBox _nameplateEnabledBox = new();
+    private readonly UiToggleSwitch _nameplateEnabledBox = new();
     private readonly CheckBox _nameplateImprovedGarroteBox = new();
     private readonly CheckBox _nameplateThreatBox = new();
     private readonly CheckBox _nameplateCastSpellBox = new();
@@ -101,16 +120,20 @@ public sealed class ClassConfigEditorControl : UserControl
     private int _editorTabIndex = -1;
 
     internal event Action<bool>? DirtyStateChanged;
+    internal event Action<string, UiToastKind>? ToastRequested;
     internal bool HasUnsavedChanges => _dirty;
     private string _selectedStateCategory = ClassStateCatalog.CategoryState;
     private string _lastStateCategory = ClassStateCatalog.CategoryState;
-    private string _lastAuraBucket = "player";
+    private const string PlayerHelpfulBucket = "player.helpful";
+    private const string PlayerHarmfulBucket = "player.harmful";
+    private string _lastAuraBucket = PlayerHelpfulBucket;
 
     private static readonly string[] FixedStateNames = ["锚点", "职业", "专精"];
 
     private static readonly (string Key, string Text)[] AuraBuckets =
     [
-        ("player", "玩家"),
+        (PlayerHelpfulBucket, PlayerDebuffLayout.HelpfulCategory),
+        (PlayerHarmfulBucket, PlayerDebuffLayout.HarmfulCategory),
         ("target.harmful", "目标·敌对"),
         ("target.helpful", "目标·友善"),
         ("focus.harmful", "焦点·敌对"),
@@ -141,6 +164,10 @@ public sealed class ClassConfigEditorControl : UserControl
     {
         if (disposing)
         {
+            if (_macrosEditor is not null)
+            {
+                _macrosEditor.CountsChanged -= RefreshConfigTreeBadges;
+            }
             CloseStateComboDropDown();
             _spellDatabaseFilterTimer.Stop();
             _spellDatabaseFilterTimer.Dispose();
@@ -161,20 +188,79 @@ public sealed class ClassConfigEditorControl : UserControl
         Dock = DockStyle.Fill;
         BackColor = UiTheme.Surface;
         ForeColor = UiTheme.Text;
-        Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
+        Font = UiTheme.CreateUiFont(9F);
 
-        _classTree.Dock = DockStyle.Fill;
-        _classTree.Margin = new Padding(0);
-        _classTree.SelectionChanged += (_, _) =>
+        _classStrip.SelectionChanged += (_, _) =>
         {
             if (_suppressUi)
             {
                 return;
             }
 
-            SelectFromTree();
+            SelectClassFromStrip();
         };
-        var sidebarCard = WrapInEditorCard(_classTree);
+        _specStrip.SelectionChanged += (_, _) =>
+        {
+            if (_suppressUi)
+            {
+                return;
+            }
+
+            SelectSpecFromStrip();
+        };
+
+        var specDivider = new Panel
+        {
+            BackColor = Color.Transparent,
+            Margin = Padding.Empty,
+            Visible = false
+        };
+        specDivider.Paint += (_, e) =>
+        {
+            var x = specDivider.ClientSize.Width / 2;
+            var padY = UiTheme.Scale(specDivider, 8);
+            using var pen = new Pen(UiTheme.Divider, 1f);
+            e.Graphics.DrawLine(pen, x, padY, x, Math.Max(padY, specDivider.ClientSize.Height - padY));
+        };
+
+        var topCanvas = new Panel
+        {
+            BackColor = Color.Transparent,
+            Margin = Padding.Empty
+        };
+        topCanvas.Controls.Add(_classStrip);
+        topCanvas.Controls.Add(specDivider);
+        topCanvas.Controls.Add(_specStrip);
+
+        var iconViewport = new UiThemedPanel
+        {
+            AutoScroll = true,
+            Margin = Padding.Empty
+        };
+        iconViewport.Controls.Add(topCanvas);
+        var iconCard = UiTheme.CreateIconStripCard(iconViewport);
+        var iconArea = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = UiTheme.Surface,
+            Margin = Padding.Empty
+        };
+        iconArea.Controls.Add(iconCard);
+
+        _configTree.Dock = DockStyle.Fill;
+        _configTree.Margin = Padding.Empty;
+        _configTree.SetNodes(BuildConfigTreeNodes());
+        _configTree.SelectionChanged += (_, _) =>
+        {
+            if (_suppressUi || string.IsNullOrWhiteSpace(_configTree.SelectedKey))
+            {
+                return;
+            }
+
+            NavigateConfigNode(_configTree.SelectedKey);
+        };
+
+        var sidebarCard = WrapInEditorCard(_configTree);
         var editorCard = WrapInEditorCard(BuildEditor());
 
         var body = new TableLayoutPanel
@@ -199,14 +285,97 @@ public sealed class ClassConfigEditorControl : UserControl
             Dock = DockStyle.Fill,
             BackColor = UiTheme.Surface,
             ColumnCount = 1,
-            RowCount = 1,
+            RowCount = 2,
             Margin = new Padding(0)
         };
         page.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        page.RowStyles.Add(new RowStyle(SizeType.Absolute,
+            ClassIconStrip.StripHeight + UiTheme.IconStripCardPadding * 2 + UiTheme.PageGap));
         page.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        page.Controls.Add(body, 0, 0);
+        page.Controls.Add(iconArea, 0, 0);
+        page.Controls.Add(body, 0, 1);
 
         Controls.Add(UiTheme.CreateFixedWidthPageHost(page, UiTheme.EditorPageWidth));
+
+        void SyncTopBar()
+        {
+            var stripHeight = _classStrip.ScaledHeight;
+            var classCount = _classStrip.Controls.Count;
+            var classWidth = UiTheme.Scale(this, ClassIconStrip.StripPadding * 2
+                + classCount * ClassIconStrip.CellSize
+                + Math.Max(0, classCount - 1) * ClassIconStrip.CellGap);
+
+            var showSpecs = !IsForever && _specStrip.Controls.Count > 1;
+            var specCount = showSpecs ? _specStrip.Controls.Count : 0;
+            var specWidth = showSpecs
+                ? UiTheme.Scale(this, SpecIconStrip.StripPadding * 2
+                    + specCount * SpecIconStrip.CellSize
+                    + Math.Max(0, specCount - 1) * SpecIconStrip.CellGap)
+                : 0;
+            var dividerWidth = showSpecs ? UiTheme.Scale(this, 18) : 0;
+            var rowGap = UiTheme.Scale(this, UiTheme.IconStripRowGap + 4);
+            var availableInnerWidth = Math.Max(0, iconArea.ClientSize.Width - iconCard.Padding.Horizontal);
+
+            var singleRowWithSpecs = showSpecs && (classWidth + dividerWidth + specWidth <= availableInnerWidth);
+            int canvasWidth;
+            int canvasHeight;
+            if (!showSpecs)
+            {
+                _specStrip.Visible = false;
+                specDivider.Visible = false;
+                _classStrip.SetBounds(0, 0, Math.Max(1, classWidth), stripHeight);
+                canvasWidth = Math.Max(1, classWidth);
+                canvasHeight = stripHeight;
+            }
+            else if (singleRowWithSpecs)
+            {
+                _specStrip.Visible = true;
+                specDivider.Visible = true;
+                _classStrip.SetBounds(0, 0, Math.Max(1, classWidth), stripHeight);
+                specDivider.SetBounds(classWidth, 0, dividerWidth, stripHeight);
+                _specStrip.SetBounds(classWidth + dividerWidth, 0, Math.Max(1, specWidth), stripHeight);
+                canvasWidth = Math.Max(1, classWidth + dividerWidth + specWidth);
+                canvasHeight = stripHeight;
+            }
+            else
+            {
+                _specStrip.Visible = true;
+                specDivider.Visible = false;
+                _classStrip.SetBounds(0, 0, Math.Max(1, classWidth), stripHeight);
+                _specStrip.SetBounds(0, stripHeight + rowGap, Math.Max(1, specWidth), stripHeight);
+                canvasWidth = Math.Max(1, Math.Max(classWidth, specWidth));
+                canvasHeight = stripHeight * 2 + rowGap;
+            }
+
+            var cardWidth = Math.Min(iconArea.ClientSize.Width, canvasWidth + iconCard.Padding.Horizontal);
+            var needsScroll = canvasWidth > Math.Max(0, cardWidth - iconCard.Padding.Horizontal);
+            var cardHeight = canvasHeight + iconCard.Padding.Vertical
+                + (needsScroll ? SystemInformation.HorizontalScrollBarHeight : 0);
+            var rowHeight = cardHeight + UiTheme.PageGap;
+            if (Math.Abs(page.RowStyles[0].Height - rowHeight) > 0.5F)
+            {
+                page.RowStyles[0].Height = rowHeight;
+            }
+
+            if (iconCard.Bounds != new Rectangle(0, 0, Math.Max(0, cardWidth), cardHeight))
+            {
+                iconCard.SetBounds(0, 0, Math.Max(0, cardWidth), cardHeight);
+            }
+
+            if (topCanvas.Bounds != new Rectangle(0, 0, canvasWidth, canvasHeight))
+            {
+                topCanvas.SetBounds(0, 0, canvasWidth, canvasHeight);
+            }
+        }
+
+        _syncTopBarLayout = SyncTopBar;
+        HandleCreated += (_, _) => BeginInvoke(SyncTopBar);
+        _classStrip.HandleCreated += (_, _) => SyncTopBar();
+        iconArea.Resize += (_, _) => SyncTopBar();
+        iconViewport.Resize += (_, _) => SyncTopBar();
+
+        _configTree.SelectKey($"state:{_selectedStateCategory}", raiseEvent: false);
+        NavigateConfigNode($"state:{_selectedStateCategory}");
     }
 
     private static Control CreateSplitGap()
@@ -235,10 +404,55 @@ public sealed class ClassConfigEditorControl : UserControl
         return card;
     }
 
+    internal void AttachMacrosEditor(ClassMacrosEditorControl macrosEditor)
+    {
+        if (_macrosEditor is not null)
+        {
+            _macrosEditor.CountsChanged -= RefreshConfigTreeBadges;
+        }
+
+        _macrosEditor = macrosEditor;
+        _macrosEditor.Dock = DockStyle.Fill;
+        _macrosEditor.CountsChanged += RefreshConfigTreeBadges;
+        _macrosWorkspace.Controls.Clear();
+        _macrosWorkspace.Controls.Add(_macrosEditor);
+        if (_currentClassId is { } classId)
+        {
+            _macrosEditor.TrySelectClass(classId);
+        }
+
+        RefreshConfigTreeBadges();
+    }
+
+    internal void SelectTreeNode(string key)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            return;
+        }
+
+        _configTree.SelectKey(key, raiseEvent: true);
+    }
+
+    internal void SyncMacrosClass()
+    {
+        if (_macrosEditor is not null && _currentClassId is { } classId)
+        {
+            _macrosEditor.TrySelectClass(classId);
+            RefreshConfigTreeBadges();
+        }
+    }
+
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
         if (keyData == (Keys.Control | Keys.S))
         {
+            if (_showingMacros && _macrosEditor is not null)
+            {
+                _macrosEditor.TriggerSave();
+                return true;
+            }
+
             if (_saveButton.Enabled)
             {
                 _saveButton.PerformClick();
@@ -249,6 +463,12 @@ public sealed class ClassConfigEditorControl : UserControl
 
         if (keyData == Keys.F5)
         {
+            if (_showingMacros && _macrosEditor is not null)
+            {
+                _macrosEditor.TriggerReload();
+                return true;
+            }
+
             if (_reloadButton.Enabled)
             {
                 _reloadButton.PerformClick();
@@ -268,6 +488,51 @@ public sealed class ClassConfigEditorControl : UserControl
 
     private Control BuildEditor()
     {
+        var shell = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = UiTheme.SurfaceRaised,
+            ColumnCount = 1,
+            RowCount = 2,
+            Margin = new Padding(0)
+        };
+        shell.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        shell.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        shell.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var header = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            BackColor = UiTheme.SurfaceRaised,
+            ColumnCount = 2,
+            RowCount = 1,
+            Margin = new Padding(0, 0, 0, 8),
+            Padding = new Padding(4, 2, 4, 2)
+        };
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        header.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+        _sectionBreadcrumbLabel.AutoSize = true;
+        _sectionBreadcrumbLabel.Anchor = AnchorStyles.Left;
+        _sectionBreadcrumbLabel.ForeColor = UiTheme.Text;
+        _sectionBreadcrumbLabel.BackColor = Color.Transparent;
+        _sectionBreadcrumbLabel.Font = UiTheme.CreateUiFont(10F, FontStyle.Bold);
+        _sectionBreadcrumbLabel.Margin = new Padding(0, 2, 8, 2);
+
+        _activeClassSpecLabel.AutoSize = true;
+        _activeClassSpecLabel.Anchor = AnchorStyles.Right;
+        _activeClassSpecLabel.ForeColor = UiTheme.Accent;
+        _activeClassSpecLabel.BackColor = Color.Transparent;
+        _activeClassSpecLabel.Font = UiTheme.CreateUiFont(9F, FontStyle.Bold);
+        _activeClassSpecLabel.Margin = new Padding(8, 2, 0, 2);
+
+        header.Controls.Add(_sectionBreadcrumbLabel, 0, 0);
+        header.Controls.Add(_activeClassSpecLabel, 1, 0);
+        shell.Controls.Add(header, 0, 0);
+
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -277,42 +542,68 @@ public sealed class ClassConfigEditorControl : UserControl
             Margin = new Padding(0)
         };
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, ConfigFooterBarHeight));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         root.Controls.Add(BuildSectionTabs(), 0, 0);
 
         var actionRow = new UiCardPanel
         {
             Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 2,
             RowCount = 1,
-            Margin = new Padding(0, UiTheme.PageGap, 0, 0),
-            Padding = new Padding(UiTheme.CardPadding, 8, UiTheme.CardPadding, 8)
+            Margin = new Padding(0, 8, 0, 0),
+            Padding = new Padding(14, 8, 14, 8)
         };
         actionRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        actionRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 228));
+        actionRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        actionRow.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         var actions = new FlowLayoutPanel
         {
-            Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Anchor = AnchorStyles.Right,
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
             BackColor = Color.Transparent,
-            Margin = new Padding(0)
+            Margin = new Padding(12, 0, 0, 0)
         };
         StyleActionButton(_reloadButton);
         StyleActionButton(_saveButton);
         _reloadButton.Margin = new Padding(0, 0, 8, 0);
         _saveButton.Margin = new Padding(0);
-        _reloadButton.Click += (_, _) => ReloadFromAddon();
+        _reloadButton.Click += (_, _) =>
+        {
+            ReloadFromAddon();
+            ToastRequested?.Invoke("已从项目插件重新加载职业配置", UiToastKind.Info);
+        };
         _saveButton.Click += async (_, _) => await SaveAndUpdateAsync();
         _toolTip.SetToolTip(_reloadButton, "从当前项目插件重新加载配置 (F5)");
         _toolTip.SetToolTip(_saveButton, "保存配置并同步游戏 (Ctrl+S)");
         actions.Controls.Add(_reloadButton);
         actions.Controls.Add(_saveButton);
+        actionRow.Controls.Add(BuildFooterInfo(), 0, 0);
         actionRow.Controls.Add(actions, 1, 0);
         root.Controls.Add(actionRow, 0, 1);
-        return root;
+
+        _classConfigWorkspace = root;
+        _macrosWorkspace.Dock = DockStyle.Fill;
+        _macrosWorkspace.BackColor = UiTheme.SurfaceRaised;
+        _macrosWorkspace.Margin = Padding.Empty;
+        _macrosWorkspace.Visible = false;
+
+        var workspaceHost = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = UiTheme.SurfaceRaised,
+            Margin = Padding.Empty
+        };
+        workspaceHost.Controls.Add(_classConfigWorkspace);
+        workspaceHost.Controls.Add(_macrosWorkspace);
+        shell.Controls.Add(workspaceHost, 0, 1);
+        return shell;
     }
 
     private Control BuildFooterInfo()
@@ -320,59 +611,131 @@ public sealed class ClassConfigEditorControl : UserControl
         var info = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             BackColor = Color.Transparent,
             ColumnCount = 2,
-            RowCount = 2,
-            Margin = new Padding(0)
+            RowCount = 1,
+            Margin = Padding.Empty
         };
-        info.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 44));
+        info.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         info.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        info.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-        info.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        info.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-        info.Controls.Add(CreateFieldCaption("状态"), 0, 0);
-        ConfigureInfoLabel(_statusLabel, UiTheme.Muted);
+        _statusPill.Anchor = AnchorStyles.Left;
+        _statusPill.Margin = new Padding(0, 0, 12, 0);
+        _statusPill.UpdateState("就绪", StatusPillTone.Neutral);
         _statusLabel.Text = "点击刷新以加载项目插件的 class 目录";
-        _statusLabel.TextChanged += (_, _) => _toolTip.SetToolTip(_statusLabel, _statusLabel.Text);
-        _toolTip.SetToolTip(_statusLabel, _statusLabel.Text);
-        info.Controls.Add(_statusLabel, 1, 0);
+        _statusLabel.TextChanged += (_, _) =>
+        {
+            SyncFooterStatusPill();
+            _toolTip.SetToolTip(_statusPill, _statusLabel.Text);
+        };
+        _toolTip.SetToolTip(_statusPill, _statusLabel.Text);
 
-        info.Controls.Add(CreateFieldCaption("路径"), 0, 1);
-        ConfigureInfoLabel(_pathLabel, UiTheme.Text);
+        _pathLabel.AutoSize = false;
+        _pathLabel.Dock = DockStyle.None;
+        _pathLabel.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        _pathLabel.Height = UiTheme.Scale(this, 22);
+        _pathLabel.ForeColor = UiTheme.Muted;
+        _pathLabel.BackColor = Color.Transparent;
+        _pathLabel.Font = UiTheme.CreateMonoFont(8.5F);
+        _pathLabel.TextAlign = ContentAlignment.MiddleLeft;
+        _pathLabel.AutoEllipsis = true;
+        _pathLabel.Margin = Padding.Empty;
         _pathLabel.Text = "未加载";
         _pathLabel.TextChanged += (_, _) => _toolTip.SetToolTip(_pathLabel, _pathLabel.Text);
         _toolTip.SetToolTip(_pathLabel, _pathLabel.Text);
-        info.Controls.Add(_pathLabel, 1, 1);
+
+        info.Controls.Add(_statusPill, 0, 0);
+        info.Controls.Add(_pathLabel, 1, 0);
         return info;
+    }
+
+    private void SyncFooterStatusPill()
+    {
+        var text = _statusLabel.Text;
+        if (_dirty || text.Contains("未保存", StringComparison.Ordinal))
+        {
+            _statusPill.UpdateState("未保存修改", StatusPillTone.Warning);
+        }
+        else if (text.Contains("失败", StringComparison.Ordinal))
+        {
+            _statusPill.UpdateState("同步/保存异常", StatusPillTone.Danger);
+        }
+        else if (text.Contains("已保存", StringComparison.Ordinal))
+        {
+            _statusPill.UpdateState("已保存", StatusPillTone.Success);
+        }
+        else if (text.Contains("正在", StringComparison.Ordinal))
+        {
+            _statusPill.UpdateState("同步中…", StatusPillTone.Info);
+        }
+        else if (text.Contains("旧版", StringComparison.Ordinal) || text.Contains("未找到", StringComparison.Ordinal))
+        {
+            _statusPill.UpdateState("只读/未就绪", StatusPillTone.Warning);
+        }
+        else
+        {
+            _statusPill.UpdateState("可编辑", StatusPillTone.Accent);
+        }
+    }
+
+    private const int PageStates = 0;
+    private const int PageAuras = 1;
+    private const int PageSpellCooldowns = 2;
+    private const int PageItemCooldowns = 3;
+    private const int PageEquippedItems = 4;
+    private const int PageTalents = 5;
+    private const int PageOverrides = 6;
+    private const int PageCurrentQueue = 7;
+    private const int PageTimeline = 8;
+    private const int PageGroup = 9;
+    private const int PageNameplates = 10;
+    private const int PageSpellsList = 11;
+    private const int PageItemsList = 12;
+
+    private static IReadOnlyList<ConfigTreeNode> BuildConfigTreeNodes()
+    {
+        var statesNode = new ConfigTreeNode("group:states", "状态", isExpanded: true, tooltip: "单位与玩家状态像素字段");
+        foreach (var category in ClassStateCatalog.TopCategories)
+        {
+            var display = ClassStateCatalog.GetCategoryDisplayName(category);
+            statesNode.Children.Add(new ConfigTreeNode($"state:{category}", display, tooltip: $"状态 · {display}"));
+        }
+
+        var aurasNode = new ConfigTreeNode("group:auras", "光环", isExpanded: false, tooltip: "玩家/目标/焦点/首领光环监控");
+        foreach (var (key, text) in AuraBuckets)
+        {
+            aurasNode.Children.Add(new ConfigTreeNode($"aura:{key}", text, tooltip: $"光环 · {text}"));
+        }
+
+        return
+        [
+            new ConfigTreeNode("section:primary", "专精配置", isSectionHeader: true),
+            statesNode,
+            aurasNode,
+            new ConfigTreeNode($"page:{PageSpellCooldowns}", "技能冷却", tooltip: "专精技能冷却监控"),
+            new ConfigTreeNode($"page:{PageItemCooldowns}", "物品冷却", tooltip: "专精物品冷却监控"),
+            new ConfigTreeNode($"page:{PageEquippedItems}", EquippedItemLayout.Category, tooltip: "玩家当前装备槽位像素监控"),
+            new ConfigTreeNode($"page:{PageTalents}", "天赋", tooltip: "天赋像素监控"),
+            new ConfigTreeNode($"page:{PageOverrides}", "替换技", tooltip: "技能替换映射"),
+            new ConfigTreeNode($"page:{PageCurrentQueue}", "技能列队", tooltip: "技能列队状态监控"),
+            new ConfigTreeNode($"page:{PageTimeline}", "时间轴", tooltip: "正式服时间轴开关"),
+            new ConfigTreeNode($"page:{PageGroup}", "队伍", tooltip: "队伍状态与光环监控"),
+            new ConfigTreeNode($"page:{PageNameplates}", "姓名板", tooltip: "姓名板状态与光环监控"),
+            new ConfigTreeNode("section:shared", "职业共用", isSectionHeader: true),
+            new ConfigTreeNode($"page:{PageSpellsList}", "技能列表", tooltip: "当前职业 Lua 的 spellsList"),
+            new ConfigTreeNode($"page:{PageItemsList}", "物品列表", tooltip: "当前职业 Lua 的 itemsList"),
+            new ConfigTreeNode("section:macros", "宏", isSectionHeader: true),
+            new ConfigTreeNode("macro:1", "静态宏", tooltip: "职业静态宏（每项占 1 槽）"),
+            new ConfigTreeNode("macro:0", "动态宏", tooltip: "职业动态宏（每项占用 40 个团队点名槽位）"),
+            new ConfigTreeNode("macro:2", "特殊宏", tooltip: "职业特殊宏（每项占 1 槽）")
+        ];
     }
 
     private Control BuildSectionTabs()
     {
-        var root = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = UiTheme.SurfaceRaised,
-            ColumnCount = 1,
-            RowCount = 2,
-            Margin = new Padding(0)
-        };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, UiTheme.TabBarHeight));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-
-        var tabBar = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = UiTheme.SurfaceRaised,
-            ColumnCount = 10,
-            RowCount = 1,
-            Margin = new Padding(0, 0, 0, 8),
-            Padding = new Padding(0)
-        };
-        for (var i = 0; i < 10; i++)
-        {
-            tabBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 10));
-        }
-
         var contentCard = new UiCardPanel
         {
             Dock = DockStyle.Fill,
@@ -393,20 +756,23 @@ public sealed class ClassConfigEditorControl : UserControl
         };
         contentCard.Controls.Add(contentHost, 0, 0);
 
-        var pages = new Control[]
-        {
+        _sectionPages =
+        [
             BuildStatesPage(),
             BuildAurasPage(),
-            WrapInDarkSectionCard(BuildSpellsPage()),
+            WrapInDarkSectionCard(BuildSpellCooldownsPage()),
+            WrapInDarkSectionCard(BuildItemCooldownsPage()),
+            WrapInDarkSectionCard(BuildEquippedItemsPage()),
             WrapInDarkSectionCard(BuildTalentsPage()),
             WrapInDarkSectionCard(BuildOverridesPage()),
+            WrapInDarkSectionCard(BuildCurrentQueuePage()),
             WrapInDarkSectionCard(BuildTimelinePage()),
             WrapInDarkSectionCard(BuildGroupPage()),
             WrapInDarkSectionCard(BuildNameplatesPage()),
             WrapInDarkSectionCard(BuildSpellsListPage()),
             WrapInDarkSectionCard(BuildItemsPage())
-        };
-        foreach (var page in pages)
+        ];
+        foreach (var page in _sectionPages)
         {
             page.Dock = DockStyle.Fill;
             page.Visible = false;
@@ -415,71 +781,411 @@ public sealed class ClassConfigEditorControl : UserControl
             contentHost.Controls.Add(page);
         }
 
-        var tabs = new UiPillTab[pages.Length];
-        void SelectTab(int index)
+        return contentCard;
+    }
+
+    private void CommitActiveSectionBeforeSwitch()
+    {
+        if (_suppressUi || _editorTabIndex < 0)
         {
-            if (_editorTabIndex == index)
-            {
-                return;
-            }
+            return;
+        }
 
-            if (!_suppressUi && _editorTabIndex == 2)
-            {
+        switch (_editorTabIndex)
+        {
+            case PageStates:
+                _statesGrid.EndEdit();
+                WriteBackStatesCategory(_lastStateCategory);
+                break;
+            case PageAuras:
+                _aurasGrid.EndEdit();
+                WriteBackAuras(_lastAuraBucket);
+                break;
+            case PageSpellCooldowns:
                 _spellsGrid.EndEdit();
-                _itemsGrid.EndEdit();
                 WriteBackSpells();
+                break;
+            case PageItemCooldowns:
+                _itemsGrid.EndEdit();
                 WriteBackItems();
-            }
-
-            if (!_suppressUi && _editorTabIndex == 3)
+                break;
+            case PageEquippedItems:
+                _equippedItemsGrid.EndEdit();
+                WriteBackEquippedItems();
+                break;
+            case PageTalents:
                 _talentsGrid.EndEdit();
-
-            if (!_suppressUi && _editorTabIndex == 4)
-            {
+                break;
+            case PageOverrides:
                 _overridesGrid.EndEdit();
+                break;
+            case PageCurrentQueue:
                 _currentGrid.EndEdit();
-            }
-
-            if (!_suppressUi && _editorTabIndex == 7)
-            {
+                break;
+            case PageGroup:
+                _groupAurasGrid.EndEdit();
+                WriteBackGroup();
+                break;
+            case PageNameplates:
                 _nameplateAurasGrid.EndEdit();
                 WriteBackNameplates();
-            }
-
-            if (!_suppressUi && _editorTabIndex == 9)
-            {
+                break;
+            case PageSpellsList:
+                _spellsListGrid.EndEdit();
+                WriteBackSpellsList();
+                break;
+            case PageItemsList:
                 _itemsListGrid.EndEdit();
                 WriteBackItemsList();
+                break;
+        }
+    }
+
+    private void ShowSectionPage(int index)
+    {
+        if (index < 0 || index >= _sectionPages.Length)
+        {
+            return;
+        }
+
+        if (_editorTabIndex == index)
+        {
+            return;
+        }
+
+        _editorTabIndex = index;
+        for (var i = 0; i < _sectionPages.Length; i++)
+        {
+            var selected = i == index;
+            _sectionPages[i].Visible = selected;
+            if (selected)
+            {
+                _sectionPages[i].BringToFront();
+                _sectionPages[i].PerformLayout();
+            }
+        }
+    }
+
+    private void NavigateConfigNode(string key)
+    {
+        if (string.IsNullOrWhiteSpace(key) || _sectionPages.Length == 0)
+        {
+            return;
+        }
+
+        CommitActiveSectionBeforeSwitch();
+
+        if (key.StartsWith("macro:", StringComparison.Ordinal)
+            && int.TryParse(key["macro:".Length..], CultureInfo.InvariantCulture, out var macroIndex)
+            && macroIndex is >= 0 and <= 2)
+        {
+            _showingMacros = true;
+            _classConfigWorkspace.Visible = false;
+            _macrosWorkspace.Visible = true;
+            _macrosWorkspace.BringToFront();
+            _macrosEditor?.SelectMacroSection(macroIndex);
+            _sectionBreadcrumbLabel.Text = macroIndex switch
+            {
+                0 => "动态宏",
+                1 => "静态宏",
+                2 => "特殊宏",
+                _ => "宏"
+            };
+            UpdateActiveClassSpecLabel();
+            RefreshConfigTreeBadges();
+            return;
+        }
+
+        _showingMacros = false;
+        _macrosWorkspace.Visible = false;
+        _classConfigWorkspace.Visible = true;
+        _classConfigWorkspace.BringToFront();
+
+        if (key.StartsWith("state:", StringComparison.Ordinal))
+        {
+            var category = key["state:".Length..];
+            ShowSectionPage(PageStates);
+            if (!string.Equals(category, _selectedStateCategory, StringComparison.Ordinal))
+            {
+                _selectedStateCategory = category;
+                _lastStateCategory = category;
+                ReloadStatesGrid();
+            }
+            _sectionBreadcrumbLabel.Text = $"状态  ›  {ClassStateCatalog.GetCategoryDisplayName(category)}";
+        }
+        else if (key.StartsWith("aura:", StringComparison.Ordinal))
+        {
+            var bucketKey = key["aura:".Length..];
+            ShowSectionPage(PageAuras);
+            if (!string.Equals(bucketKey, _lastAuraBucket, StringComparison.Ordinal))
+            {
+                _lastAuraBucket = bucketKey;
+                _suppressUi = true;
+                try
+                {
+                    FillAurasGrid();
+                }
+                finally
+                {
+                    _suppressUi = false;
+                }
+            }
+            var bucketTitle = AuraBuckets.FirstOrDefault(b => string.Equals(b.Key, bucketKey, StringComparison.Ordinal)).Text ?? bucketKey;
+            _sectionBreadcrumbLabel.Text = $"光环  ›  {bucketTitle}";
+        }
+        else if (key.StartsWith("page:", StringComparison.Ordinal)
+            && int.TryParse(key["page:".Length..], CultureInfo.InvariantCulture, out var pageIndex)
+            && pageIndex >= 0 && pageIndex < _sectionPages.Length)
+        {
+            ShowSectionPage(pageIndex);
+            _sectionBreadcrumbLabel.Text = pageIndex switch
+            {
+                PageSpellCooldowns => "技能冷却",
+                PageItemCooldowns => "物品冷却",
+                PageEquippedItems => EquippedItemLayout.Category,
+                PageTalents => "天赋",
+                PageOverrides => "替换技",
+                PageCurrentQueue => "技能列队",
+                PageTimeline => "时间轴",
+                PageGroup => "队伍",
+                PageNameplates => "姓名板",
+                PageSpellsList => "技能列表",
+                PageItemsList => "物品列表",
+                _ => "配置"
+            };
+        }
+
+        UpdateActiveClassSpecLabel();
+        RefreshConfigTreeBadges();
+    }
+
+    private void UpdateActiveClassSpecLabel()
+    {
+        if (_currentClassId is not { } classId)
+        {
+            _activeClassSpecLabel.Text = string.Empty;
+            return;
+        }
+
+        var className = _classItems.FirstOrDefault(x => x.ClassId == classId)?.Name ?? $"职业{classId}";
+        if (_showingMacros)
+        {
+            _activeClassSpecLabel.Text = $"{className} · 职业宏";
+            return;
+        }
+
+        var specName = _currentSpecId is { } specId
+            ? _specItems.FirstOrDefault(x => x.Id == specId)?.Name
+            : null;
+        _activeClassSpecLabel.Text = string.IsNullOrWhiteSpace(specName)
+            ? className
+            : $"{className} · {specName}";
+    }
+
+    private void RefreshConfigTreeBadges()
+    {
+        var badges = new Dictionary<string, (string? Text, bool Accent)>(StringComparer.Ordinal);
+        if (_currentSpec is { } spec)
+        {
+            var totalStates = 0;
+            foreach (var category in ClassStateCatalog.TopCategories)
+            {
+                int count;
+                if (_editorTabIndex == PageStates && string.Equals(category, _selectedStateCategory, StringComparison.Ordinal))
+                {
+                    count = CountNonEmptyGridRows(_statesGrid, "Name");
+                }
+                else
+                {
+                    var storageCategory = ClassStateCatalog.GetStorageCategory(category);
+                    IEnumerable<string> names = spec.NestedStates
+                        ? spec.CategorizedStates.GetValueOrDefault(storageCategory) ?? []
+                        : spec.FlatStates;
+                    count = names.Count(name => ClassStateCatalog.IsInCategory(name, category) && !IsHiddenStateName(name));
+                }
+
+                totalStates += count;
+                if (count > 0)
+                {
+                    badges[$"state:{category}"] = (count.ToString(CultureInfo.InvariantCulture), false);
+                }
             }
 
-            _editorTabIndex = index;
-            for (var i = 0; i < tabs.Length; i++)
+            if (totalStates > 0)
             {
-                var selected = i == index;
-                tabs[i].Selected = selected;
-                pages[i].Visible = selected;
-                if (selected)
+                badges["group:states"] = (totalStates.ToString(CultureInfo.InvariantCulture), false);
+            }
+
+            var totalAuras = 0;
+            foreach (var (bucketKey, _) in AuraBuckets)
+            {
+                int count;
+                if (bucketKey == PlayerHarmfulBucket)
                 {
-                    pages[i].BringToFront();
+                    count = _editorTabIndex == PageAuras && _lastAuraBucket == PlayerHarmfulBucket
+                        ? _playerDebuffBoxes.Count(b => b.RemainingDuration.Checked || b.TotalDuration.Checked || b.IsPlayer.Checked)
+                        : spec.PlayerDebuffs.Count;
+                }
+                else if (_editorTabIndex == PageAuras && string.Equals(bucketKey, _lastAuraBucket, StringComparison.Ordinal))
+                {
+                    count = CountNonEmptyAuraRows();
+                }
+                else
+                {
+                    count = ResolveAuraList(bucketKey).Count;
+                }
+
+                totalAuras += count;
+                if (count > 0)
+                {
+                    badges[$"aura:{bucketKey}"] = (count.ToString(CultureInfo.InvariantCulture), false);
+                }
+            }
+
+            if (totalAuras > 0)
+            {
+                badges["group:auras"] = (totalAuras.ToString(CultureInfo.InvariantCulture), false);
+            }
+
+            var spellCooldownCount = _editorTabIndex == PageSpellCooldowns
+                ? CountNonEmptyGridRows(_spellsGrid, "SpellId", "Name")
+                : spec.Spells.Count;
+            if (spellCooldownCount > 0)
+            {
+                badges[$"page:{PageSpellCooldowns}"] = (spellCooldownCount.ToString(CultureInfo.InvariantCulture), false);
+            }
+
+            var itemCooldownCount = _editorTabIndex == PageItemCooldowns
+                ? CountNonEmptyGridRows(_itemsGrid, "ItemId", "Name")
+                : spec.Items.Count;
+            if (itemCooldownCount > 0)
+            {
+                badges[$"page:{PageItemCooldowns}"] = (itemCooldownCount.ToString(CultureInfo.InvariantCulture), false);
+            }
+
+            var equippedCount = _editorTabIndex == PageEquippedItems
+                ? CountEnabledEquippedItemRows()
+                : spec.EquippedItems.Count;
+            if (equippedCount > 0)
+            {
+                badges[$"page:{PageEquippedItems}"] = (equippedCount.ToString(CultureInfo.InvariantCulture), false);
+            }
+
+            var talentsCount = _editorTabIndex == PageTalents
+                ? CountNonEmptyGridRows(_talentsGrid, "SpellId", "Name")
+                : spec.Talents.Count;
+            var hasTraits = _editorTabIndex == PageTalents
+                ? (_traitsSpentBox.Checked || _traitsRanksBox.Checked)
+                : spec.Traits is { HasAny: true };
+            if (talentsCount > 0)
+            {
+                badges[$"page:{PageTalents}"] = (talentsCount.ToString(CultureInfo.InvariantCulture), false);
+            }
+            else if (hasTraits)
+            {
+                badges[$"page:{PageTalents}"] = ("开", true);
+            }
+
+            var overridesCount = _editorTabIndex == PageOverrides
+                ? CountNonEmptyGridRows(_overridesGrid, "Name", "OriginalId")
+                : spec.Overrides.Count;
+            if (overridesCount > 0)
+            {
+                badges[$"page:{PageOverrides}"] = (overridesCount.ToString(CultureInfo.InvariantCulture), false);
+            }
+
+            var currentQueueCount = _editorTabIndex == PageCurrentQueue
+                ? CountNonEmptyGridRows(_currentGrid, "Identifier")
+                : spec.Current.Count;
+            if (currentQueueCount > 0)
+            {
+                badges[$"page:{PageCurrentQueue}"] = (currentQueueCount.ToString(CultureInfo.InvariantCulture), false);
+            }
+
+            if (!IsForever && (_editorTabIndex == PageTimeline ? _timelineEnabledBox.Checked : spec.Timeline == true))
+            {
+                badges[$"page:{PageTimeline}"] = ("开", true);
+            }
+
+            var groupEnabled = _editorTabIndex == PageGroup ? _groupEnabledBox.Checked : spec.Group is not null;
+            if (groupEnabled)
+            {
+                var auraCount = _editorTabIndex == PageGroup
+                    ? CountNonEmptyGridRows(_groupAurasGrid, "Name", "SpellId", "SpellIds")
+                    : spec.Group?.Auras.Count ?? 0;
+                badges[$"page:{PageGroup}"] = (auraCount > 0 ? $"开·{auraCount}" : "开", true);
+            }
+
+            var nameplateEnabled = _editorTabIndex == PageNameplates ? _nameplateEnabledBox.Checked : spec.Nameplates is not null;
+            if (nameplateEnabled)
+            {
+                var auraCount = _editorTabIndex == PageNameplates
+                    ? CountNonEmptyGridRows(_nameplateAurasGrid, "Name", "SpellId", "SpellIds")
+                    : spec.Nameplates?.Auras.Count ?? 0;
+                badges[$"page:{PageNameplates}"] = (auraCount > 0 ? $"开·{auraCount}" : "开", true);
+            }
+        }
+
+        if (_currentDocument is { } doc)
+        {
+            var spellsListCount = _editorTabIndex == PageSpellsList ? _spellsListGrid.Rows.Count : doc.SpellsList.Count;
+            if (spellsListCount > 0)
+            {
+                badges[$"page:{PageSpellsList}"] = (spellsListCount.ToString(CultureInfo.InvariantCulture), false);
+            }
+
+            var itemsListCount = _editorTabIndex == PageItemsList ? _itemsListGrid.Rows.Count : doc.ItemsList.Count;
+            if (itemsListCount > 0)
+            {
+                badges[$"page:{PageItemsList}"] = (itemsListCount.ToString(CultureInfo.InvariantCulture), false);
+            }
+        }
+
+        if (_macrosEditor is not null)
+        {
+            var (dynamicCount, staticCount, specialCount, _) = _macrosEditor.GetMacroCounts();
+            if (staticCount > 0)
+            {
+                badges["macro:1"] = (staticCount.ToString(CultureInfo.InvariantCulture), false);
+            }
+            if (dynamicCount > 0)
+            {
+                badges["macro:0"] = (dynamicCount.ToString(CultureInfo.InvariantCulture), false);
+            }
+            if (specialCount > 0)
+            {
+                badges["macro:2"] = (specialCount.ToString(CultureInfo.InvariantCulture), false);
+            }
+        }
+
+        _configTree.UpdateBadges(badges);
+    }
+
+    private static int CountNonEmptyGridRows(DataGridView grid, params string[] columnNames)
+    {
+        var count = 0;
+        foreach (DataGridViewRow row in grid.Rows)
+        {
+            if (row.IsNewRow)
+            {
+                continue;
+            }
+
+            foreach (var col in columnNames)
+            {
+                if (grid.Columns.Contains(col) && !string.IsNullOrWhiteSpace(row.Cells[col].Value?.ToString()))
+                {
+                    count++;
+                    break;
                 }
             }
         }
 
-        var titles = new[] { "状态", "光环", "冷却", "天赋", "替换技", "时间轴", "队伍", "姓名板", "技能列表", "物品列表" };
-        for (var i = 0; i < titles.Length; i++)
-        {
-            var index = i;
-            var tab = new UiPillTab(titles[i]);
-            tab.Click += (_, _) => SelectTab(index);
-            tabs[i] = tab;
-            tabBar.Controls.Add(tab, i, 0);
-        }
-
-        root.Controls.Add(tabBar, 0, 0);
-        root.Controls.Add(contentCard, 0, 1);
-        SelectTab(0);
-        return root;
+        return count;
     }
+
+    private int CountNonEmptyAuraRows()
+        => CountNonEmptyGridRows(_aurasGrid, "Name", "SpellId", "SpellIds");
 
     private static UiCardPanel WrapInDarkSectionCard(Control content)
     {
@@ -504,21 +1210,64 @@ public sealed class ClassConfigEditorControl : UserControl
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 4,
+            RowCount = 5,
             BackColor = UiTheme.Surface,
             Margin = Padding.Empty
         };
+        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
         panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
         panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
 
-        UiTheme.StyleTextBox(_talentsSearchBox);
-        _talentsSearchBox.Dock = DockStyle.Fill;
+        var traitsPanel = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            ColumnCount = 1,
+            RowCount = 2,
+            BackColor = UiTheme.Surface,
+            Margin = new Padding(0, 0, 0, 8),
+            Padding = Padding.Empty
+        };
+        var traitsRow = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = true,
+            BackColor = UiTheme.Surface,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
+        };
+        _traitsSpentBox.Text = "天赋树花费 (spent，3 格)";
+        _traitsSpentBox.AutoSize = true;
+        _traitsSpentBox.Margin = new Padding(0, 4, 18, 4);
+        UiTheme.StyleCheckBox(_traitsSpentBox, UiTheme.Surface);
+        _traitsSpentBox.CheckedChanged += (_, _) => HandleTraitsOptionChanged();
+
+        _traitsRanksBox.Text = "全部天赋点数 (ranks，每项 3 格)";
+        _traitsRanksBox.AutoSize = true;
+        _traitsRanksBox.Margin = new Padding(0, 4, 0, 4);
+        UiTheme.StyleCheckBox(_traitsRanksBox, UiTheme.Surface);
+        _traitsRanksBox.CheckedChanged += (_, _) => HandleTraitsOptionChanged();
+
+        traitsRow.Controls.Add(_traitsSpentBox);
+        traitsRow.Controls.Add(_traitsRanksBox);
+        traitsPanel.Controls.Add(traitsRow, 0, 0);
+        traitsPanel.Controls.Add(CreateFieldCaption("无限服 traits：启用后先占 1 格输出总天赋数用于定位像素；spent 占 3 格，ranks 按总天赋数×3 格输出（法术 ID 2 格 + 花费 1 格）。"), 0, 1);
+        _traitsOptionsPanel = traitsPanel;
+        panel.Controls.Add(traitsPanel, 0, 0);
+
         _talentsSearchBox.PlaceholderText = "搜索法术 ID 或名称";
         _talentsSearchBox.TextChanged += (_, _) => ApplyTalentsFilter();
-        panel.Controls.Add(_talentsSearchBox, 0, 0);
-        panel.Controls.Add(CreateFieldCaption("每个天赋占用一个像素，已学习为 1，未学习为 0。"), 0, 1);
+        var talentsSearchField = new UiRoundedTextField(_talentsSearchBox)
+        {
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 4, 0, 4)
+        };
+        panel.Controls.Add(talentsSearchField, 0, 1);
+        panel.Controls.Add(CreateFieldCaption("每个天赋占用一个像素，已学习为 1，未学习为 0。"), 0, 2);
 
         ConfigureGrid(_talentsGrid, "class-config-talents");
         _talentsGrid.Columns.Add(CreateSpellIconColumn(43));
@@ -534,9 +1283,22 @@ public sealed class ClassConfigEditorControl : UserControl
         };
         _talentsGrid.UserAddedRow += (_, _) => MarkDirty();
         _talentsGrid.DataError += (_, e) => e.ThrowException = false;
-        panel.Controls.Add(_talentsGrid, 0, 2);
-        panel.Controls.Add(BuildMoveButtons(_talentsGrid, UiTheme.Surface), 0, 3);
+        panel.Controls.Add(_talentsGrid, 0, 3);
+        panel.Controls.Add(BuildMoveButtons(_talentsGrid, UiTheme.Surface), 0, 4);
         return panel;
+    }
+
+    private TraitsConfig? ReadTraitsConfig()
+    {
+        var config = new TraitsConfig(_traitsSpentBox.Checked, _traitsRanksBox.Checked);
+        return config.HasAny ? config : null;
+    }
+
+    private void HandleTraitsOptionChanged()
+    {
+        if (_suppressUi || _currentSpec is null) return;
+        _currentSpec.Traits = ReadTraitsConfig();
+        MarkDirty();
     }
 
     private Control BuildOverridesPage()
@@ -544,13 +1306,12 @@ public sealed class ClassConfigEditorControl : UserControl
         var panel = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 2,
+            ColumnCount = 1,
             RowCount = 2,
             BackColor = UiTheme.Surface,
             Margin = Padding.Empty
         };
-        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 66.67f));
-        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33f));
+        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
         panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         panel.Controls.Add(CreateFieldCaption("未替换或未命中时返回 0，命中目标返回对应列号 1–5；空位保留序号，名称和原始 ID 均不能重复。"), 0, 0);
@@ -566,7 +1327,23 @@ public sealed class ClassConfigEditorControl : UserControl
         _overridesGrid.DataError += (_, e) => e.ThrowException = false;
         _overridesGrid.Dock = DockStyle.Fill;
         panel.Controls.Add(_overridesGrid, 0, 1);
-        panel.Controls.Add(CreateFieldCaption("技能列队：输入技能 ID 或名称，列队中为 1。"), 1, 0);
+        return panel;
+    }
+
+    private Control BuildCurrentQueuePage()
+    {
+        var panel = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            BackColor = UiTheme.Surface,
+            Margin = Padding.Empty
+        };
+        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+        panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        panel.Controls.Add(CreateFieldCaption("技能列队：输入技能 ID 或名称，列队中为 1。"), 0, 0);
         ConfigureGrid(_currentGrid, "class-config-current");
         _currentGrid.Columns.Add(CreateSpellTextColumn("Identifier", "技能 ID 或名称", 150, fill: true));
         _currentGrid.Columns.Add(CreateDeleteColumn());
@@ -575,7 +1352,7 @@ public sealed class ClassConfigEditorControl : UserControl
         _currentGrid.UserAddedRow += (_, _) => MarkDirty();
         _currentGrid.DataError += (_, e) => e.ThrowException = false;
         _currentGrid.Dock = DockStyle.Fill;
-        panel.Controls.Add(_currentGrid, 1, 1);
+        panel.Controls.Add(_currentGrid, 0, 1);
         return panel;
     }
 
@@ -585,15 +1362,12 @@ public sealed class ClassConfigEditorControl : UserControl
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 3,
+            RowCount = 2,
             BackColor = UiTheme.SurfaceRaised,
             FillColor = UiTheme.Surface
         };
-        panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
         panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
-
-        panel.Controls.Add(BuildStateCategoryTabs(), 0, 0);
 
         ConfigureGrid(_statesGrid, "class-config-states");
         _statesGrid.EditMode = DataGridViewEditMode.EditProgrammatically;
@@ -622,8 +1396,8 @@ public sealed class ClassConfigEditorControl : UserControl
         _statesGrid.UserAddedRow += (_, _) => MarkDirty();
         _statesGrid.DataError += (_, e) => e.ThrowException = false;
         _statesGrid.Disposed += (_, _) => CloseStateComboDropDown();
-        panel.Controls.Add(_statesGrid, 0, 1);
-        panel.Controls.Add(BuildMoveButtons(_statesGrid, UiTheme.Surface), 0, 2);
+        panel.Controls.Add(_statesGrid, 0, 0);
+        panel.Controls.Add(BuildMoveButtons(_statesGrid, UiTheme.Surface), 0, 1);
         return panel;
     }
 
@@ -677,14 +1451,13 @@ public sealed class ClassConfigEditorControl : UserControl
             Padding = new Padding(8, 0, 0, 0)
         }, 0, 0);
 
-        UiTheme.StyleTextBox(_itemsListSearchBox);
-        _itemsListSearchBox.Dock = DockStyle.None;
-        _itemsListSearchBox.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-        _itemsListSearchBox.Margin = new Padding(0);
-        _itemsListSearchBox.Height = 30;
         _itemsListSearchBox.PlaceholderText = "itemId、索引或名称";
         _itemsListSearchBox.TextChanged += (_, _) => ApplyItemsListFilter();
-        searchCard.Controls.Add(_itemsListSearchBox, 1, 0);
+        searchCard.Controls.Add(new UiRoundedTextField(_itemsListSearchBox)
+        {
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 2, 0, 2)
+        }, 1, 0);
         leftColumn.Controls.Add(searchCard, 0, 0);
 
         var currentListCard = new UiCardPanel
@@ -784,14 +1557,13 @@ public sealed class ClassConfigEditorControl : UserControl
         filterCard.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         filterCard.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         filterCard.Controls.Add(CreateCardTitle("筛选", 8), 0, 0);
-        UiTheme.StyleTextBox(_itemDatabaseFilterBox);
-        _itemDatabaseFilterBox.Dock = DockStyle.None;
-        _itemDatabaseFilterBox.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-        _itemDatabaseFilterBox.Margin = new Padding(0);
-        _itemDatabaseFilterBox.Height = 30;
         _itemDatabaseFilterBox.PlaceholderText = "itemId 或名称";
         _itemDatabaseFilterBox.TextChanged += (_, _) => ScheduleItemDatabaseFilter();
-        filterCard.Controls.Add(_itemDatabaseFilterBox, 1, 0);
+        filterCard.Controls.Add(new UiRoundedTextField(_itemDatabaseFilterBox)
+        {
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 2, 0, 2)
+        }, 1, 0);
         rightColumn.Controls.Add(filterCard, 0, 0);
 
         var databaseListCard = new UiCardPanel
@@ -873,76 +1645,18 @@ public sealed class ClassConfigEditorControl : UserControl
         return split;
     }
 
-    private Control BuildStateCategoryTabs()
-    {
-        var categories = ClassStateCatalog.TopCategories;
-        var tabBar = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = UiTheme.Surface,
-            ColumnCount = categories.Length,
-            RowCount = 1,
-            Margin = new Padding(0),
-            Padding = new Padding(0)
-        };
-        foreach (var _ in categories)
-        {
-            tabBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / categories.Length));
-        }
-
-        var tabs = new UiPillTab[categories.Length];
-        void ApplySelection()
-        {
-            for (var i = 0; i < tabs.Length; i++)
-            {
-                tabs[i].Selected = string.Equals(categories[i], _selectedStateCategory, StringComparison.Ordinal);
-            }
-        }
-
-        void SelectCategory(string category)
-        {
-            if (_suppressUi
-                || string.Equals(category, _selectedStateCategory, StringComparison.Ordinal))
-            {
-                return;
-            }
-
-            _statesGrid.EndEdit();
-            WriteBackStatesCategory(_lastStateCategory);
-            _selectedStateCategory = category;
-            _lastStateCategory = category;
-            ApplySelection();
-            ReloadStatesGrid();
-        }
-
-        for (var i = 0; i < categories.Length; i++)
-        {
-            var category = categories[i];
-            var tab = new UiPillTab(ClassStateCatalog.GetCategoryDisplayName(category));
-            tab.Click += (_, _) => SelectCategory(category);
-            tabs[i] = tab;
-            tabBar.Controls.Add(tab, i, 0);
-        }
-
-        ApplySelection();
-        return tabBar;
-    }
-
     private Control BuildAurasPage()
     {
         var panel = new UiCardPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 3,
+            RowCount = 2,
             BackColor = UiTheme.SurfaceRaised,
             FillColor = UiTheme.Surface
         };
-        panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 80));
         panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
-
-        panel.Controls.Add(BuildAuraBucketTabs(), 0, 0);
 
         ConfigureGrid(_aurasGrid, "class-config-auras");
         _aurasGrid.Columns.Add(CreateSpellIconColumn());
@@ -975,101 +1689,83 @@ public sealed class ClassConfigEditorControl : UserControl
             }
         };
         _aurasGrid.UserAddedRow += (_, _) => MarkDirty();
-        panel.Controls.Add(_aurasGrid, 0, 1);
-        panel.Controls.Add(BuildMoveButtons(_aurasGrid, UiTheme.Surface), 0, 2);
+        var content = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
+        _playerDebuffPanel = BuildPlayerDebuffPanel();
+        _playerDebuffPanel.Visible = false;
+        content.Controls.Add(_aurasGrid);
+        content.Controls.Add(_playerDebuffPanel);
+        panel.Controls.Add(content, 0, 0);
+        _auraMoveButtons = BuildMoveButtons(_aurasGrid, UiTheme.Surface);
+        panel.Controls.Add(_auraMoveButtons, 0, 1);
         return panel;
     }
 
-    private Control BuildAuraBucketTabs()
+    private Control BuildPlayerDebuffPanel()
     {
-        var tabBar = new TableLayoutPanel
+        var panel = new UiThemedFlowLayoutPanel
         {
             Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            AutoScroll = true,
             BackColor = UiTheme.Surface,
-            ColumnCount = 5,
-            RowCount = 2,
-            Margin = new Padding(0),
-            Padding = new Padding(0)
+            Padding = new Padding(8),
+            Margin = Padding.Empty
         };
-        for (var i = 0; i < 5; i++)
+        for (var i = 0; i < _playerDebuffBoxes.Length; i++)
         {
-            tabBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20F));
-        }
-        tabBar.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
-        tabBar.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+            var slotLabel = PlayerDebuffLayout.SlotLabel(i + 1);
+            var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = UiTheme.Surface };
+            row.Controls.Add(new Label
+            {
+                Text = slotLabel,
+                AutoSize = true,
+                ForeColor = UiTheme.Text,
+                Margin = new Padding(4, 8, 12, 8)
+            });
+            CheckBox AddCheckBox(string label)
+            {
+                var box = new CheckBox
+                {
+                    Text = label,
+                    AccessibleName = $"{slotLabel} {label}",
+                    Margin = new Padding(4, 8, 12, 8)
+                };
+                UiTheme.StyleCheckBox(box, UiTheme.Surface);
+                box.CheckedChanged += (_, _) => MarkDirty();
+                row.Controls.Add(box);
+                return box;
+            }
 
-        var tabs = new UiPillTab[AuraBuckets.Length];
-        void ApplySelection()
+            _playerDebuffBoxes[i] = (AddCheckBox(PlayerDebuffLayout.RemainingLabel),
+                AddCheckBox(PlayerDebuffLayout.TotalLabel), AddCheckBox("是否玩家施放"));
+            panel.Controls.Add(row);
+        }
+        panel.Controls.Add(new Label
         {
-            for (var i = 0; i < tabs.Length; i++)
-            {
-                tabs[i].Selected = string.Equals(AuraBuckets[i].Key, _lastAuraBucket, StringComparison.Ordinal);
-            }
-        }
-
-        void SelectBucket(string key)
-        {
-            if (_suppressUi || string.Equals(key, _lastAuraBucket, StringComparison.Ordinal))
-            {
-                return;
-            }
-
-            _aurasGrid.EndEdit();
-            WriteBackAuras(_lastAuraBucket);
-            _lastAuraBucket = key;
-            ApplySelection();
-            _suppressUi = true;
-            try
-            {
-                FillAurasGrid();
-            }
-            finally
-            {
-                _suppressUi = false;
-            }
-        }
-
-        for (var i = 0; i < AuraBuckets.Length; i++)
-        {
-            var bucket = AuraBuckets[i];
-            var tab = new UiPillTab(bucket.Text);
-            tab.Click += (_, _) => SelectBucket(bucket.Key);
-            tabs[i] = tab;
-            tabBar.Controls.Add(tab, i % 5, i / 5);
-        }
-
-        ApplySelection();
-        return tabBar;
+            Text = "启用剩余时间或最大时间时，自动附带输出该槽位图标顶部（两格 RGB24）。",
+            AutoSize = true,
+            ForeColor = UiTheme.Muted,
+            Margin = new Padding(4, 8, 4, 4)
+        });
+        return panel;
     }
 
-    private Control BuildSpellsPage()
+    private Control BuildSpellCooldownsPage()
     {
-        var split = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 1,
-            BackColor = UiTheme.Surface,
-            Margin = new Padding(0),
-            Padding = new Padding(0)
-        };
-        // 右侧物品冷却相对原 50% 再窄约 30% → 35%；让出的宽度给左侧技能冷却。
-        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 65));
-        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 35));
-        split.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-
-        var leftColumn = new TableLayoutPanel
+        var page = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 3,
             BackColor = UiTheme.Surface,
-            Margin = new Padding(0, 0, 5, 0),
-            Padding = new Padding(0)
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
         };
-        leftColumn.RowStyles.Add(new RowStyle(SizeType.Absolute, 68));
-        leftColumn.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        leftColumn.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+        page.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        page.RowStyles.Add(new RowStyle(SizeType.Absolute, 68));
+        page.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        page.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
 
         var spellSearchCard = new UiCardPanel
         {
@@ -1094,15 +1790,14 @@ public sealed class ClassConfigEditorControl : UserControl
             Padding = new Padding(8, 0, 0, 0)
         }, 0, 0);
 
-        UiTheme.StyleTextBox(_spellsSearchBox);
-        _spellsSearchBox.Dock = DockStyle.None;
-        _spellsSearchBox.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-        _spellsSearchBox.Margin = new Padding(0);
-        _spellsSearchBox.Height = 30;
         _spellsSearchBox.PlaceholderText = "spellId 或名称";
         _spellsSearchBox.TextChanged += (_, _) => ApplySpellsFilter();
-        spellSearchCard.Controls.Add(_spellsSearchBox, 1, 0);
-        leftColumn.Controls.Add(spellSearchCard, 0, 0);
+        spellSearchCard.Controls.Add(new UiRoundedTextField(_spellsSearchBox)
+        {
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 2, 0, 2)
+        }, 1, 0);
+        page.Controls.Add(spellSearchCard, 0, 0);
 
         var spellCard = new UiCardPanel
         {
@@ -1112,6 +1807,7 @@ public sealed class ClassConfigEditorControl : UserControl
             Margin = new Padding(0),
             Padding = new Padding(0)
         };
+        spellCard.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         spellCard.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
         spellCard.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
@@ -1162,21 +1858,25 @@ public sealed class ClassConfigEditorControl : UserControl
         _spellsGrid.UserAddedRow += (_, _) => MarkDirty();
         _spellsGrid.DataError += (_, e) => e.ThrowException = false;
         spellCard.Controls.Add(_spellsGrid, 0, 1);
-        leftColumn.Controls.Add(spellCard, 0, 1);
-        leftColumn.Controls.Add(BuildMoveButtons(_spellsGrid, UiTheme.Surface), 0, 2);
-        split.Controls.Add(leftColumn, 0, 0);
+        page.Controls.Add(spellCard, 0, 1);
+        page.Controls.Add(BuildMoveButtons(_spellsGrid, UiTheme.Surface), 0, 2);
+        return page;
+    }
 
-        var rightColumn = new TableLayoutPanel
+    private Control BuildItemCooldownsPage()
+    {
+        var page = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 2,
             BackColor = UiTheme.Surface,
-            Margin = new Padding(5, 0, 0, 0),
-            Padding = new Padding(0)
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
         };
-        rightColumn.RowStyles.Add(new RowStyle(SizeType.Absolute, 68));
-        rightColumn.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        page.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        page.RowStyles.Add(new RowStyle(SizeType.Absolute, 68));
+        page.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         var searchCard = new UiCardPanel
         {
@@ -1201,15 +1901,14 @@ public sealed class ClassConfigEditorControl : UserControl
             Padding = new Padding(8, 0, 0, 0)
         }, 0, 0);
 
-        UiTheme.StyleTextBox(_itemsSearchBox);
-        _itemsSearchBox.Dock = DockStyle.None;
-        _itemsSearchBox.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-        _itemsSearchBox.Margin = new Padding(0);
-        _itemsSearchBox.Height = 30;
         _itemsSearchBox.PlaceholderText = "itemId 或名称";
         _itemsSearchBox.TextChanged += (_, _) => ApplyItemsFilter();
-        searchCard.Controls.Add(_itemsSearchBox, 1, 0);
-        rightColumn.Controls.Add(searchCard, 0, 0);
+        searchCard.Controls.Add(new UiRoundedTextField(_itemsSearchBox)
+        {
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 2, 0, 2)
+        }, 1, 0);
+        page.Controls.Add(searchCard, 0, 0);
 
         var itemCard = new UiCardPanel
         {
@@ -1269,10 +1968,287 @@ public sealed class ClassConfigEditorControl : UserControl
         _itemsGrid.Columns.Add(CreateSpellCheckColumn("IsEquipped", "是否装备中", 110));
         _itemsGrid.Columns.Add(CreateDeleteColumn());
         itemCard.Controls.Add(_itemsGrid, 0, 1);
-        rightColumn.Controls.Add(itemCard, 0, 1);
-        split.Controls.Add(rightColumn, 1, 0);
-        UiTheme.ConfigureResponsiveSplit(split, 65F);
-        return split;
+        page.Controls.Add(itemCard, 0, 1);
+        return page;
+    }
+
+    private Control BuildEquippedItemsPage()
+    {
+        var page = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            BackColor = UiTheme.Surface,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
+        };
+        page.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        page.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        page.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+        var card = new UiCardPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
+        };
+        card.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        card.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+        card.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var header = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 3,
+            RowCount = 1,
+            BackColor = Color.Transparent,
+            Margin = Padding.Empty,
+            Padding = new Padding(12, 0, 12, 0)
+        };
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        header.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var title = CreateCardTitle(EquippedItemLayout.Category);
+        title.AutoSize = true;
+        title.Dock = DockStyle.None;
+        title.Anchor = AnchorStyles.Left;
+        header.Controls.Add(title, 0, 0);
+
+        _equippedItemsPixelSummary.Dock = DockStyle.Fill;
+        _equippedItemsPixelSummary.ForeColor = UiTheme.Muted;
+        _equippedItemsPixelSummary.BackColor = Color.Transparent;
+        _equippedItemsPixelSummary.TextAlign = ContentAlignment.MiddleLeft;
+        _equippedItemsPixelSummary.Padding = new Padding(12, 0, 12, 0);
+        header.Controls.Add(_equippedItemsPixelSummary, 1, 0);
+
+        var actions = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Anchor = AnchorStyles.Right,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            BackColor = Color.Transparent,
+            Margin = Padding.Empty,
+            Padding = new Padding(0, 8, 0, 8)
+        };
+        var selectAllButton = UiTheme.CreateButton("全选", UiTheme.ButtonKind.Secondary);
+        var clearAllButton = UiTheme.CreateButton("全部取消", UiTheme.ButtonKind.Secondary);
+        selectAllButton.Margin = new Padding(0, 0, 8, 0);
+        clearAllButton.Margin = Padding.Empty;
+        selectAllButton.Click += (_, _) => SetAllEquippedItems(true);
+        clearAllButton.Click += (_, _) => SetAllEquippedItems(false);
+        actions.Controls.Add(selectAllButton);
+        actions.Controls.Add(clearAllButton);
+        header.Controls.Add(actions, 2, 0);
+        card.Controls.Add(header, 0, 0);
+
+        ConfigureGrid(_equippedItemsGrid, "class-config-equipped-items");
+        _equippedItemsGrid.AllowUserToAddRows = false;
+        _equippedItemsGrid.AllowUserToDeleteRows = false;
+        _equippedItemsGrid.CurrentCellDirtyStateChanged += (_, _) =>
+        {
+            if (_equippedItemsGrid.IsCurrentCellDirty)
+            {
+                _equippedItemsGrid.CommitEdit(DataGridViewDataErrorContexts.Commit);
+            }
+        };
+        _equippedItemsGrid.CellValueChanged += (_, e) =>
+        {
+            if (_suppressUi || e.RowIndex < 0 || e.RowIndex >= _equippedItemsGrid.Rows.Count)
+            {
+                return;
+            }
+
+            UpdateEquippedItemsPixelSummary();
+            MarkDirty();
+        };
+        _equippedItemsGrid.CellPainting += (_, e) =>
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0)
+            {
+                return;
+            }
+
+            if (_equippedItemsGrid.Columns[e.ColumnIndex].Name != "EnchantInfo")
+            {
+                return;
+            }
+
+            var slot = e.RowIndex + 1;
+            if (EquippedItemLayout.SupportsEnchantInfo(slot))
+            {
+                return;
+            }
+
+            e.PaintBackground(e.CellBounds, true);
+            TextRenderer.DrawText(
+                e.Graphics!,
+                "—",
+                _equippedItemsGrid.Font,
+                e.CellBounds,
+                UiTheme.Muted,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+            e.Handled = true;
+        };
+        _equippedItemsGrid.DataError += (_, e) => e.ThrowException = false;
+
+        var slotColumn = new DataGridViewTextBoxColumn
+        {
+            Name = "Slot",
+            HeaderText = "槽位",
+            Width = 64,
+            ReadOnly = true,
+            SortMode = DataGridViewColumnSortMode.NotSortable
+        };
+        slotColumn.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        _equippedItemsGrid.Columns.Add(slotColumn);
+
+        var nameColumn = CreateSpellTextColumn("SlotName", "部位", 120, fill: true);
+        nameColumn.ReadOnly = true;
+        _equippedItemsGrid.Columns.Add(nameColumn);
+        _equippedItemsGrid.Columns.Add(CreateSpellCheckColumn("ItemId", "物品ID (2格)", 104));
+        _equippedItemsGrid.Columns.Add(CreateSpellCheckColumn("Cooldown", "冷却 (1格)", 92));
+        _equippedItemsGrid.Columns.Add(CreateSpellCheckColumn("ItemType", "类型 (1格)", 92));
+        _equippedItemsGrid.Columns.Add(CreateSpellCheckColumn("ItemSubType", "子类型 (1格)", 104));
+        _equippedItemsGrid.Columns.Add(CreateSpellCheckColumn("SetId", "套装ID (2格)", 104));
+        _equippedItemsGrid.Columns.Add(CreateSpellCheckColumn("EnchantInfo", "临时附魔 (2格)", 114));
+
+        card.Controls.Add(_equippedItemsGrid, 0, 1);
+        page.Controls.Add(card, 0, 0);
+
+        var hint = CreateFieldCaption(
+            "物品ID / 套装ID / 临时附魔(秒) 各占 2 格 RGB24 像素；冷却占 1 格（不可使用或空槽为 255）；类型 / 子类型按 ItemType classID / subclassID 各占 1 格（空槽为 255）；临时附魔仅主手(16)/副手(17)可用。");
+        hint.Dock = DockStyle.Fill;
+        hint.Padding = new Padding(4, 8, 4, 2);
+        page.Controls.Add(hint, 0, 1);
+
+        return page;
+    }
+
+    private void FillEquippedItemsGrid()
+    {
+        var previousSuppress = _suppressUi;
+        _suppressUi = true;
+        try
+        {
+            _equippedItemsGrid.Rows.Clear();
+            var slots = _currentSpec?.EquippedItems;
+            for (var slot = 1; slot <= EquippedItemLayout.SlotCount; slot++)
+            {
+                var config = slots is not null && slots.TryGetValue(slot, out var existing)
+                    ? EquippedItemLayout.Normalize(slot, existing)
+                    : default;
+                var rowIndex = _equippedItemsGrid.Rows.Add(
+                    slot.ToString(CultureInfo.InvariantCulture),
+                    EquippedItemLayout.SlotName(slot),
+                    config.ItemId,
+                    config.Cooldown,
+                    config.ItemType,
+                    config.ItemSubType,
+                    config.SetId,
+                    config.EnchantInfo);
+                var row = _equippedItemsGrid.Rows[rowIndex];
+                row.Tag = slot;
+                if (!EquippedItemLayout.SupportsEnchantInfo(slot))
+                {
+                    row.Cells["EnchantInfo"].ReadOnly = true;
+                    row.Cells["EnchantInfo"].Value = false;
+                }
+            }
+
+            _equippedItemsGrid.Enabled = _currentSpec is not null;
+            UpdateEquippedItemsPixelSummary();
+        }
+        finally
+        {
+            _suppressUi = previousSuppress;
+        }
+    }
+
+    private void SetAllEquippedItems(bool enabled)
+    {
+        if (_currentSpec is null)
+        {
+            return;
+        }
+
+        var previousSuppress = _suppressUi;
+        _suppressUi = true;
+        try
+        {
+            foreach (DataGridViewRow row in _equippedItemsGrid.Rows)
+            {
+                var slot = row.Tag is int s ? s : row.Index + 1;
+                row.Cells["ItemId"].Value = enabled;
+                row.Cells["Cooldown"].Value = enabled;
+                row.Cells["ItemType"].Value = enabled;
+                row.Cells["ItemSubType"].Value = enabled;
+                row.Cells["SetId"].Value = enabled;
+                row.Cells["EnchantInfo"].Value = enabled && EquippedItemLayout.SupportsEnchantInfo(slot);
+            }
+            UpdateEquippedItemsPixelSummary();
+        }
+        finally
+        {
+            _suppressUi = previousSuppress;
+        }
+
+        MarkDirty();
+    }
+
+    private Dictionary<int, EquippedItemSlot> ReadEquippedItemsFromGrid()
+    {
+        var result = new Dictionary<int, EquippedItemSlot>();
+        foreach (DataGridViewRow row in _equippedItemsGrid.Rows)
+        {
+            var slot = row.Tag is int s ? s : row.Index + 1;
+            if (!EquippedItemLayout.IsValidSlot(slot))
+            {
+                continue;
+            }
+
+            var config = EquippedItemLayout.Normalize(slot, new EquippedItemSlot(
+                ItemId: row.Cells["ItemId"].Value is true,
+                Cooldown: row.Cells["Cooldown"].Value is true,
+                ItemType: row.Cells["ItemType"].Value is true,
+                ItemSubType: row.Cells["ItemSubType"].Value is true,
+                SetId: row.Cells["SetId"].Value is true,
+                EnchantInfo: row.Cells["EnchantInfo"].Value is true));
+            if (!EquippedItemLayout.IsEmpty(config))
+            {
+                result[slot] = config;
+            }
+        }
+
+        return result;
+    }
+
+    private int CountEnabledEquippedItemRows()
+        => ReadEquippedItemsFromGrid().Count;
+
+    private void UpdateEquippedItemsPixelSummary()
+    {
+        var slots = ReadEquippedItemsFromGrid();
+        var pixels = EquippedItemLayout.TotalPixelCount(slots);
+        _equippedItemsPixelSummary.Text = slots.Count == 0
+            ? "未启用任何装备槽位"
+            : $"已启用 {slots.Count} 个槽位 · 共占用 {pixels} 格像素";
+    }
+
+    private void WriteBackEquippedItems()
+    {
+        if (_currentSpec is null)
+        {
+            return;
+        }
+
+        _currentSpec.EquippedItems = ReadEquippedItemsFromGrid();
     }
 
     private Control BuildSpellsListPage()
@@ -1326,14 +2302,13 @@ public sealed class ClassConfigEditorControl : UserControl
             Padding = new Padding(8, 0, 0, 0)
         }, 0, 0);
 
-        UiTheme.StyleTextBox(_spellsListSearchBox);
-        _spellsListSearchBox.Dock = DockStyle.None;
-        _spellsListSearchBox.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-        _spellsListSearchBox.Margin = new Padding(0);
-        _spellsListSearchBox.Height = 30;
         _spellsListSearchBox.PlaceholderText = "法术 ID、索引或名称";
         _spellsListSearchBox.TextChanged += (_, _) => ApplySpellsListFilter();
-        searchCard.Controls.Add(_spellsListSearchBox, 1, 0);
+        searchCard.Controls.Add(new UiRoundedTextField(_spellsListSearchBox)
+        {
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 2, 0, 2)
+        }, 1, 0);
         leftColumn.Controls.Add(searchCard, 0, 0);
 
         var currentListCard = new UiCardPanel
@@ -1445,14 +2420,13 @@ public sealed class ClassConfigEditorControl : UserControl
         filterCard.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         filterCard.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         filterCard.Controls.Add(CreateCardTitle("筛选", 8), 0, 0);
-        UiTheme.StyleTextBox(_spellDatabaseFilterBox);
-        _spellDatabaseFilterBox.Dock = DockStyle.None;
-        _spellDatabaseFilterBox.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-        _spellDatabaseFilterBox.Margin = new Padding(0);
-        _spellDatabaseFilterBox.Height = 30;
         _spellDatabaseFilterBox.PlaceholderText = "spellId 或名称";
         _spellDatabaseFilterBox.TextChanged += (_, _) => ScheduleSpellDatabaseFilter();
-        filterCard.Controls.Add(_spellDatabaseFilterBox, 1, 0);
+        filterCard.Controls.Add(new UiRoundedTextField(_spellDatabaseFilterBox)
+        {
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 2, 0, 2)
+        }, 1, 0);
         rightColumn.Controls.Add(filterCard, 0, 0);
 
         var databaseListCard = new UiCardPanel
@@ -1595,10 +2569,11 @@ public sealed class ClassConfigEditorControl : UserControl
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 3,
+            RowCount = 4,
             BackColor = UiTheme.Surface
         };
         panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 132));
+        panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 114));
         panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
 
@@ -1623,11 +2598,10 @@ public sealed class ClassConfigEditorControl : UserControl
                 UpdateGroupEditorsEnabled();
             }
         };
-        foreach (var box in new[] { _groupHasHealthBox, _groupHasRoleBox, _groupHasClassBox }.Concat(_groupDispelBoxes.Values).Concat(_groupPlayerDebuffBoxes.Values))
+        foreach (var box in new[] { _groupHasHealthBox, _groupHasRoleBox, _groupHasClassBox }.Concat(_groupDispelBoxes.Values))
         {
             box.Text = "启用";
-            box.AutoSize = true;
-            box.ForeColor = UiTheme.Text;
+            UiTheme.StyleCheckBox(box, UiTheme.SurfaceRaised);
             box.CheckedChanged += (_, _) => { MarkDirty(); UpdateGroupPixelSummary(); };
         }
         _groupHasHealthBox.Text = "必选";
@@ -1642,41 +2616,13 @@ public sealed class ClassConfigEditorControl : UserControl
         var groupCards = new List<Control>
         {
             CreateGroupCard("GROUP", _groupEnabledBox),
-            CreateGroupCard("生命值", _groupHasHealthBox),
+            CreateGroupCard("生命值(4项)", _groupHasHealthBox),
             CreateGroupCard("职责", _groupHasRoleBox)
         };
         // 五种驱散各自占一张卡片，没有共用的“启用驱散”开关。
         foreach (var entry in GroupDispelCatalog.Entries)
             groupCards.Add(CreateGroupCard(entry.Name, _groupDispelBoxes[entry.ConfigName], 120));
         groupCards.Add(CreateGroupCard("职业", _groupHasClassBox));
-        var playerDebuffs = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            BackColor = Color.Transparent,
-            Margin = Padding.Empty
-        };
-        foreach (var (field, box) in _groupPlayerDebuffBoxes)
-        {
-            box.Text = GroupStateLayout.DisplayName(field);
-            box.Margin = Padding.Empty;
-            playerDebuffs.Controls.Add(box);
-        }
-        var debuffCard = new UiCardPanel
-        {
-            AutoSize = false,
-            Size = new Size(GroupCardWidth, 100),
-            ColumnCount = 1,
-            RowCount = 1,
-            Padding = new Padding(12, 5, 12, 5),
-            Margin = new Padding(4, 0, 4, 0),
-            Visible = IsForever
-        };
-        debuffCard.Controls.Add(playerDebuffs, 0, 0);
-        _toolTip.SetToolTip(debuffCard, "按原生默认顺序显示对应位置的玩家或宠物施加的减益初始总时长；每名队员占一格。");
-        _groupPlayerDebuffCards.Add(debuffCard);
-        groupCards.Add(debuffCard);
         foreach (var card in groupCards)
         {
             fields.Controls.Add(card);
@@ -1697,6 +2643,66 @@ public sealed class ClassConfigEditorControl : UserControl
         groupHeader.Controls.Add(fields, 0, 0);
         groupHeader.Controls.Add(_groupPixelSummary, 1, 0);
         panel.Controls.Add(groupHeader, 0, 0);
+
+        var debuffCard = new UiCardPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 1,
+            Padding = new Padding(12, 6, 12, 6),
+            Margin = new Padding(8, 0, 8, 6)
+        };
+        var debuffRows = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            BackColor = UiTheme.SurfaceRaised,
+            Margin = Padding.Empty
+        };
+        for (var i = 0; i < _groupDebuffBoxes.Length; i++)
+        {
+            var slotLabel = GroupStateLayout.DebuffSlotLabel(i + 1);
+            var row = new FlowLayoutPanel
+            {
+                AutoSize = true,
+                WrapContents = false,
+                BackColor = UiTheme.SurfaceRaised,
+                Margin = new Padding(0, 1, 0, 1)
+            };
+            row.Controls.Add(new Label
+            {
+                Text = $"队友{slotLabel}",
+                AutoSize = true,
+                ForeColor = UiTheme.Text,
+                BackColor = UiTheme.SurfaceRaised,
+                Margin = new Padding(0, 4, 12, 2)
+            });
+
+            CheckBox AddDebuffCheckBox(string label)
+            {
+                var box = new CheckBox
+                {
+                    Text = label,
+                    AccessibleName = $"队友{slotLabel} {label}",
+                    Margin = new Padding(4, 2, 12, 2)
+                };
+                UiTheme.StyleCheckBox(box, UiTheme.SurfaceRaised);
+                box.CheckedChanged += (_, _) => { MarkDirty(); UpdateGroupPixelSummary(); };
+                row.Controls.Add(box);
+                return box;
+            }
+
+            _groupDebuffBoxes[i] = (
+                AddDebuffCheckBox(PlayerDebuffLayout.RemainingLabel),
+                AddDebuffCheckBox(PlayerDebuffLayout.TotalLabel),
+                AddDebuffCheckBox(PlayerDebuffLayout.IconLabel),
+                AddDebuffCheckBox("是否玩家施放"));
+            debuffRows.Controls.Add(row);
+        }
+        debuffCard.Controls.Add(debuffRows, 0, 0);
+        _toolTip.SetToolTip(debuffCard, "按原生默认顺序显示队友前 3 个减益；剩余时间/最大时间每项占 40 格，图标顶部（RGB24）占 80 格，是否玩家施放不占格。");
+        panel.Controls.Add(debuffCard, 0, 1);
 
         ConfigureGrid(_groupAurasGrid, "class-config-group-auras");
         _groupAurasGrid.Columns.Add(CreateSpellIconColumn());
@@ -1725,8 +2731,8 @@ public sealed class ClassConfigEditorControl : UserControl
         };
         _groupAurasGrid.UserAddedRow += (_, _) => { MarkDirty(); UpdateGroupPixelSummary(); };
         _groupAurasGrid.RowsRemoved += (_, _) => UpdateGroupPixelSummary();
-        panel.Controls.Add(_groupAurasGrid, 0, 1);
-        panel.Controls.Add(BuildMoveButtons(_groupAurasGrid, UiTheme.Surface), 0, 2);
+        panel.Controls.Add(_groupAurasGrid, 0, 2);
+        panel.Controls.Add(BuildMoveButtons(_groupAurasGrid, UiTheme.Surface), 0, 3);
         return panel;
     }
 
@@ -2002,8 +3008,15 @@ public sealed class ClassConfigEditorControl : UserControl
 
         if (content is CheckBox checkBox)
         {
+            UiTheme.StyleCheckBox(checkBox, card.FillColor);
             checkBox.Anchor = AnchorStyles.Left;
             checkBox.Margin = Padding.Empty;
+        }
+        else if (content is UiToggleSwitch toggle)
+        {
+            toggle.Anchor = AnchorStyles.Left;
+            toggle.Margin = Padding.Empty;
+            toggle.SizeToFit();
         }
         else if (content is NumericUpDown numeric)
         {
@@ -2172,17 +3185,6 @@ public sealed class ClassConfigEditorControl : UserControl
             AutoEllipsis = true
         };
 
-    private static void ConfigureInfoLabel(Label label, Color foreColor)
-    {
-        label.Dock = DockStyle.Fill;
-        label.AutoSize = false;
-        label.ForeColor = foreColor;
-        label.BackColor = Color.Transparent;
-        label.TextAlign = ContentAlignment.MiddleLeft;
-        label.AutoEllipsis = true;
-        label.Margin = new Padding(0);
-    }
-
     public void ReloadFromAddon()
     {
         if (_dirty && !ConfirmDiscard())
@@ -2209,7 +3211,11 @@ public sealed class ClassConfigEditorControl : UserControl
 
             if (string.IsNullOrWhiteSpace(_classDirectory) || !Directory.Exists(_classDirectory))
             {
-                _classTree.SetClasses([]);
+                _classStrip.SetItems([]);
+                _specStrip.Clear();
+                _syncTopBarLayout?.Invoke();
+                UpdateActiveClassSpecLabel();
+                RefreshConfigTreeBadges();
                 _pathLabel.Text = "未找到插件 class 目录";
                 _statusLabel.Text = "请确认程序目录中包含当前插件的 class 目录后点击刷新。";
                 return;
@@ -2238,15 +3244,16 @@ public sealed class ClassConfigEditorControl : UserControl
                 }
             }
 
-            _classTree.DirectClassSelection = IsForever;
-            _classTree.SetClasses(_classItems
-                .Select(item => (item.ClassId, item.Name))
+            _configTree.SetSectionHeaderTitle("section:primary", IsForever ? "职业配置" : "专精配置");
+            _classStrip.SetItems(_classItems
+                .Select(item => ((int?)item.ClassId, item.Name))
                 .ToList());
             _statusLabel.Text = $"已加载 {_documents.Count} 个职业文件";
             if (_classItems.Count > 0)
             {
-                _classTree.SelectClass(_classItems[0].ClassId, expand: true);
+                _classStrip.SelectClassId(_classItems[0].ClassId);
             }
+            _syncTopBarLayout?.Invoke();
         }
         finally
         {
@@ -2255,7 +3262,7 @@ public sealed class ClassConfigEditorControl : UserControl
             RefreshItemDatabase();
         }
 
-        SelectFromTree();
+        SelectClassFromStrip();
     }
 
     private void RegisterDocumentSpellNames(ClassBlocksStore.ClassFileDocument document)
@@ -2335,9 +3342,9 @@ public sealed class ClassConfigEditorControl : UserControl
         }
     }
 
-    private void SelectFromTree()
+    private void SelectClassFromStrip()
     {
-        var classId = _classTree.SelectedClassId;
+        var classId = _classStrip.SelectedClassId;
         if (classId is null)
         {
             return;
@@ -2349,16 +3356,17 @@ public sealed class ClassConfigEditorControl : UserControl
             return;
         }
 
-        if (_dirty && _currentClassId != item.ClassId && !ConfirmDiscard())
+        if (_currentClassId == item.ClassId)
+        {
+            return;
+        }
+
+        if (_dirty && !ConfirmDiscard())
         {
             _suppressUi = true;
             try
             {
                 SelectClassInList(_currentClassId);
-                if (_currentSpecId is { } previousSpecId && _currentClassId is { } previousClassId)
-                {
-                    _classTree.SelectSpec(previousClassId, previousSpecId);
-                }
             }
             finally
             {
@@ -2368,18 +3376,22 @@ public sealed class ClassConfigEditorControl : UserControl
             return;
         }
 
-        var discarding = _dirty && _currentClassId != item.ClassId;
-        if (_currentClassId == item.ClassId)
+        if (_macrosEditor is not null && !_macrosEditor.TrySelectClass(item.ClassId))
         {
-            // 同职业：仅专精变化时切换；折叠树节点不重载右侧。
-            if (_classTree.SelectedSpecId is { } pendingSpecId
-                && _currentSpecId != pendingSpecId)
+            _suppressUi = true;
+            try
             {
-                SelectSpec(_specItems.FirstOrDefault(x => x.Id == pendingSpecId));
+                SelectClassInList(_currentClassId);
+            }
+            finally
+            {
+                _suppressUi = false;
             }
 
             return;
         }
+
+        var discarding = _dirty;
 
         if (discarding && _currentClassId is { } previousLoadedClassId && _documents.ContainsKey(previousLoadedClassId))
         {
@@ -2416,6 +3428,8 @@ public sealed class ClassConfigEditorControl : UserControl
                 _suppressUi = false;
             }
 
+            UpdateActiveClassSpecLabel();
+            RefreshConfigTreeBadges();
             return;
         }
 
@@ -2467,17 +3481,12 @@ public sealed class ClassConfigEditorControl : UserControl
             _suppressUi = false;
         }
 
-        var selectedSpecId = _classTree.SelectedSpecId;
-        if (selectedSpecId is { } treeSpecId)
-        {
-            SelectSpec(_specItems.FirstOrDefault(x => x.Id == treeSpecId));
-        }
-        else if (_specItems.Count > 0)
+        if (_specItems.Count > 0)
         {
             _suppressUi = true;
             try
             {
-                _classTree.SelectSpec(item.ClassId, _specItems[0].Id);
+                _specStrip.SelectSpecId(_specItems[0].Id);
             }
             finally
             {
@@ -2501,24 +3510,41 @@ public sealed class ClassConfigEditorControl : UserControl
         {
             _suppressUi = false;
         }
+
+        UpdateActiveClassSpecLabel();
+        RefreshConfigTreeBadges();
+    }
+
+    private void SelectSpecFromStrip()
+    {
+        if (_specStrip.SelectedSpec is not { } selected)
+        {
+            return;
+        }
+
+        if (_currentSpecId == selected.SpecId)
+        {
+            return;
+        }
+
+        SelectSpec(_specItems.FirstOrDefault(x => x.Id == selected.SpecId));
+        UpdateActiveClassSpecLabel();
+        RefreshConfigTreeBadges();
     }
 
     private void RebuildSpecList(IReadOnlyList<SpecOption> options)
     {
         _specItems.Clear();
         _specItems.AddRange(options);
-        if (_currentClassId is { } classId)
-        {
-            _classTree.SetSpecs(
-                classId,
-                options.Select(option => (option.Id, option.Name)).ToList());
-        }
+        _specStrip.SetItems(options.Select(option => (option.ClassId, option.Id, option.Name)).ToList());
+        _syncTopBarLayout?.Invoke();
     }
 
     private void ClearSpecList()
     {
         _specItems.Clear();
-        _classTree.ClearSpecs();
+        _specStrip.Clear();
+        _syncTopBarLayout?.Invoke();
     }
 
     private void SelectSpec(SpecOption? spec)
@@ -2552,6 +3578,8 @@ public sealed class ClassConfigEditorControl : UserControl
 
         _currentSpec = blocks;
         FillAllEditors();
+        UpdateActiveClassSpecLabel();
+        RefreshConfigTreeBadges();
     }
 
     private void FillAllEditors()
@@ -2568,6 +3596,7 @@ public sealed class ClassConfigEditorControl : UserControl
             FillCurrentGrid();
             FillTimelineEditors();
             FillItemsGrid();
+            FillEquippedItemsGrid();
             FillGroupEditors();
             FillNameplateEditors();
         }
@@ -2607,6 +3636,7 @@ public sealed class ClassConfigEditorControl : UserControl
     {
         _itemsGrid.Rows.Clear();
         _itemsSearchBox.Clear();
+        FillEquippedItemsGrid();
         if (_currentSpec is null)
         {
             return;
@@ -3010,7 +4040,7 @@ public sealed class ClassConfigEditorControl : UserControl
         var name = Catalog.ResolveItemSuggestionName(suggestion.ItemId, suggestion.Name);
         if (string.IsNullOrWhiteSpace(name))
         {
-            MessageBox.Show(
+            UiContentDialog.Show(
                 $"当前物品数据库缺少 itemId {suggestion.ItemId} 的名称，请更新技能/物品数据包后再添加。",
                 "物品列表",
                 MessageBoxButtons.OK,
@@ -3025,27 +4055,27 @@ public sealed class ClassConfigEditorControl : UserControl
     {
         if (_currentDocument is null)
         {
-            MessageBox.Show("请先选择一个职业文件。", "物品列表", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            UiContentDialog.Show("请先选择一个职业文件。", "物品列表", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
         if (!_currentDocument.IsModernFormat)
         {
-            MessageBox.Show("旧版稀疏索引格式暂不支持添加物品。", "物品列表", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show("旧版稀疏索引格式暂不支持添加物品。", "物品列表", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
         _itemsListGrid.EndEdit();
         if (!TryValidateItemsList(out var validationError))
         {
-            MessageBox.Show(validationError, "物品列表", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show(validationError, "物品列表", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
         WriteBackItemsList();
         if (_currentDocument.ItemsList.Any(item => item.ItemId == suggestion.ItemId))
         {
-            MessageBox.Show(
+            UiContentDialog.Show(
                 $"已有此物品：{suggestion.Name}（{suggestion.ItemId}）",
                 "物品列表",
                 MessageBoxButtons.OK,
@@ -3282,7 +4312,24 @@ public sealed class ClassConfigEditorControl : UserControl
 
     private void FillAurasGrid()
     {
+        var isPlayerHarmful = _lastAuraBucket == PlayerHarmfulBucket;
+        _playerDebuffPanel.Visible = isPlayerHarmful;
+        _playerDebuffPanel.Enabled = _currentSpec is not null && _currentDocument?.IsModernFormat == true;
+        _aurasGrid.Visible = _auraMoveButtons.Visible = !isPlayerHarmful;
         _aurasGrid.Rows.Clear();
+        if (isPlayerHarmful)
+        {
+            for (var i = 0; i < _playerDebuffBoxes.Length; i++)
+            {
+                var slot = _currentSpec?.PlayerDebuffs.GetValueOrDefault(i + 1) ?? default;
+                var (remaining, total, player) = _playerDebuffBoxes[i];
+                remaining.Checked = slot.RemainingDuration;
+                total.Checked = slot.TotalDurationTime;
+                player.Checked = slot.IsPlayer;
+            }
+            return;
+        }
+
         if (_currentSpec is null)
         {
             return;
@@ -3309,6 +4356,12 @@ public sealed class ClassConfigEditorControl : UserControl
     {
         _talentsGrid.Rows.Clear();
         _talentsSearchBox.Clear();
+        _traitsSpentBox.Checked = _currentSpec?.Traits?.Spent == true;
+        _traitsRanksBox.Checked = _currentSpec?.Traits?.Ranks == true;
+        if (_traitsOptionsPanel is not null)
+        {
+            _traitsOptionsPanel.Visible = IsForever || _currentSpec?.Traits is { HasAny: true };
+        }
         if (_currentSpec is null) return;
         foreach (var entry in _currentSpec.Talents)
         {
@@ -3345,11 +4398,12 @@ public sealed class ClassConfigEditorControl : UserControl
         catch (InvalidDataException ex)
         {
             _statusLabel.Text = ex.Message;
-            MessageBox.Show(ex.Message, "天赋", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show(ex.Message, "天赋", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
         _currentSpec.Talents.Clear();
         _currentSpec.Talents.AddRange(entries);
+        _currentSpec.Traits = ReadTraitsConfig();
         return true;
     }
 
@@ -3379,7 +4433,7 @@ public sealed class ClassConfigEditorControl : UserControl
         catch (InvalidDataException ex)
         {
             _statusLabel.Text = ex.Message;
-            MessageBox.Show(ex.Message, "技能列队", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show(ex.Message, "技能列队", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
     }
@@ -3441,7 +4495,7 @@ public sealed class ClassConfigEditorControl : UserControl
         catch (InvalidDataException ex)
         {
             _statusLabel.Text = ex.Message;
-            MessageBox.Show(ex.Message, "替换技", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show(ex.Message, "替换技", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
         _currentSpec.Overrides.Clear();
@@ -3829,7 +4883,7 @@ public sealed class ClassConfigEditorControl : UserControl
         var name = Catalog.ResolveSuggestionName(suggestion.SpellId, suggestion.Name);
         if (string.IsNullOrWhiteSpace(name))
         {
-            MessageBox.Show(
+            UiContentDialog.Show(
                 $"当前技能数据库缺少 spellId {suggestion.SpellId} 的名称，请更新技能数据包后再添加。",
                 "技能列表",
                 MessageBoxButtons.OK,
@@ -3851,7 +4905,15 @@ public sealed class ClassConfigEditorControl : UserControl
             foreach (var (field, box) in _groupDispelBoxes)
                 box.Checked = group.State.Contains(field);
             _groupHasClassBox.Checked = group.State.Contains("class");
-            foreach (var (field, box) in _groupPlayerDebuffBoxes) box.Checked = IsForever && group.State.Contains(field);
+            for (var i = 0; i < _groupDebuffBoxes.Length; i++)
+            {
+                var slot = group.Debuffs.GetValueOrDefault(i + 1);
+                var (remaining, total, icon, player) = _groupDebuffBoxes[i];
+                remaining.Checked = slot.RemainingDuration;
+                total.Checked = slot.TotalDurationTime;
+                icon.Checked = slot.Icon;
+                player.Checked = slot.IsPlayer;
+            }
             foreach (var aura in group.Auras)
             {
                 var icon = GetAuraIcon(aura.SpellId, aura.SpellIds, aura.Name);
@@ -3873,7 +4935,13 @@ public sealed class ClassConfigEditorControl : UserControl
             _groupHasRoleBox.Checked = false;
             foreach (var box in _groupDispelBoxes.Values) box.Checked = false;
             _groupHasClassBox.Checked = false;
-            foreach (var box in _groupPlayerDebuffBoxes.Values) box.Checked = false;
+            foreach (var (remaining, total, icon, player) in _groupDebuffBoxes)
+            {
+                remaining.Checked = false;
+                total.Checked = false;
+                icon.Checked = false;
+                player.Checked = false;
+            }
         }
 
         UpdateGroupEditorsEnabled();
@@ -3882,14 +4950,19 @@ public sealed class ClassConfigEditorControl : UserControl
     private void UpdateGroupEditorsEnabled()
     {
         var enabled = _groupEnabledBox.Checked;
-        foreach (var card in _groupPlayerDebuffCards) card.Visible = IsForever;
         _groupHasHealthBox.Checked = enabled;
         _groupHasRoleBox.Checked = enabled;
         _groupHasHealthBox.Enabled = false;
         _groupHasRoleBox.Enabled = false;
         foreach (var box in _groupDispelBoxes.Values) box.Enabled = enabled;
         _groupHasClassBox.Enabled = enabled;
-        foreach (var box in _groupPlayerDebuffBoxes.Values) box.Enabled = enabled && IsForever;
+        foreach (var (remaining, total, icon, player) in _groupDebuffBoxes)
+        {
+            remaining.Enabled = enabled;
+            total.Enabled = enabled;
+            icon.Enabled = enabled;
+            player.Enabled = enabled;
+        }
         _groupAurasGrid.Enabled = enabled;
         _groupAurasGrid.ReadOnly = !enabled;
         UpdateGroupPixelSummary();
@@ -3902,9 +4975,14 @@ public sealed class ClassConfigEditorControl : UserControl
             _groupPixelSummary.Text = "未启用";
             return;
         }
-        var fields = (_groupHasHealthBox.Checked ? 1 : 0) + (_groupHasRoleBox.Checked ? 1 : 0)
-            + _groupDispelBoxes.Values.Count(box => box.Checked) + (_groupHasClassBox.Checked ? 1 : 0)
-            + (IsForever ? _groupPlayerDebuffBoxes.Values.Count(box => box.Checked) : 0);
+        var fields = (_groupHasRoleBox.Checked ? 1 : 0)
+            + _groupDispelBoxes.Values.Count(box => box.Checked) + (_groupHasClassBox.Checked ? 1 : 0);
+        foreach (var (remaining, total, icon, _) in _groupDebuffBoxes)
+        {
+            if (remaining.Checked) fields++;
+            if (total.Checked) fields++;
+            if (icon.Checked) fields += 2;
+        }
         foreach (DataGridViewRow row in _groupAurasGrid.Rows)
         {
             if (!row.IsNewRow
@@ -3918,8 +4996,8 @@ public sealed class ClassConfigEditorControl : UserControl
                 }
             }
         }
-        _groupPixelSummary.Text = $"自动分配{Environment.NewLine}"
-            + $"每人 {fields} 格{Environment.NewLine}"
+        _groupPixelSummary.Text = $"自动分配（生命4项独立行）{Environment.NewLine}"
+            + $"主行每人 {fields} 格{Environment.NewLine}"
             + $"{GroupStateLayout.SlotCount} 人共 {GroupStateLayout.SlotCount * fields} 格";
     }
 
@@ -3956,6 +5034,7 @@ public sealed class ClassConfigEditorControl : UserControl
         }
 
         _itemsGrid.EndEdit();
+        _equippedItemsGrid.EndEdit();
         _spellsGrid.EndEdit();
         _aurasGrid.EndEdit();
         NormalizeFixedStateNames(_currentSpec);
@@ -3964,6 +5043,7 @@ public sealed class ClassConfigEditorControl : UserControl
         WriteBackAuras(_lastAuraBucket);
         WriteBackSpells();
         WriteBackItems();
+        WriteBackEquippedItems();
         WriteBackGroup();
         WriteBackNameplates();
     }
@@ -4069,27 +5149,27 @@ public sealed class ClassConfigEditorControl : UserControl
     {
         if (_currentDocument is null)
         {
-            MessageBox.Show("请先选择一个职业文件。", "技能列表", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            UiContentDialog.Show("请先选择一个职业文件。", "技能列表", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
         if (!_currentDocument.IsModernFormat)
         {
-            MessageBox.Show("旧版稀疏索引格式暂不支持添加技能。", "技能列表", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show("旧版稀疏索引格式暂不支持添加技能。", "技能列表", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
         _spellsListGrid.EndEdit();
         if (!TryValidateSpellsList(out var validationError))
         {
-            MessageBox.Show(validationError, "技能列表", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show(validationError, "技能列表", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
         WriteBackSpellsList();
         if (_currentDocument.SpellsList.Any(entry => entry.SpellId == suggestion.SpellId))
         {
-            MessageBox.Show(
+            UiContentDialog.Show(
                 $"已有此技能：{suggestion.Name}（{suggestion.SpellId}）",
                 "技能列表",
                 MessageBoxButtons.OK,
@@ -4108,7 +5188,7 @@ public sealed class ClassConfigEditorControl : UserControl
             : Enumerable.Range(1, MaxEditableSpellIndex).FirstOrDefault(index => !usedIndices.Contains(index));
         if (nextIndex == 0)
         {
-            MessageBox.Show($"索引 1–{MaxEditableSpellIndex} 已全部使用，无法继续添加技能。", "技能列表", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show($"索引 1–{MaxEditableSpellIndex} 已全部使用，无法继续添加技能。", "技能列表", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
@@ -4499,6 +5579,19 @@ public sealed class ClassConfigEditorControl : UserControl
             return;
         }
 
+        if (bucketKey == PlayerHarmfulBucket)
+        {
+            var slots = _currentSpec.PlayerDebuffs;
+            slots.Clear();
+            for (var i = 0; i < _playerDebuffBoxes.Length; i++)
+            {
+                var (remaining, total, player) = _playerDebuffBoxes[i];
+                var slot = new PlayerDebuffSlot(remaining.Checked, total.Checked, player.Checked);
+                if (slot != default) slots.Add(i + 1, slot);
+            }
+            return;
+        }
+
         var list = ResolveAuraList(bucketKey);
         list.Clear();
         foreach (DataGridViewRow row in _aurasGrid.Rows)
@@ -4637,16 +5730,24 @@ public sealed class ClassConfigEditorControl : UserControl
         var group = new ClassBlocksStore.GroupBlocks();
         var enabledFields = new Dictionary<string, bool>
         {
-            ["healthPercent"] = true,
+            ["health"] = true,
+            ["healthMax"] = true,
+            ["incomingHeals"] = true,
+            ["healAbsorbs"] = true,
             ["role"] = true,
             ["class"] = _groupHasClassBox.Checked
         };
         foreach (var (field, box) in _groupDispelBoxes) enabledFields[field] = box.Checked;
-        foreach (var (field, box) in _groupPlayerDebuffBoxes) enabledFields[field] = IsForever && box.Checked;
         // 保留配置中的 state 顺序；新启用的字段追加到末尾。
         foreach (var field in (_currentSpec.Group?.State ?? []).Concat(GroupStateLayout.SupportedFields).Distinct())
         {
             if (enabledFields.TryGetValue(field, out var enabled) && enabled) group.State.Add(field);
+        }
+        for (var i = 0; i < _groupDebuffBoxes.Length; i++)
+        {
+            var (remaining, total, icon, player) = _groupDebuffBoxes[i];
+            var slot = new GroupDebuffSlot(remaining.Checked, total.Checked, icon.Checked, player.Checked);
+            if (slot != default) group.Debuffs.Add(i + 1, slot);
         }
 
         foreach (DataGridViewRow row in _groupAurasGrid.Rows)
@@ -4747,13 +5848,13 @@ public sealed class ClassConfigEditorControl : UserControl
     {
         if (_currentDocument is null || _currentClassId is null)
         {
-            MessageBox.Show("请先选择一个职业文件。", "配置", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            UiContentDialog.Show("请先选择一个职业文件。", "配置", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
         if (!_currentDocument.IsModernFormat)
         {
-            MessageBox.Show("旧版稀疏索引格式暂不支持保存。", "配置", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show("旧版稀疏索引格式暂不支持保存。", "配置", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
@@ -4765,17 +5866,18 @@ public sealed class ClassConfigEditorControl : UserControl
             _statesGrid.EndEdit();
             _spellsGrid.EndEdit();
             _itemsGrid.EndEdit();
+            _equippedItemsGrid.EndEdit();
             if (!TryCommitTalents() || !TryCommitOverrides() || !TryCommitCurrent()) return;
             if (!TryValidateSpellsList(out var validationError))
             {
-                MessageBox.Show(validationError, "技能列表", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                UiContentDialog.Show(validationError, "技能列表", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 _statusLabel.Text = validationError;
                 return;
             }
 
             if (!TryValidateItemsList(out validationError))
             {
-                MessageBox.Show(validationError, "物品列表", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                UiContentDialog.Show(validationError, "物品列表", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 _statusLabel.Text = validationError;
                 return;
             }
@@ -4784,19 +5886,19 @@ public sealed class ClassConfigEditorControl : UserControl
             CommitCurrentSpecFromUi();
             if (!TryValidateSpellNames(out validationError))
             {
-                MessageBox.Show(validationError, "技能冷却", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                UiContentDialog.Show(validationError, "技能冷却", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 _statusLabel.Text = validationError;
                 return;
             }
             if (!TryValidateNameplates(out validationError))
             {
-                MessageBox.Show(validationError, "姓名板", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                UiContentDialog.Show(validationError, "姓名板", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 _statusLabel.Text = validationError;
                 return;
             }
             if (!TryValidateItems(out validationError))
             {
-                MessageBox.Show(validationError, "物品冷却", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                UiContentDialog.Show(validationError, "物品冷却", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 _statusLabel.Text = validationError;
                 return;
             }
@@ -4816,7 +5918,7 @@ public sealed class ClassConfigEditorControl : UserControl
             if (!string.IsNullOrWhiteSpace(updateResult.AddonSyncIssue))
             {
                 _statusLabel.Text = "本地已保存并更新配置，但游戏同步失败";
-                MessageBox.Show(
+                UiContentDialog.Show(
                     $"本地 Lua、该职业的 {updateResult.SavedModuleCount} 个模块及 config/keymap 已保存，"
                     + $"但游戏插件同步未完成：\n{updateResult.AddonSyncIssue}",
                     "游戏同步失败",
@@ -4826,14 +5928,21 @@ public sealed class ClassConfigEditorControl : UserControl
             }
 
             _statusLabel.Text = $"已保存配置及该职业的 {updateResult.SavedModuleCount} 个模块";
-            var warningText = updateResult.ModuleWarnings.Count == 0
-                ? string.Empty
-                : $"\n\n有 {updateResult.ModuleWarnings.Count} 个模块未携带依赖，详情见日志。";
-            MessageBox.Show(
-                $"已一并保存该职业的 {updateResult.SavedModuleCount} 个模块。{warningText}\n\n请在游戏内重载界面,  /reload",
-                "保存成功",
-                MessageBoxButtons.OK,
-                updateResult.ModuleWarnings.Count == 0 ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+            if (updateResult.ModuleWarnings.Count > 0)
+            {
+                var warningText = $"\n\n有 {updateResult.ModuleWarnings.Count} 个模块未携带依赖，详情见日志。";
+                UiContentDialog.Show(
+                    $"已一并保存该职业的 {updateResult.SavedModuleCount} 个模块。{warningText}\n\n请在游戏内重载界面,  /reload",
+                    "保存成功",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
+            else
+            {
+                ToastRequested?.Invoke(
+                    $"已保存配置及 {updateResult.SavedModuleCount} 个模块，请在游戏内 /reload",
+                    UiToastKind.Success);
+            }
         }
         catch (Exception ex)
         {
@@ -4843,7 +5952,7 @@ public sealed class ClassConfigEditorControl : UserControl
                 var message = localSaved
                     ? $"本地 Lua 已保存，但后续更新失败：\n{ex.Message}"
                     : ex.Message;
-                MessageBox.Show(message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                UiContentDialog.Show(message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 _statusLabel.Text = localSaved
                     ? $"本地已保存，后续更新失败: {ex.Message}"
                     : $"保存失败: {ex.Message}";
@@ -4863,6 +5972,8 @@ public sealed class ClassConfigEditorControl : UserControl
         {
             _statusLabel.Text = "已修改（未保存）";
         }
+
+        RefreshConfigTreeBadges();
     }
 
     private void SetDirty(bool dirty)
@@ -4875,11 +5986,12 @@ public sealed class ClassConfigEditorControl : UserControl
 
         _dirty = dirty;
         _saveButton.Enabled = dirty;
+        SyncFooterStatusPill();
         DirtyStateChanged?.Invoke(dirty);
     }
 
     private bool ConfirmDiscard()
-        => MessageBox.Show("当前修改尚未保存，确定丢弃吗？", "配置", MessageBoxButtons.YesNo, MessageBoxIcon.Question)
+        => UiContentDialog.Show("当前修改尚未保存，确定丢弃吗？", "配置", MessageBoxButtons.YesNo, MessageBoxIcon.Question)
            == DialogResult.Yes;
 
     private void SelectClassInList(int? classId)
@@ -4889,13 +6001,10 @@ public sealed class ClassConfigEditorControl : UserControl
             return;
         }
 
+        _classStrip.SelectClassId(classId);
         if (_currentSpecId is { } specId)
         {
-            _classTree.SelectSpec(classId.Value, specId);
-        }
-        else
-        {
-            _classTree.SelectClass(classId.Value, expand: true);
+            _specStrip.SelectSpecId(specId);
         }
     }
 
@@ -4903,15 +6012,22 @@ public sealed class ClassConfigEditorControl : UserControl
     {
         FillTimelineEditors();
         _statesGrid.Rows.Clear();
-        _aurasGrid.Rows.Clear();
+        FillAurasGrid();
         _spellsGrid.Rows.Clear();
         _talentsGrid.Rows.Clear();
         _talentsSearchBox.Clear();
+        _traitsSpentBox.Checked = false;
+        _traitsRanksBox.Checked = false;
+        if (_traitsOptionsPanel is not null)
+        {
+            _traitsOptionsPanel.Visible = IsForever;
+        }
         _overridesGrid.Rows.Clear();
         _currentGrid.Rows.Clear();
         _spellsSearchBox.Clear();
         _itemsGrid.Rows.Clear();
         _itemsSearchBox.Clear();
+        FillEquippedItemsGrid();
         _itemsListGrid.Rows.Clear();
         _itemsListSearchBox.Clear();
         _spellsListGrid.Rows.Clear();
@@ -5027,21 +6143,21 @@ public sealed class ClassConfigEditorControl : UserControl
     {
         if (_currentSpec is null)
         {
-            MessageBox.Show("请先选择一个专精。", "技能冷却", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            UiContentDialog.Show("请先选择一个专精。", "技能冷却", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
         _spellsListGrid.EndEdit();
         if (!TryValidateSpellsList(out var validationError))
         {
-            MessageBox.Show(validationError, "技能列表", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show(validationError, "技能列表", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
         WriteBackSpellsList();
         if (GridContainsId(_spellsGrid, "SpellId", sourceEntry.SpellId))
         {
-            MessageBox.Show(
+            UiContentDialog.Show(
                 $"该技能已存在于冷却列表：{sourceEntry.Name}（{sourceEntry.SpellId}）",
                 "技能冷却",
                 MessageBoxButtons.OK,
@@ -5087,21 +6203,21 @@ public sealed class ClassConfigEditorControl : UserControl
     {
         if (_currentSpec is null)
         {
-            MessageBox.Show("请先选择一个专精。", "物品冷却", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            UiContentDialog.Show("请先选择一个专精。", "物品冷却", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
         _itemsListGrid.EndEdit();
         if (!TryValidateItemsList(out var validationError))
         {
-            MessageBox.Show(validationError, "物品列表", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show(validationError, "物品列表", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
         WriteBackItemsList();
         if (GridContainsId(_itemsGrid, "ItemId", sourceEntry.ItemId))
         {
-            MessageBox.Show(
+            UiContentDialog.Show(
                 $"该物品已存在于冷却列表：{sourceEntry.Name}（{sourceEntry.ItemId}）",
                 "物品冷却",
                 MessageBoxButtons.OK,
@@ -5149,7 +6265,7 @@ public sealed class ClassConfigEditorControl : UserControl
                 _suppressUi = false;
             }
 
-            MessageBox.Show(validationError, "物品冷却", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show(validationError, "物品冷却", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 

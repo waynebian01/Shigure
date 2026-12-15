@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Shigure;
+namespace Core;
 
 internal sealed record GameProfile(string AddonName, string Version, string BaseDirectory)
 {

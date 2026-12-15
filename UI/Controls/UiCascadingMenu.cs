@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 // 保留系统菜单的悬停展开与键盘导航，长列表按鼠标所在层滚动，所有颜色来自统一主题。
 internal static partial class UiCascadingMenu
@@ -15,9 +15,15 @@ internal static partial class UiCascadingMenu
     public static void Style(ToolStripDropDown menu, Control owner)
     {
         menu.Font = owner.Font;
-        menu.BackColor = UiTheme.Surface;
+        menu.BackColor = UiTheme.SurfaceRaised;
         menu.ForeColor = UiTheme.Text;
-        menu.Padding = new Padding(1);
+        menu.Padding = new Padding(2, 4, 2, 4);
+        menu.HandleCreated -= OnDropDownHandleCreated;
+        menu.HandleCreated += OnDropDownHandleCreated;
+        if (menu.IsHandleCreated)
+        {
+            UiTheme.ApplyFlyoutRoundedCorners(menu.Handle);
+        }
         if (menu is ToolStripDropDownMenu dropDownMenu)
         {
             dropDownMenu.ShowCheckMargin = false;
@@ -28,6 +34,14 @@ internal static partial class UiCascadingMenu
         menu.ImageScalingSize = new Size(UiTheme.Scale(owner, 24), UiTheme.Scale(owner, 24));
         menu.MaximumSize = new Size(0, Math.Max(UiTheme.Scale(owner, 80), Screen.FromControl(owner).WorkingArea.Height - 32));
         ConfigureScrolling(menu, owner);
+    }
+
+    private static void OnDropDownHandleCreated(object? sender, EventArgs e)
+    {
+        if (sender is ToolStripDropDown dd && dd.IsHandleCreated)
+        {
+            UiTheme.ApplyFlyoutRoundedCorners(dd.Handle);
+        }
     }
 
     public static ToolStripMenuItem Item(Control owner, string text, Action? click = null, Image? icon = null)
@@ -119,7 +133,7 @@ internal static partial class UiCascadingMenu
     private sealed class MenuRenderer() : ToolStripProfessionalRenderer(new MenuColors())
     {
         protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
-            => e.Graphics.Clear(UiTheme.Surface);
+            => e.Graphics.Clear(UiTheme.SurfaceRaised);
 
         protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
         {
@@ -130,8 +144,23 @@ internal static partial class UiCascadingMenu
                 return;
             }
             if (!e.Item.Selected && !e.Item.Pressed) return;
-            using var fill = new SolidBrush(UiTheme.AccentSoft);
-            e.Graphics.FillRectangle(fill, FullRowBounds(e.Item));
+            var row = FullRowBounds(e.Item);
+            var pill = Rectangle.Inflate(row, -4, -1);
+            if (pill.Width <= 2 || pill.Height <= 2) return;
+            var prevSmooth = e.Graphics.SmoothingMode;
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using (var path = UiTheme.CreateRoundedRectanglePath(pill, 5))
+            using (var fill = new SolidBrush(Color.FromArgb(50, 54, 62)))
+            {
+                e.Graphics.FillPath(fill, path);
+            }
+            var barRect = new Rectangle(pill.Left + 2, pill.Top + Math.Max(3, (pill.Height - 14) / 2), 3, Math.Min(14, Math.Max(6, pill.Height - 6)));
+            using (var barPath = UiTheme.CreateRoundedRectanglePath(barRect, 1))
+            using (var accent = new SolidBrush(UiTheme.Accent))
+            {
+                e.Graphics.FillPath(accent, barPath);
+            }
+            e.Graphics.SmoothingMode = prevSmooth;
         }
 
         private static Rectangle FullRowBounds(ToolStripItem item)
@@ -157,14 +186,14 @@ internal static partial class UiCascadingMenu
 
     private sealed class MenuColors : ProfessionalColorTable
     {
-        public override Color ToolStripDropDownBackground => UiTheme.Surface;
-        public override Color MenuItemSelected => UiTheme.AccentSoft;
-        public override Color MenuItemBorder => UiTheme.Border;
-        public override Color ToolStripBorder => UiTheme.Border;
-        public override Color ImageMarginGradientBegin => UiTheme.Surface;
-        public override Color ImageMarginGradientMiddle => UiTheme.Surface;
-        public override Color ImageMarginGradientEnd => UiTheme.Surface;
-        public override Color SeparatorDark => UiTheme.Border;
-        public override Color SeparatorLight => UiTheme.Border;
+        public override Color ToolStripDropDownBackground => UiTheme.SurfaceRaised;
+        public override Color MenuItemSelected => Color.FromArgb(50, 54, 62);
+        public override Color MenuItemBorder => UiTheme.CardBorder;
+        public override Color ToolStripBorder => UiTheme.CardBorder;
+        public override Color ImageMarginGradientBegin => UiTheme.SurfaceRaised;
+        public override Color ImageMarginGradientMiddle => UiTheme.SurfaceRaised;
+        public override Color ImageMarginGradientEnd => UiTheme.SurfaceRaised;
+        public override Color SeparatorDark => UiTheme.Divider;
+        public override Color SeparatorLight => UiTheme.Divider;
     }
 }

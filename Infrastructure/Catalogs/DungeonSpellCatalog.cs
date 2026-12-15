@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 
-namespace Shigure;
+namespace Core;
 
 internal sealed record DungeonSpellInfo(
     string Name, long SpellId, int? EncounterId, int? InstanceId, string Type,

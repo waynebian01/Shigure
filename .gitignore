@@ -29,6 +29,7 @@ __pycache__/
 /.mean
 /.plan
 
+output/
 outputs/
 
 # Local spell icon package sources, tools, and generated data
@@ -40,5 +41,3 @@ outputs/
 
 # 本地 WCL API 凭据
 /wcl_credentials.json
-
-Rename-Project.py

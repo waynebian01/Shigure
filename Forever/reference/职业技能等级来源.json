@@ -1,217 +1,24 @@
 {
-  "source": "Wowhead Forever",
-  "date": "2026-10-06",
-  "scope": "九职业可施放技能及全部等级；排除被动、宠物独立技能、已移除技能和内部触发效果；现有自定义条目保留",
+  "source": "wago.tools DB2 (wowf 1.60.1.71427)",
+  "build": "1.60.1.71427",
+  "date": "2026-12-15",
+  "scope": "九职业全部主动职业技能与天赋主动技能及全部等级；排除被动、宠物独立技能、已移除技能和内部触发效果",
   "classes": [
     {
       "class": "Warrior",
-      "url": "https://www.wowhead.com/forever/cn/spells/abilities/warrior?filter=50;2;0",
-      "talentUrl": "https://www.wowhead.com/forever/cn/spells/talents/warrior?filter=50;2;0",
-      "sourceCount": 164,
-      "includedCount": 125,
-      "fetchedAt": "2026-10-06T13:56:52.280898+08:00",
-      "talentsFetchedAt": "2026-10-06T14:28:23.197203+08:00",
-      "customCount": 0,
-      "familyCount": 50,
-      "maxIndex": 50,
-      "completeness": "中英文 spellId 集合一致，0–30 与 31+ 等级分段并集一致",
-      "excluded": [
-        {
-          "spellId": 12281,
-          "name": "武器大师",
-          "reason": "Wowhead 标记已移除"
-        },
-        {
-          "spellId": 12284,
-          "name": "武器大师",
-          "reason": "Wowhead 标记已移除"
-        },
-        {
-          "spellId": 12700,
-          "name": "武器大师",
-          "reason": "Wowhead 标记已移除"
-        },
-        {
-          "spellId": 403467,
-          "name": "铭刻靴子 - 狂怒回复",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 403470,
-          "name": "铭刻手套 - 乘胜追击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 403472,
-          "name": "铭刻靴子 - 援护",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 403474,
-          "name": "铭刻胸甲 - 血之狂暴",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 403475,
-          "name": "铭刻手套 - 毁灭打击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 403476,
-          "name": "铭刻裤子 - 狂怒雷霆",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 403480,
-          "name": "铭刻胸甲 - 狂热鞭笞",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 403489,
-          "name": "铭刻头盔 - 无尽怒气",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 409163,
-          "name": "铭刻腰带 - 怒火聚焦",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416002,
-          "name": "铭刻靴子 - 角斗姿态",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416003,
-          "name": "铭刻手套 - 鲁莽怒火",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416004,
-          "name": "铭刻腰带 - 血涌",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416005,
-          "name": "铭刻腰带 - 精准猛击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425443,
-          "name": "铭刻手套 - 迅捷打击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425444,
-          "name": "铭刻胸甲 - 怒击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425445,
-          "name": "铭刻胸甲 - 战神",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425446,
-          "name": "铭刻裤子 - 噬心狂怒",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425447,
-          "name": "铭刻裤子 - 狂乱攻击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 426491,
-          "name": "铭刻靴子 - 集结呐喊",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 427076,
-          "name": "铭刻头盔 - 血之气息",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 427078,
-          "name": "铭刻头盔 - 警戒",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 427080,
-          "name": "铭刻头盔 - 盾牌精通",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 427081,
-          "name": "铭刻护腕 - 暴怒",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 427082,
-          "name": "铭刻护腕 - 剑盾猛攻",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 427084,
-          "name": "铭刻护腕 - 破坏能手",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 440492,
-          "name": "铭刻披风 - 新鲜血肉",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 440494,
-          "name": "铭刻披风 - 猝死",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 440496,
-          "name": "铭刻披风 - 震荡波",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453635,
-          "name": "铭刻戒指 - 剑类武器专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453688,
-          "name": "铭刻戒指 - 斧类武器专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453689,
-          "name": "铭刻戒指 - 锤类武器专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453690,
-          "name": "铭刻戒指 - 匕首专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453691,
-          "name": "铭刻戒指 - 拳套专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453692,
-          "name": "铭刻戒指 - 远程武器专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453694,
-          "name": "铭刻戒指 - 长柄军械专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 459313,
-          "name": "铭刻戒指 - 防御专精符文",
-          "reason": "符文铭刻配方"
-        }
+      "source": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71427&locale=enUS",
+      "traitTreeId": 1117,
+      "skillLines": [
+        26,
+        256,
+        257
       ],
+      "includedCount": 126,
+      "customCount": 0,
+      "familyCount": 51,
+      "maxIndex": 51,
+      "rankedFamilyCount": 20,
+      "fetchedAt": "2026-12-15T15:20:53+08:00",
       "spells": [
         {
           "spellId": 71,
@@ -1212,213 +1019,32 @@
           "Rank": 1,
           "family": "Spearing Strike",
           "custom": false
+        },
+        {
+          "spellId": 1329555,
+          "index": 51,
+          "name": "鲁莽挥击",
+          "Rank": 1,
+          "family": "Reckless Swings",
+          "custom": false
         }
       ]
     },
     {
       "class": "Paladin",
-      "url": "https://www.wowhead.com/forever/cn/spells/abilities/paladin?filter=50;2;0",
-      "talentUrl": "https://www.wowhead.com/forever/cn/spells/talents/paladin?filter=50;2;0",
-      "sourceCount": 241,
-      "includedCount": 203,
-      "fetchedAt": "2026-10-06T13:56:52.166194+08:00",
-      "talentsFetchedAt": "2026-10-06T14:28:22.598927+08:00",
-      "customCount": 0,
-      "familyCount": 67,
-      "maxIndex": 67,
-      "completeness": "中英文 spellId 集合一致，0–30 与 31+ 等级分段并集一致",
-      "excluded": [
-        {
-          "spellId": 407784,
-          "name": "神圣风暴",
-          "reason": "内部触发效果: \n               Can be used while sitting   Ignore Line of Sight  Not an Action   Cannot crit   Suppress Caster Procs  Treat As Periodic  Vehicle Immunity Category  \n        "
-        },
-        {
-          "spellId": 409999,
-          "name": "铭刻手套 - 圣光道标",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410001,
-          "name": "铭刻手套 - 清算之手",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410002,
-          "name": "铭刻手套 - 十字军打击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410008,
-          "name": "铭刻裤子 - 复仇者之盾",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410010,
-          "name": "铭刻裤子 - 牺牲之手",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410011,
-          "name": "铭刻裤子 - 激励典范",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410013,
-          "name": "铭刻护腕 - 正义之锤",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410014,
-          "name": "铭刻胸甲 - 神圣风暴",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410015,
-          "name": "铭刻披风 - 神圣之光",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 412020,
-          "name": "圣光闪现",
-          "reason": "内部触发效果: \n               Can be used while sitting   Ignore Line of Sight  Not an Action  Vehicle Immunity Category  \n        "
-        },
-        {
-          "spellId": 416028,
-          "name": "铭刻靴子 - 圣洁护盾",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416031,
-          "name": "铭刻靴子 - 战争艺术",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416035,
-          "name": "铭刻靴子 - 圣光守护",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416037,
-          "name": "铭刻裤子 - 光环掌握",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425618,
-          "name": "铭刻胸甲 - 神圣之地",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425619,
-          "name": "铭刻胸甲 - 神盾",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425621,
-          "name": "铭刻裤子 - 责难",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 426175,
-          "name": "铭刻腰带 - 灵活防护",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 426178,
-          "name": "铭刻腰带 - 圣光出鞘",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 426180,
-          "name": "铭刻腰带 - 圣光灌注",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 429242,
-          "name": "铭刻护腕 - 光之优雅",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 429247,
-          "name": "铭刻头盔 - 强化庇护",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 429249,
-          "name": "铭刻头盔 - 愤怒",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 429251,
-          "name": "铭刻头盔 - 狂信",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 429255,
-          "name": "铭刻护腕 - 净化之力",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 429261,
-          "name": "铭刻护腕 - 强化愤怒之锤",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 440788,
-          "name": "铭刻披风 - 正义盾击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 440790,
-          "name": "铭刻披风 - 震慑",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 440792,
-          "name": "铭刻披风 - 正义复仇",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453635,
-          "name": "铭刻戒指 - 剑类武器专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453688,
-          "name": "铭刻戒指 - 斧类武器专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453689,
-          "name": "铭刻戒指 - 锤类武器专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453694,
-          "name": "铭刻戒指 - 长柄军械专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453702,
-          "name": "铭刻戒指 - 神圣专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 459313,
-          "name": "铭刻戒指 - 防御专精符文",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 468761,
-          "name": "铭刻戒指 - 治疗专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 468763,
-          "name": "铭刻戒指 - 冥想专精",
-          "reason": "符文铭刻配方"
-        }
+      "source": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71427&locale=enUS",
+      "traitTreeId": 1100,
+      "skillLines": [
+        184,
+        267,
+        594
       ],
+      "includedCount": 199,
+      "customCount": 0,
+      "familyCount": 64,
+      "maxIndex": 67,
+      "rankedFamilyCount": 34,
+      "fetchedAt": "2026-12-15T15:20:53+08:00",
       "spells": [
         {
           "spellId": 465,
@@ -1554,14 +1180,6 @@
           "name": "虔诚光环",
           "Rank": 5,
           "family": "Devotion Aura",
-          "custom": false
-        },
-        {
-          "spellId": 1038,
-          "index": 22,
-          "name": "拯救祝福",
-          "Rank": 1,
-          "family": "Blessing of Salvation",
           "custom": false
         },
         {
@@ -2141,30 +1759,6 @@
           "custom": false
         },
         {
-          "spellId": 19977,
-          "index": 30,
-          "name": "光明祝福",
-          "Rank": 1,
-          "family": "Blessing of Light",
-          "custom": false
-        },
-        {
-          "spellId": 19978,
-          "index": 30,
-          "name": "光明祝福",
-          "Rank": 2,
-          "family": "Blessing of Light",
-          "custom": false
-        },
-        {
-          "spellId": 19979,
-          "index": 30,
-          "name": "光明祝福",
-          "Rank": 3,
-          "family": "Blessing of Light",
-          "custom": false
-        },
-        {
           "spellId": 20066,
           "index": 42,
           "name": "忏悔",
@@ -2669,27 +2263,11 @@
           "custom": false
         },
         {
-          "spellId": 25890,
-          "index": 38,
-          "name": "强效光明祝福",
-          "Rank": 1,
-          "family": "Greater Blessing of Light",
-          "custom": false
-        },
-        {
           "spellId": 25894,
           "index": 36,
           "name": "强效智慧祝福",
           "Rank": 1,
           "family": "Greater Blessing of Wisdom",
-          "custom": false
-        },
-        {
-          "spellId": 25895,
-          "index": 39,
-          "name": "强效拯救祝福",
-          "Rank": 1,
-          "family": "Greater Blessing of Salvation",
           "custom": false
         },
         {
@@ -2893,6 +2471,14 @@
           "custom": false
         },
         {
+          "spellId": 1239570,
+          "index": 44,
+          "name": "神圣之盾",
+          "Rank": 4,
+          "family": "Holy Shield",
+          "custom": false
+        },
+        {
           "spellId": 1310897,
           "index": 64,
           "name": "真理之音",
@@ -3043,653 +2629,33 @@
           "Rank": 1,
           "family": "Holy Light",
           "custom": false
+        },
+        {
+          "spellId": 1328548,
+          "index": 22,
+          "name": "圣光誓约",
+          "Rank": 1,
+          "family": "Oath of Light",
+          "custom": false
         }
       ]
     },
     {
       "class": "Hunter",
-      "url": "https://www.wowhead.com/forever/cn/spells/abilities/hunter?filter=50;2;0",
-      "talentUrl": "https://www.wowhead.com/forever/cn/spells/talents/hunter?filter=50;2;0",
-      "sourceCount": 308,
-      "includedCount": 182,
-      "fetchedAt": "2026-10-06T13:56:52.567759+08:00",
-      "talentsFetchedAt": "2026-10-06T14:28:22.902606+08:00",
-      "customCount": 1,
+      "source": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71427&locale=enUS",
+      "traitTreeId": 1091,
+      "skillLines": [
+        50,
+        51,
+        163,
+        261
+      ],
+      "includedCount": 183,
+      "customCount": 0,
       "familyCount": 71,
       "maxIndex": 71,
-      "completeness": "中英文 spellId 集合一致，0–30 与 31+ 等级分段并集一致",
-      "excluded": [
-        {
-          "spellId": 4195,
-          "name": "持久耐力",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 4196,
-          "name": "持久耐力",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 4197,
-          "name": "持久耐力",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 4198,
-          "name": "持久耐力",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 4199,
-          "name": "持久耐力",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 4200,
-          "name": "持久耐力",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 4201,
-          "name": "持久耐力",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 4202,
-          "name": "持久耐力",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 5048,
-          "name": "持久耐力",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 5049,
-          "name": "持久耐力",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 14923,
-          "name": "低吼",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 14924,
-          "name": "低吼",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 14925,
-          "name": "低吼",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 14926,
-          "name": "低吼",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 14927,
-          "name": "低吼",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24440,
-          "name": "火焰抗性",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24441,
-          "name": "火焰抗性",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24463,
-          "name": "火焰抗性",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24464,
-          "name": "火焰抗性",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24475,
-          "name": "冰霜抗性",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24476,
-          "name": "冰霜抗性",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24477,
-          "name": "冰霜抗性",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24478,
-          "name": "冰霜抗性",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24490,
-          "name": "暗影抗性",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24494,
-          "name": "自然抗性",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24495,
-          "name": "奥术抗性",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24508,
-          "name": "奥术抗性",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24509,
-          "name": "奥术抗性",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24510,
-          "name": "奥术抗性",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24511,
-          "name": "自然抗性",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24512,
-          "name": "自然抗性",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24513,
-          "name": "自然抗性",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24514,
-          "name": "暗影抗性",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24515,
-          "name": "暗影抗性",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24516,
-          "name": "暗影抗性",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24547,
-          "name": "自然护甲",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24556,
-          "name": "自然护甲",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24557,
-          "name": "自然护甲",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24558,
-          "name": "自然护甲",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24559,
-          "name": "自然护甲",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24560,
-          "name": "自然护甲",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24561,
-          "name": "自然护甲",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24562,
-          "name": "自然护甲",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24631,
-          "name": "自然护甲",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 24632,
-          "name": "自然护甲",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 410109,
-          "name": "铭刻腰带 - 稳固射击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410110,
-          "name": "铭刻胸甲 - 野兽控制",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410111,
-          "name": "铭刻裤子 - 夺命射击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410113,
-          "name": "铭刻胸甲 - 神射手",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410114,
-          "name": "铭刻腰带 - 破甲虚弱",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410115,
-          "name": "眼镜蛇屠夫",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 410116,
-          "name": "铭刻靴子 - 双武器专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410118,
-          "name": "铭刻靴子 - 陷阱发射器",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410121,
-          "name": "铭刻手套 - 奇美拉射击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410122,
-          "name": "铭刻胸甲 - 独来独往",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410123,
-          "name": "铭刻手套 - 爆炸射击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416083,
-          "name": "铭刻头盔 - 猎豹敏捷",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416085,
-          "name": "铭刻头盔 - 荷枪实弹",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416086,
-          "name": "铭刻腰带 - 近战专家",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416089,
-          "name": "铭刻靴子 - 翼龙打击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416090,
-          "name": "铭刻头盔 - 疾速杀戮",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416091,
-          "name": "铭刻裤子 - 狙击训练",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416093,
-          "name": "铭刻护腕 - 猛禽之怒",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425758,
-          "name": "铭刻手套 - 削凿",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425759,
-          "name": "铭刻胸甲 - 眼镜蛇打击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425760,
-          "name": "铭刻裤子 - 毒蛇扩散",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425762,
-          "name": "铭刻裤子 - 侧翼打击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 431601,
-          "name": "铭刻护腕 - 集中火力",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 431611,
-          "name": "铭刻护腕 - T.N.T.",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 440557,
-          "name": "铭刻披风 - 游刃有余",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 440560,
-          "name": "铭刻披风 - 强化乱射",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 440563,
-          "name": "铭刻披风 - 一击脱离",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 444680,
-          "name": "熔岩吐息",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 444682,
-          "name": "熔岩吐息",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 453635,
-          "name": "铭刻戒指 - 剑类武器专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453688,
-          "name": "铭刻戒指 - 斧类武器专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453690,
-          "name": "铭刻戒指 - 匕首专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453691,
-          "name": "铭刻戒指 - 拳套专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453692,
-          "name": "铭刻戒指 - 远程武器专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453694,
-          "name": "铭刻戒指 - 长柄军械专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453695,
-          "name": "铭刻戒指 - 奥术专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453696,
-          "name": "铭刻戒指 - 火焰专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453697,
-          "name": "铭刻戒指 - 冰霜专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453698,
-          "name": "铭刻戒指 - 自然专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 468763,
-          "name": "铭刻戒指 - 冥想专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 1264456,
-          "name": "雷蹄蜥蜴",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1264727,
-          "name": "横扫",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1264729,
-          "name": "横扫",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1264730,
-          "name": "横扫",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1264731,
-          "name": "横扫",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1264732,
-          "name": "横扫",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1264745,
-          "name": "钳夹",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1264749,
-          "name": "钳夹",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1264750,
-          "name": "钳夹",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1264751,
-          "name": "钳夹",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1264752,
-          "name": "钳夹",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1264937,
-          "name": "裂噬",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1264939,
-          "name": "裂噬",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1264970,
-          "name": "裂噬",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1264971,
-          "name": "裂噬",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1264972,
-          "name": "裂噬",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265043,
-          "name": "裂筋",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265045,
-          "name": "裂筋",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265046,
-          "name": "裂筋",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265047,
-          "name": "裂筋",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265048,
-          "name": "裂筋",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265059,
-          "name": "归我了！",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265060,
-          "name": "归我了！",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265061,
-          "name": "归我了！",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265062,
-          "name": "归我了！",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265064,
-          "name": "归我了！",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265831,
-          "name": "野蛮撕扯",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265833,
-          "name": "野蛮撕扯",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265834,
-          "name": "野蛮撕扯",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265835,
-          "name": "野蛮撕扯",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265836,
-          "name": "野蛮撕扯",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265887,
-          "name": "蛛网",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265888,
-          "name": "蛛网",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265890,
-          "name": "蛛网",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265891,
-          "name": "蛛网",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265892,
-          "name": "蛛网",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265907,
-          "name": "尘雾之云",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265908,
-          "name": "尘雾之云",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265909,
-          "name": "尘雾之云",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265911,
-          "name": "尘雾之云",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        },
-        {
-          "spellId": 1265913,
-          "name": "尘雾之云",
-          "reason": "宠物训练或宠物独立技能（不属于玩家职业技能分类）"
-        }
-      ],
+      "rankedFamilyCount": 24,
+      "fetchedAt": "2026-12-15T15:20:53+08:00",
       "spells": [
         {
           "spellId": 75,
@@ -3928,8 +2894,8 @@
           "index": 10,
           "name": "训练野兽",
           "Rank": 1,
-          "family": "custom:5149",
-          "custom": true
+          "family": "Beast Training",
+          "custom": false
         },
         {
           "spellId": 5384,
@@ -5159,243 +4125,19 @@
     },
     {
       "class": "Rogue",
-      "url": "https://www.wowhead.com/forever/cn/spells/abilities/rogue?filter=50;2;0",
-      "talentUrl": "https://www.wowhead.com/forever/cn/spells/talents/rogue?filter=50;2;0",
-      "sourceCount": 154,
-      "includedCount": 109,
-      "fetchedAt": "2026-10-06T13:56:58.820015+08:00",
-      "talentsFetchedAt": "2026-10-06T14:27:25.991536+08:00",
-      "customCount": 0,
-      "familyCount": 42,
-      "maxIndex": 42,
-      "completeness": "中英文 spellId 集合一致，0–30 与 31+ 等级分段并集一致",
-      "excluded": [
-        {
-          "spellId": 13706,
-          "name": "劈斩",
-          "reason": "Wowhead 标记已移除"
-        },
-        {
-          "spellId": 13709,
-          "name": "劈斩",
-          "reason": "Wowhead 标记已移除"
-        },
-        {
-          "spellId": 399960,
-          "name": "毁伤",
-          "reason": "内部触发效果: \n              Is Ability   Cannot be used while shapeshifted   Do Not Sheath  Not a Proc   Requires main hand weapon   No Cast Log  No Attack Dodge  No Attack Parry  No Attack Miss  \n        "
-        },
-        {
-          "spellId": 399961,
-          "name": "毁伤",
-          "reason": "内部触发效果: \n              Is Ability   Cannot be used while shapeshifted   Do Not Sheath  Not a Proc   Requires an off-hand weapon   No Cast Log  No Attack Dodge  No Attack Parry  No Attack Miss  \n        "
-        },
-        {
-          "spellId": 400080,
-          "name": "铭刻胸甲 - 致命阴谋",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 400081,
-          "name": "铭刻裤子 - 正中眉心",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 400082,
-          "name": "铭刻胸甲 - 只是皮肉伤",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 400093,
-          "name": "铭刻靴子 - 闪转腾挪",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 400094,
-          "name": "铭刻手套 - 毁伤",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 400095,
-          "name": "铭刻胸甲 - 速射",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 400096,
-          "name": "铭刻腰带 - 飞镖投掷",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 400099,
-          "name": "铭刻裤子 - 刃舞",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 400101,
-          "name": "铭刻腰带 - 暗影步",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 400102,
-          "name": "铭刻裤子 - 毒伤",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 400105,
-          "name": "铭刻手套 - 暗影打击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 401488,
-          "name": "铭刻裤子 - 阿刨的符文",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 415918,
-          "name": "铭刻披风 - 猩红风暴",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 415922,
-          "name": "铭刻披风 - 短枪射击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 415926,
-          "name": "铭刻靴子 - 埋伏",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 424984,
-          "name": "铭刻手套 - 军刀猛刺",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 424988,
-          "name": "铭刻手套 - 割喉",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 424990,
-          "name": "铭刻手套 - 左右开弓",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 424992,
-          "name": "铭刻胸甲 - 暗影杀手",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425102,
-          "name": "铭刻腰带 - 剧毒之刃",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425103,
-          "name": "铭刻靴子 - 敏锐大师",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 432291,
-          "name": "铭刻头盔 - 专注攻击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 432293,
-          "name": "铭刻头盔 - 作战潜能",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 432295,
-          "name": "铭刻头盔 - 盗贼的尊严",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 432297,
-          "name": "铭刻护腕 - 穷追猛砍",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 432299,
-          "name": "铭刻护腕 - 诛灭",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 432301,
-          "name": "铭刻护腕 - 压倒优势",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 436609,
-          "name": "铭刻披风 - 刀扇",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453635,
-          "name": "铭刻戒指 - 剑类武器专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453689,
-          "name": "铭刻戒指 - 锤类武器专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453690,
-          "name": "铭刻戒指 - 匕首专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453691,
-          "name": "铭刻戒指 - 拳套专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453692,
-          "name": "铭刻戒指 - 远程武器专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453698,
-          "name": "铭刻戒指 - 自然专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 459313,
-          "name": "铭刻戒指 - 防御专精符文",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 1241585,
-          "name": "毁伤",
-          "reason": "内部触发效果: \n              Is Ability   Cannot be used while shapeshifted   Do Not Sheath  Not a Proc   Requires main hand weapon   No Cast Log  No Attack Dodge  No Attack Parry  No Attack Miss  \n        "
-        },
-        {
-          "spellId": 1241586,
-          "name": "毁伤",
-          "reason": "内部触发效果: \n              Is Ability   Cannot be used while shapeshifted   Do Not Sheath  Not a Proc   Requires main hand weapon   No Cast Log  No Attack Dodge  No Attack Parry  No Attack Miss  \n        "
-        },
-        {
-          "spellId": 1241588,
-          "name": "毁伤",
-          "reason": "内部触发效果: \n              Is Ability   Cannot be used while shapeshifted   Do Not Sheath  Not a Proc   Requires an off-hand weapon   No Cast Log  No Attack Dodge  No Attack Parry  No Attack Miss  \n        "
-        },
-        {
-          "spellId": 1241590,
-          "name": "毁伤",
-          "reason": "内部触发效果: \n              Is Ability   Cannot be used while shapeshifted   Do Not Sheath  Not a Proc   Requires an off-hand weapon   No Cast Log  No Attack Dodge  No Attack Parry  No Attack Miss  \n        "
-        },
-        {
-          "spellId": 1310705,
-          "name": "毁伤",
-          "reason": "内部触发效果: \n              Is Ability   Cannot be used while shapeshifted   Do Not Sheath  Not a Proc   Requires an off-hand weapon   No Cast Log  No Attack Dodge  No Attack Parry  No Attack Miss  \n        "
-        },
-        {
-          "spellId": 1310706,
-          "name": "毁伤",
-          "reason": "内部触发效果: \n              Is Ability   Cannot be used while shapeshifted   Do Not Sheath  Not a Proc   Requires main hand weapon   No Cast Log  No Attack Dodge  No Attack Parry  No Attack Miss  \n        "
-        }
+      "source": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71427&locale=enUS",
+      "traitTreeId": 1111,
+      "skillLines": [
+        38,
+        39,
+        253
       ],
+      "includedCount": 113,
+      "customCount": 0,
+      "familyCount": 43,
+      "maxIndex": 43,
+      "rankedFamilyCount": 19,
+      "fetchedAt": "2026-12-15T15:20:53+08:00",
       "spells": [
         {
           "spellId": 53,
@@ -5416,7 +4158,7 @@
         {
           "spellId": 703,
           "index": 13,
-          "name": "锁喉",
+          "name": "绞喉",
           "Rank": 1,
           "family": "Garrote",
           "custom": false
@@ -5440,7 +4182,7 @@
         {
           "spellId": 1752,
           "index": 2,
-          "name": "影袭",
+          "name": "邪恶攻击",
           "Rank": 1,
           "family": "Sinister Strike",
           "custom": false
@@ -5448,7 +4190,7 @@
         {
           "spellId": 1757,
           "index": 2,
-          "name": "影袭",
+          "name": "邪恶攻击",
           "Rank": 2,
           "family": "Sinister Strike",
           "custom": false
@@ -5456,7 +4198,7 @@
         {
           "spellId": 1758,
           "index": 2,
-          "name": "影袭",
+          "name": "邪恶攻击",
           "Rank": 3,
           "family": "Sinister Strike",
           "custom": false
@@ -5464,7 +4206,7 @@
         {
           "spellId": 1759,
           "index": 2,
-          "name": "影袭",
+          "name": "邪恶攻击",
           "Rank": 4,
           "family": "Sinister Strike",
           "custom": false
@@ -5472,7 +4214,7 @@
         {
           "spellId": 1760,
           "index": 2,
-          "name": "影袭",
+          "name": "邪恶攻击",
           "Rank": 5,
           "family": "Sinister Strike",
           "custom": false
@@ -5728,7 +4470,7 @@
         {
           "spellId": 8621,
           "index": 2,
-          "name": "影袭",
+          "name": "邪恶攻击",
           "Rank": 6,
           "family": "Sinister Strike",
           "custom": false
@@ -5760,7 +4502,7 @@
         {
           "spellId": 8631,
           "index": 13,
-          "name": "锁喉",
+          "name": "绞喉",
           "Rank": 2,
           "family": "Garrote",
           "custom": false
@@ -5768,7 +4510,7 @@
         {
           "spellId": 8632,
           "index": 13,
-          "name": "锁喉",
+          "name": "绞喉",
           "Rank": 3,
           "family": "Garrote",
           "custom": false
@@ -5776,7 +4518,7 @@
         {
           "spellId": 8633,
           "index": 13,
-          "name": "锁喉",
+          "name": "绞喉",
           "Rank": 4,
           "family": "Garrote",
           "custom": false
@@ -5984,7 +4726,7 @@
         {
           "spellId": 11289,
           "index": 13,
-          "name": "锁喉",
+          "name": "绞喉",
           "Rank": 5,
           "family": "Garrote",
           "custom": false
@@ -5992,7 +4734,7 @@
         {
           "spellId": 11290,
           "index": 13,
-          "name": "锁喉",
+          "name": "绞喉",
           "Rank": 6,
           "family": "Garrote",
           "custom": false
@@ -6000,7 +4742,7 @@
         {
           "spellId": 11293,
           "index": 2,
-          "name": "影袭",
+          "name": "邪恶攻击",
           "Rank": 7,
           "family": "Sinister Strike",
           "custom": false
@@ -6008,7 +4750,7 @@
         {
           "spellId": 11294,
           "index": 2,
-          "name": "影袭",
+          "name": "邪恶攻击",
           "Rank": 8,
           "family": "Sinister Strike",
           "custom": false
@@ -6153,7 +4895,7 @@
           "spellId": 399956,
           "index": 32,
           "name": "毁伤",
-          "Rank": 2,
+          "Rank": 1,
           "family": "Mutilate",
           "custom": false
         },
@@ -6241,7 +4983,7 @@
           "spellId": 1241582,
           "index": 32,
           "name": "毁伤",
-          "Rank": 3,
+          "Rank": 2,
           "family": "Mutilate",
           "custom": false
         },
@@ -6249,267 +4991,76 @@
           "spellId": 1241584,
           "index": 32,
           "name": "毁伤",
-          "Rank": 4,
+          "Rank": 3,
           "family": "Mutilate",
           "custom": false
         },
         {
-          "spellId": 1310703,
+          "spellId": 1316709,
           "index": 42,
-          "name": "毒针",
+          "name": "死亡印记",
           "Rank": 1,
-          "family": "Venom",
+          "family": "Death Mark",
           "custom": false
         },
         {
-          "spellId": 1310707,
-          "index": 32,
-          "name": "毁伤",
+          "spellId": 1325756,
+          "index": 42,
+          "name": "死亡印记",
+          "Rank": 2,
+          "family": "Death Mark",
+          "custom": false
+        },
+        {
+          "spellId": 1325757,
+          "index": 42,
+          "name": "死亡印记",
+          "Rank": 3,
+          "family": "Death Mark",
+          "custom": false
+        },
+        {
+          "spellId": 1325758,
+          "index": 42,
+          "name": "死亡印记",
+          "Rank": 4,
+          "family": "Death Mark",
+          "custom": false
+        },
+        {
+          "spellId": 1329283,
+          "index": 43,
+          "name": "刺击",
           "Rank": 1,
-          "family": "Mutilate",
+          "family": "Shank",
+          "custom": false
+        },
+        {
+          "spellId": 1329549,
+          "index": 43,
+          "name": "刺击",
+          "Rank": 2,
+          "family": "Shank",
           "custom": false
         }
       ]
     },
     {
       "class": "Priest",
-      "url": "https://www.wowhead.com/forever/cn/spells/abilities/priest?filter=50;2;0",
-      "talentUrl": "https://www.wowhead.com/forever/cn/spells/talents/priest?filter=50;2;0",
-      "sourceCount": 310,
-      "includedCount": 265,
-      "fetchedAt": "2026-10-06T13:56:59.004009+08:00",
-      "talentsFetchedAt": "2026-10-06T14:28:27.604064+08:00",
-      "customCount": 0,
-      "familyCount": 67,
-      "maxIndex": 67,
-      "completeness": "中英文 spellId 集合一致，0–30 与 31+ 等级分段并集一致",
-      "excluded": [
-        {
-          "spellId": 402284,
-          "name": "苦修",
-          "reason": "内部触发效果: \n               Cannot be used while shapeshifted   Ignore Line of Sight  Not a Proc  Do Not Display Range  Do Not Display Cast Time  \n        "
-        },
-        {
-          "spellId": 402289,
-          "name": "苦修",
-          "reason": "内部触发效果: \n               Cannot be used while shapeshifted   Ignore Line of Sight  No initial Threat  Not a Proc  Do Not Display Range  Do Not Display Cast Time  \n        "
-        },
-        {
-          "spellId": 402848,
-          "name": "铭刻裤子 - 愈合祷言",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 402849,
-          "name": "铭刻手套 - 暗言术：灭",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 402850,
-          "name": "铭刻披风 - 灵魂守护",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 402852,
-          "name": "铭刻裤子 - 裂魂魔",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 402853,
-          "name": "铭刻披风 - 联结治疗",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 402854,
-          "name": "铭刻裤子 - 分担痛苦",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 402855,
-          "name": "铭刻靴子 - 痛苦压制",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 402857,
-          "name": "铭刻披风 - 吸血鬼之触",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 402859,
-          "name": "铭刻手套 - 治疗之环",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 402862,
-          "name": "铭刻手套 - 苦修",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 402864,
-          "name": "铭刻头盔 - 虚空之眼",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 415991,
-          "name": "铭刻头盔 - 饱受折磨",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 415995,
-          "name": "铭刻胸甲 - 妙手回春",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 415996,
-          "name": "铭刻手套 - 精神灼烧",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 415997,
-          "name": "铭刻胸甲 - 灵魂之力",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425213,
-          "name": "铭刻护腕 - 真言术：障",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425215,
-          "name": "铭刻胸甲 - 扭曲信仰",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425216,
-          "name": "铭刻靴子 - 虚空疫病",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425309,
-          "name": "铭刻腰带 - 恢复增效",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425310,
-          "name": "铭刻腰带 - 新生希望",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425312,
-          "name": "铭刻靴子 - 救赎者之魂",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425314,
-          "name": "铭刻靴子 - 消散",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 431650,
-          "name": "铭刻头盔 - 神圣庇护",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 431663,
-          "name": "铭刻腰带 - 心灵尖刺",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 431669,
-          "name": "铭刻护腕 - 圣光涌动",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 431673,
-          "name": "铭刻护腕 - 绝望",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 431705,
-          "name": "铭刻护腕 - 虚空领域",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453689,
-          "name": "铭刻戒指 - 锤类武器专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453690,
-          "name": "铭刻戒指 - 匕首专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453694,
-          "name": "铭刻戒指 - 长柄军械专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453696,
-          "name": "铭刻戒指 - 火焰专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453700,
-          "name": "铭刻戒指 - 暗影专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453702,
-          "name": "铭刻戒指 - 神圣专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 459695,
-          "name": "牧师种族特长",
-          "reason": "内部触发效果: \n               Aura is hidden   Not In Spellbook  Spellcast Override In Spellbook  Spellbook Hidden Until Overridden  \n        "
-        },
-        {
-          "spellId": 468761,
-          "name": "铭刻戒指 - 治疗专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 468763,
-          "name": "铭刻戒指 - 冥想专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 1219274,
-          "name": "Priest Racial Ability RAQ",
-          "reason": "内部触发效果: \n               Aura is hidden   Not In Spellbook  Spellcast Override In Spellbook  Spellbook Hidden Until Overridden  \n        "
-        },
-        {
-          "spellId": 1240723,
-          "name": "苦修",
-          "reason": "内部触发效果: \n               Cannot be used while shapeshifted   Ignore Line of Sight  No initial Threat  Not a Proc  Do Not Display Range  Do Not Display Duration  Do Not Display Cast Time  \n        "
-        },
-        {
-          "spellId": 1240724,
-          "name": "苦修",
-          "reason": "内部触发效果: \n               Cannot be used while shapeshifted   Ignore Line of Sight  No initial Threat  Not a Proc  Do Not Display Range  Do Not Display Duration  Do Not Display Cast Time  \n        "
-        },
-        {
-          "spellId": 1240727,
-          "name": "苦修",
-          "reason": "内部触发效果: \n               Cannot be used while shapeshifted   Ignore Line of Sight  Not a Proc  Do Not Display Range  Do Not Display Duration  Do Not Display Cast Time  \n        "
-        },
-        {
-          "spellId": 1240730,
-          "name": "苦修",
-          "reason": "内部触发效果: \n               Cannot be used while shapeshifted   Ignore Line of Sight  Not a Proc  Do Not Display Range  Do Not Display Duration  Do Not Display Cast Time  \n        "
-        },
-        {
-          "spellId": 1316991,
-          "name": "苦修",
-          "reason": "内部触发效果: \n               Cannot be used while shapeshifted   Ignore Line of Sight  No initial Threat  Not a Proc  Do Not Display Range  Do Not Display Duration  Do Not Display Cast Time  \n        "
-        },
-        {
-          "spellId": 1316993,
-          "name": "苦修",
-          "reason": "内部触发效果: \n               Cannot be used while shapeshifted   Ignore Line of Sight  Not a Proc  Do Not Display Range  Do Not Display Duration  Do Not Display Cast Time  \n        "
-        }
+      "source": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71427&locale=enUS",
+      "traitTreeId": 1114,
+      "skillLines": [
+        56,
+        78,
+        613,
+        2885
       ],
+      "includedCount": 259,
+      "customCount": 0,
+      "familyCount": 66,
+      "maxIndex": 67,
+      "rankedFamilyCount": 43,
+      "fetchedAt": "2026-12-15T15:20:53+08:00",
       "spells": [
         {
           "spellId": 17,
@@ -8136,14 +6687,6 @@
           "custom": false
         },
         {
-          "spellId": 401937,
-          "index": 49,
-          "name": "联结治疗",
-          "Rank": 1,
-          "family": "Binding Heal",
-          "custom": false
-        },
-        {
           "spellId": 401946,
           "index": 50,
           "name": "治疗之环",
@@ -8349,46 +6892,6 @@
           "name": "苦修",
           "Rank": 3,
           "family": "Penance",
-          "custom": false
-        },
-        {
-          "spellId": 1240770,
-          "index": 49,
-          "name": "联结治疗",
-          "Rank": 2,
-          "family": "Binding Heal",
-          "custom": false
-        },
-        {
-          "spellId": 1240771,
-          "index": 49,
-          "name": "联结治疗",
-          "Rank": 3,
-          "family": "Binding Heal",
-          "custom": false
-        },
-        {
-          "spellId": 1240772,
-          "index": 49,
-          "name": "联结治疗",
-          "Rank": 4,
-          "family": "Binding Heal",
-          "custom": false
-        },
-        {
-          "spellId": 1240773,
-          "index": 49,
-          "name": "联结治疗",
-          "Rank": 5,
-          "family": "Binding Heal",
-          "custom": false
-        },
-        {
-          "spellId": 1240774,
-          "index": 49,
-          "name": "联结治疗",
-          "Rank": 6,
-          "family": "Binding Heal",
           "custom": false
         },
         {
@@ -8635,223 +7138,19 @@
     },
     {
       "class": "Shaman",
-      "url": "https://www.wowhead.com/forever/cn/spells/abilities/shaman?filter=50;2;0",
-      "talentUrl": "https://www.wowhead.com/forever/cn/spells/talents/shaman?filter=50;2;0",
-      "sourceCount": 249,
-      "includedCount": 208,
-      "fetchedAt": "2026-10-06T13:56:58.378412+08:00",
-      "talentsFetchedAt": "2026-10-06T14:28:27.470705+08:00",
+      "source": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71427&locale=enUS",
+      "traitTreeId": 1082,
+      "skillLines": [
+        373,
+        374,
+        375
+      ],
+      "includedCount": 204,
       "customCount": 0,
       "familyCount": 62,
       "maxIndex": 62,
-      "completeness": "中英文 spellId 集合一致，0–30 与 31+ 等级分段并集一致",
-      "excluded": [
-        {
-          "spellId": 16269,
-          "name": "双手斧和锤",
-          "reason": "Wowhead 标记已移除"
-        },
-        {
-          "spellId": 410093,
-          "name": "铭刻腰带 - 火焰新星",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410094,
-          "name": "铭刻胸甲 - 过载",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410095,
-          "name": "铭刻手套 - 熔岩爆裂",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410096,
-          "name": "铭刻胸甲 - 双武器专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410097,
-          "name": "铭刻手套 - 水之护盾",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410098,
-          "name": "铭刻胸甲 - 盾牌精通",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410099,
-          "name": "铭刻裤子 - 先祖指引",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410100,
-          "name": "铭刻腰带 - 漩涡武器",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410101,
-          "name": "铭刻裤子 - 大地之盾",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410103,
-          "name": "铭刻靴子 - 头狼之魂",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410104,
-          "name": "铭刻手套 - 熔岩猛击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410105,
-          "name": "铭刻护腕 - 激流",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410107,
-          "name": "铭刻裤子 - 土之道",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416054,
-          "name": "铭刻腰带 - 能量涌动",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416055,
-          "name": "铭刻头盔 - 聪慧",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416057,
-          "name": "铭刻胸甲 - 治疗之雨",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416062,
-          "name": "铭刻披风 - 连贯链条",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416066,
-          "name": "铭刻头盔 - 燃烧",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425343,
-          "name": "铭刻裤子 - 强效幽魂之狼",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425344,
-          "name": "铭刻手套 - 熔火爆裂",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425882,
-          "name": "铭刻靴子 - 诱饵图腾",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425883,
-          "name": "铭刻靴子 - 先祖复苏",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 432234,
-          "name": "铭刻头盔 - 潮汐奔涌",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 432236,
-          "name": "铭刻护腕 - 滚雷",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 432238,
-          "name": "铭刻护腕 - 静电震击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 432241,
-          "name": "铭刻护腕 - 能量超载",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 436368,
-          "name": "铭刻胸甲 - 双手精通",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 440630,
-          "name": "铭刻披风 - 野性狼魂",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 440634,
-          "name": "铭刻披风 - 风火雷电",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453688,
-          "name": "铭刻戒指 - 斧类武器专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453689,
-          "name": "铭刻戒指 - 锤类武器专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453690,
-          "name": "铭刻戒指 - 匕首专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453691,
-          "name": "铭刻戒指 - 拳套专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453694,
-          "name": "铭刻戒指 - 长柄军械专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453696,
-          "name": "铭刻戒指 - 火焰专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453697,
-          "name": "铭刻戒指 - 冰霜专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453698,
-          "name": "铭刻戒指 - 自然专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 459313,
-          "name": "铭刻戒指 - 防御专精符文",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 468761,
-          "name": "铭刻戒指 - 治疗专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 468763,
-          "name": "铭刻戒指 - 冥想专精",
-          "reason": "符文铭刻配方"
-        }
-      ],
+      "rankedFamilyCount": 32,
+      "fetchedAt": "2026-12-15T15:20:53+08:00",
       "spells": [
         {
           "spellId": 131,
@@ -9966,6 +8265,14 @@
           "custom": false
         },
         {
+          "spellId": 16166,
+          "index": 51,
+          "name": "闪电掌握",
+          "Rank": 1,
+          "family": "Lightning Mastery",
+          "custom": false
+        },
+        {
           "spellId": 16188,
           "index": 45,
           "name": "自然迅捷",
@@ -10334,22 +8641,6 @@
           "custom": false
         },
         {
-          "spellId": 408490,
-          "index": 51,
-          "name": "熔岩爆裂",
-          "Rank": 1,
-          "family": "Lava Burst",
-          "custom": false
-        },
-        {
-          "spellId": 408491,
-          "index": 51,
-          "name": "熔岩爆裂",
-          "Rank": 1,
-          "family": "Lava Burst",
-          "custom": false
-        },
-        {
           "spellId": 408507,
           "index": 52,
           "name": "熔岩猛击",
@@ -10464,41 +8755,9 @@
         {
           "spellId": 437009,
           "index": 62,
-          "name": "图腾投射",
+          "name": "图腾呼唤",
           "Rank": 1,
-          "family": "Totemic Projection",
-          "custom": false
-        },
-        {
-          "spellId": 1238299,
-          "index": 51,
-          "name": "熔岩爆裂",
-          "Rank": 2,
-          "family": "Lava Burst",
-          "custom": false
-        },
-        {
-          "spellId": 1238300,
-          "index": 51,
-          "name": "熔岩爆裂",
-          "Rank": 3,
-          "family": "Lava Burst",
-          "custom": false
-        },
-        {
-          "spellId": 1238373,
-          "index": 51,
-          "name": "熔岩爆裂",
-          "Rank": 1,
-          "family": "Lava Burst",
-          "custom": false
-        },
-        {
-          "spellId": 1238376,
-          "index": 51,
-          "name": "熔岩爆裂",
-          "Rank": 1,
-          "family": "Lava Burst",
+          "family": "Totemic Call",
           "custom": false
         },
         {
@@ -10516,208 +8775,32 @@
           "Rank": 3,
           "family": "Riptide",
           "custom": false
+        },
+        {
+          "spellId": 1325256,
+          "index": 44,
+          "name": "法力之潮图腾",
+          "Rank": 4,
+          "family": "Mana Tide Totem",
+          "custom": false
         }
       ]
     },
     {
       "class": "Mage",
-      "url": "https://www.wowhead.com/forever/cn/spells/abilities/mage?filter=50;2;0",
-      "talentUrl": "https://www.wowhead.com/forever/cn/spells/talents/mage?filter=50;2;0",
-      "sourceCount": 250,
-      "includedCount": 213,
-      "fetchedAt": "2026-10-06T13:57:03.724821+08:00",
-      "talentsFetchedAt": "2026-10-06T14:28:27.925626+08:00",
-      "customCount": 0,
-      "familyCount": 68,
-      "maxIndex": 68,
-      "completeness": "中英文 spellId 集合一致，0–30 与 31+ 等级分段并集一致",
-      "excluded": [
-        {
-          "spellId": 401722,
-          "name": "铭刻披风 - 奥术弹幕",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 401749,
-          "name": "铭刻头盔 - 炽热连击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 401752,
-          "name": "铭刻靴子 - 冰冷智慧",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 401754,
-          "name": "铭刻头盔 - 进阶结界",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 401757,
-          "name": "铭刻手套 - 奥术冲击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 401759,
-          "name": "铭刻胸甲 - 燃尽",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 401760,
-          "name": "铭刻手套 - 冰枪术",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 401761,
-          "name": "铭刻护腕 - 时光倒转",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 401762,
-          "name": "铭刻腰带 - 霜火之箭",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 401763,
-          "name": "铭刻腰带 - 飞弹连射",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 401764,
-          "name": "铭刻披风 - 过热",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 401765,
-          "name": "铭刻胸甲 - 寒冰指",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 401767,
-          "name": "铭刻胸甲 - 再生",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 401768,
-          "name": "铭刻裤子 - 活体烈焰",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 415934,
-          "name": "铭刻靴子 - 法术强权",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 415936,
-          "name": "铭刻手套 - 活动炸弹",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 415939,
-          "name": "铭刻裤子 - 群体再生",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 415942,
-          "name": "铭刻胸甲 - 启迪",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 415948,
-          "name": "铭刻腰带 - 法术冰霜箭",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425170,
-          "name": "铭刻裤子 - 冰冷血脉",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425171,
-          "name": "铭刻裤子 - 奥术涌动",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425189,
-          "name": "铭刻靴子 - 凝时恩护",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 429304,
-          "name": "铭刻头盔 - 深度冻结",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 429306,
-          "name": "铭刻头盔 - 时空畸体",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 429308,
-          "name": "铭刻护腕 - 熔岩护甲",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 429309,
-          "name": "铭刻护腕 - 闪回",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 429311,
-          "name": "铭刻护腕 - 怨火之箭",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 440809,
-          "name": "寒冰宝珠",
-          "reason": "内部触发效果: \n               Cannot be used while shapeshifted    Can be used while dead    Can be used while mounted    Can be used while sitting    Does not break stealth    All spell effects are harmful   Ignore Line of Sight  Allow While Invisible   Does not require shapeshift   Not an Action  Active Threat  Not a Proc  Suppress Caster Procs  Do Not Display Range  No Cast Log  Allow Cast While Casting  Not In Spellbook   Can be used while stunned    Usable while feared    Usable while confused   Always AOE Line of Sight  No Cooldown On Tooltip  Allow While Riding Vehicle  Show Mechanic as Combat Text  Allow While Charmed  Aura Points On Client  Allow While Banished Aura State  Allow Cast While Channeling  Allow While Stunned By Horror Mechanic  Don't Cancel When All Effects are Disabled  Allow While Stunned by Stun Mechanic  Don't close loot window  Enable Procs from Suppressed Caster Procs  Allow Class Ability Procs  Allow While Feared By Fear Mechanic  \n        "
-        },
-        {
-          "spellId": 440858,
-          "name": "铭刻披风 - 寒冰宝珠",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453635,
-          "name": "铭刻戒指 - 剑类武器专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453690,
-          "name": "铭刻戒指 - 匕首专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453694,
-          "name": "铭刻戒指 - 长柄军械专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453695,
-          "name": "铭刻戒指 - 奥术专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453696,
-          "name": "铭刻戒指 - 火焰专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453697,
-          "name": "铭刻戒指 - 冰霜专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 468761,
-          "name": "铭刻戒指 - 治疗专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 468763,
-          "name": "铭刻戒指 - 冥想专精",
-          "reason": "符文铭刻配方"
-        }
+      "source": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71427&locale=enUS",
+      "traitTreeId": 1112,
+      "skillLines": [
+        6,
+        8,
+        237
       ],
+      "includedCount": 217,
+      "customCount": 0,
+      "familyCount": 69,
+      "maxIndex": 69,
+      "rankedFamilyCount": 29,
+      "fetchedAt": "2026-12-15T15:20:53+08:00",
       "spells": [
         {
           "spellId": 10,
@@ -11106,7 +9189,7 @@
         {
           "spellId": 6117,
           "index": 34,
-          "name": "法师护甲",
+          "name": "魔甲术",
           "Rank": 1,
           "family": "Mage Armor",
           "custom": false
@@ -12050,7 +10133,7 @@
         {
           "spellId": 22782,
           "index": 34,
-          "name": "法师护甲",
+          "name": "魔甲术",
           "Rank": 2,
           "family": "Mage Armor",
           "custom": false
@@ -12058,7 +10141,7 @@
         {
           "spellId": 22783,
           "index": 34,
-          "name": "法师护甲",
+          "name": "魔甲术",
           "Rank": 3,
           "family": "Mage Armor",
           "custom": false
@@ -12422,203 +10505,57 @@
           "Rank": 1,
           "family": "Ice Lance",
           "custom": false
+        },
+        {
+          "spellId": 1326079,
+          "index": 69,
+          "name": "奥术愤怒",
+          "Rank": 1,
+          "family": "Arcane Wrath",
+          "custom": false
+        },
+        {
+          "spellId": 1326080,
+          "index": 69,
+          "name": "奥术愤怒",
+          "Rank": 2,
+          "family": "Arcane Wrath",
+          "custom": false
+        },
+        {
+          "spellId": 1326081,
+          "index": 69,
+          "name": "奥术愤怒",
+          "Rank": 3,
+          "family": "Arcane Wrath",
+          "custom": false
+        },
+        {
+          "spellId": 1326082,
+          "index": 69,
+          "name": "奥术愤怒",
+          "Rank": 4,
+          "family": "Arcane Wrath",
+          "custom": false
         }
       ]
     },
     {
       "class": "Warlock",
-      "url": "https://www.wowhead.com/forever/cn/spells/abilities/warlock?filter=50;2;0",
-      "talentUrl": "https://www.wowhead.com/forever/cn/spells/talents/warlock?filter=50;2;0",
-      "sourceCount": 241,
+      "source": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71427&locale=enUS",
+      "traitTreeId": 1116,
+      "skillLines": [
+        354,
+        355,
+        593,
+        2898
+      ],
       "includedCount": 205,
-      "fetchedAt": "2026-10-06T13:57:03.308757+08:00",
-      "talentsFetchedAt": "2026-10-06T14:28:32.527558+08:00",
       "customCount": 0,
       "familyCount": 67,
       "maxIndex": 67,
-      "completeness": "中英文 spellId 集合一致，0–30 与 31+ 等级分段并集一致",
-      "excluded": [
-        {
-          "spellId": 403919,
-          "name": "铭刻手套 - 鬼影缠身",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 403920,
-          "name": "铭刻披风 - 灵魂虹吸",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 403925,
-          "name": "铭刻手套 - 混乱之箭",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 403932,
-          "name": "铭刻胸甲 - 引导大师",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 403936,
-          "name": "铭刻手套 - 暗影箭雨",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 403937,
-          "name": "铭刻胸甲 - 火焰之湖",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 403938,
-          "name": "铭刻手套 - 恶魔变形",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 412783,
-          "name": "恶魔变形：恶魔冲锋",
-          "reason": "内部触发效果: \n               Aura is hidden   Not In Spellbook  Spellcast Override In Spellbook  Spellbook Hidden Until Overridden  \n        "
-        },
-        {
-          "spellId": 412784,
-          "name": "恶魔变形：恶魔嚎叫",
-          "reason": "内部触发效果: \n               Aura is hidden   Not In Spellbook  Spellcast Override In Spellbook  Spellbook Hidden Until Overridden  \n        "
-        },
-        {
-          "spellId": 416008,
-          "name": "铭刻裤子 - 持久痛苦",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416009,
-          "name": "铭刻胸甲 - 恶魔战术",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416014,
-          "name": "铭刻靴子 - 恶魔知识",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416015,
-          "name": "铭刻护腕 - 烧尽",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416017,
-          "name": "铭刻靴子 - 堕落之舞",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425476,
-          "name": "铭刻裤子 - 恶魔契约",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 425477,
-          "name": "铭刻裤子 - 恶魔优雅",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 426443,
-          "name": "铭刻腰带 - 祈告",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 426445,
-          "name": "铭刻腰带 - 协同魔典",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 426452,
-          "name": "铭刻腰带 - 影与焰",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 426467,
-          "name": "铭刻靴子 - 暗影烈焰",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 426470,
-          "name": "铭刻头盔 - 复仇",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 431743,
-          "name": "铭刻头盔 - 恶疾",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 431745,
-          "name": "铭刻头盔 - 爆燃",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 431747,
-          "name": "铭刻护腕 - 痛苦无常",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 431756,
-          "name": "铭刻护腕 - 召唤恶魔卫士",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 431758,
-          "name": "铭刻护腕 - 献祭光环",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 440922,
-          "name": "铭刻靴子 - 屠戮",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 440924,
-          "name": "铭刻披风 - 混沌标记",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 440926,
-          "name": "铭刻披风 - 地狱火护甲",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453635,
-          "name": "铭刻戒指 - 剑类武器专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453690,
-          "name": "铭刻戒指 - 匕首专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453694,
-          "name": "铭刻戒指 - 长柄军械专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453696,
-          "name": "铭刻戒指 - 火焰专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453700,
-          "name": "铭刻戒指 - 暗影专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 459313,
-          "name": "铭刻戒指 - 防御专精符文",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 468763,
-          "name": "铭刻戒指 - 冥想专精",
-          "reason": "符文铭刻配方"
-        }
-      ],
+      "rankedFamilyCount": 36,
+      "fetchedAt": "2026-12-15T15:20:53+08:00",
       "spells": [
         {
           "spellId": 126,
@@ -12655,7 +10592,7 @@
         {
           "spellId": 603,
           "index": 39,
-          "name": "厄运诅咒",
+          "name": "末日灾祸",
           "Rank": 1,
           "family": "Bane of Doom",
           "custom": false
@@ -12831,7 +10768,7 @@
         {
           "spellId": 980,
           "index": 8,
-          "name": "痛苦诅咒",
+          "name": "痛苦灾祸",
           "Rank": 1,
           "family": "Bane of Agony",
           "custom": false
@@ -12839,7 +10776,7 @@
         {
           "spellId": 1014,
           "index": 8,
-          "name": "痛苦诅咒",
+          "name": "痛苦灾祸",
           "Rank": 2,
           "family": "Bane of Agony",
           "custom": false
@@ -12871,7 +10808,7 @@
         {
           "spellId": 1098,
           "index": 31,
-          "name": "奴役恶魔",
+          "name": "征服恶魔",
           "Rank": 1,
           "family": "Subjugate Demon",
           "custom": false
@@ -13055,7 +10992,7 @@
         {
           "spellId": 5782,
           "index": 9,
-          "name": "恐惧",
+          "name": "恐惧术",
           "Rank": 1,
           "family": "Fear",
           "custom": false
@@ -13087,7 +11024,7 @@
         {
           "spellId": 6213,
           "index": 9,
-          "name": "恐惧",
+          "name": "恐惧术",
           "Rank": 2,
           "family": "Fear",
           "custom": false
@@ -13095,7 +11032,7 @@
         {
           "spellId": 6215,
           "index": 9,
-          "name": "恐惧",
+          "name": "恐惧术",
           "Rank": 3,
           "family": "Fear",
           "custom": false
@@ -13103,7 +11040,7 @@
         {
           "spellId": 6217,
           "index": 8,
-          "name": "痛苦诅咒",
+          "name": "痛苦灾祸",
           "Rank": 3,
           "family": "Bane of Agony",
           "custom": false
@@ -13439,7 +11376,7 @@
         {
           "spellId": 11711,
           "index": 8,
-          "name": "痛苦诅咒",
+          "name": "痛苦灾祸",
           "Rank": 4,
           "family": "Bane of Agony",
           "custom": false
@@ -13447,7 +11384,7 @@
         {
           "spellId": 11712,
           "index": 8,
-          "name": "痛苦诅咒",
+          "name": "痛苦灾祸",
           "Rank": 5,
           "family": "Bane of Agony",
           "custom": false
@@ -13455,7 +11392,7 @@
         {
           "spellId": 11713,
           "index": 8,
-          "name": "痛苦诅咒",
+          "name": "痛苦灾祸",
           "Rank": 6,
           "family": "Bane of Agony",
           "custom": false
@@ -13479,7 +11416,7 @@
         {
           "spellId": 11725,
           "index": 31,
-          "name": "奴役恶魔",
+          "name": "征服恶魔",
           "Rank": 2,
           "family": "Subjugate Demon",
           "custom": false
@@ -13487,7 +11424,7 @@
         {
           "spellId": 11726,
           "index": 31,
-          "name": "奴役恶魔",
+          "name": "征服恶魔",
           "Rank": 3,
           "family": "Subjugate Demon",
           "custom": false
@@ -14264,208 +12201,19 @@
     },
     {
       "class": "Druid",
-      "url": "https://www.wowhead.com/forever/cn/spells/abilities/druid?filter=50;2;0",
-      "talentUrl": "https://www.wowhead.com/forever/cn/spells/talents/druid?filter=50;2;0",
-      "sourceCount": 263,
-      "includedCount": 225,
-      "fetchedAt": "2026-10-06T13:57:03.976547+08:00",
-      "talentsFetchedAt": "2026-10-06T14:28:32.497059+08:00",
-      "customCount": 1,
-      "familyCount": 69,
-      "maxIndex": 69,
-      "completeness": "中英文 spellId 集合一致，0–30 与 31+ 等级分段并集一致",
-      "excluded": [
-        {
-          "spellId": 408245,
-          "name": "生命绽放",
-          "reason": "内部触发效果: \n               Can be used while mounted    Can be used while sitting    Does not break stealth    Generates no threat   Allow While Invisible  Not an Action  Suppress Caster Procs  \n        "
-        },
-        {
-          "spellId": 410021,
-          "name": "铭刻胸甲 - 狂野打击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410023,
-          "name": "铭刻裤子 - 野蛮咆哮",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410025,
-          "name": "铭刻手套 - 割碎",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410027,
-          "name": "铭刻靴子 - 生存本能",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410028,
-          "name": "铭刻手套 - 野性成长",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410029,
-          "name": "铭刻腰带 - 日月之蚀",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410033,
-          "name": "铭刻裤子 - 生命绽放",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410059,
-          "name": "铭刻腰带 - 滋养",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410060,
-          "name": "铭刻靴子 - 迷梦",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 410061,
-          "name": "铭刻胸甲 - 怒风之怒",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416042,
-          "name": "铭刻胸甲 - 优胜劣汰",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416044,
-          "name": "铭刻手套 - 阳炎术",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416046,
-          "name": "铭刻手套 - 迎头痛击",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416049,
-          "name": "铭刻裤子 - 割伤",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416050,
-          "name": "铭刻胸甲 - 生命之种",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 416051,
-          "name": "铭刻护腕 - 艾露恩之火",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 424718,
-          "name": "铭刻裤子 - 星涌术",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 424760,
-          "name": "铭刻腰带 - 狂暴",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 424765,
-          "name": "铭刻靴子 - 丛林之王",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 431447,
-          "name": "铭刻头盔 - 淤血",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 431449,
-          "name": "铭刻头盔 - 强化树皮术",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 431451,
-          "name": "铭刻头盔 - 烈风",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 431461,
-          "name": "铭刻护腕 - 强化狂暴回复",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 431468,
-          "name": "铭刻护腕 - 百花齐放",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 439765,
-          "name": "铭刻披风 - 强化横扫",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 439767,
-          "name": "铭刻披风 - 生命之树",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 439770,
-          "name": "铭刻披风 - 星辰坠落",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453689,
-          "name": "铭刻戒指 - 锤类武器专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453690,
-          "name": "铭刻戒指 - 匕首专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453691,
-          "name": "铭刻戒指 - 拳套专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453694,
-          "name": "铭刻戒指 - 长柄军械专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453695,
-          "name": "铭刻戒指 - 奥术专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453698,
-          "name": "铭刻戒指 - 自然专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 453703,
-          "name": "铭刻戒指 - 野性战斗专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 459313,
-          "name": "铭刻戒指 - 防御专精符文",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 468761,
-          "name": "铭刻戒指 - 治疗专精",
-          "reason": "符文铭刻配方"
-        },
-        {
-          "spellId": 468763,
-          "name": "铭刻戒指 - 冥想专精",
-          "reason": "符文铭刻配方"
-        }
+      "source": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71427&locale=enUS",
+      "traitTreeId": 1089,
+      "skillLines": [
+        134,
+        573,
+        574
       ],
+      "includedCount": 228,
+      "customCount": 0,
+      "familyCount": 70,
+      "maxIndex": 70,
+      "rankedFamilyCount": 36,
+      "fetchedAt": "2026-12-15T15:20:53+08:00",
       "spells": [
         {
           "spellId": 99,
@@ -14510,7 +12258,7 @@
         {
           "spellId": 769,
           "index": 19,
-          "name": "横扫",
+          "name": "挥击",
           "Rank": 3,
           "family": "Swipe",
           "custom": false
@@ -14542,7 +12290,7 @@
         {
           "spellId": 779,
           "index": 19,
-          "name": "横扫",
+          "name": "挥击",
           "Rank": 1,
           "family": "Swipe",
           "custom": false
@@ -14550,7 +12298,7 @@
         {
           "spellId": 780,
           "index": 19,
-          "name": "横扫",
+          "name": "挥击",
           "Rank": 2,
           "family": "Swipe",
           "custom": false
@@ -14606,7 +12354,7 @@
         {
           "spellId": 1079,
           "index": 26,
-          "name": "割裂",
+          "name": "撕扯",
           "Rank": 1,
           "family": "Rip",
           "custom": false
@@ -14646,7 +12394,7 @@
         {
           "spellId": 1822,
           "index": 30,
-          "name": "斜掠",
+          "name": "扫击",
           "Rank": 1,
           "family": "Rake",
           "custom": false
@@ -14654,7 +12402,7 @@
         {
           "spellId": 1823,
           "index": 30,
-          "name": "斜掠",
+          "name": "扫击",
           "Rank": 2,
           "family": "Rake",
           "custom": false
@@ -14662,7 +12410,7 @@
         {
           "spellId": 1824,
           "index": 30,
-          "name": "斜掠",
+          "name": "扫击",
           "Rank": 3,
           "family": "Rake",
           "custom": false
@@ -14862,7 +12610,7 @@
         {
           "spellId": 5211,
           "index": 16,
-          "name": "猛击",
+          "name": "重击",
           "Rank": 1,
           "family": "Bash",
           "custom": false
@@ -14902,7 +12650,7 @@
         {
           "spellId": 5229,
           "index": 14,
-          "name": "激怒",
+          "name": "狂怒",
           "Rank": 1,
           "family": "Enrage",
           "custom": false
@@ -14998,7 +12746,7 @@
         {
           "spellId": 6798,
           "index": 16,
-          "name": "猛击",
+          "name": "重击",
           "Rank": 2,
           "family": "Bash",
           "custom": false
@@ -15014,7 +12762,7 @@
         {
           "spellId": 6807,
           "index": 12,
-          "name": "重殴",
+          "name": "槌击",
           "Rank": 1,
           "family": "Maul",
           "custom": false
@@ -15022,7 +12770,7 @@
         {
           "spellId": 6808,
           "index": 12,
-          "name": "重殴",
+          "name": "槌击",
           "Rank": 2,
           "family": "Maul",
           "custom": false
@@ -15030,7 +12778,7 @@
         {
           "spellId": 6809,
           "index": 12,
-          "name": "重殴",
+          "name": "槌击",
           "Rank": 3,
           "family": "Maul",
           "custom": false
@@ -15222,7 +12970,7 @@
         {
           "spellId": 8972,
           "index": 12,
-          "name": "重殴",
+          "name": "槌击",
           "Rank": 4,
           "family": "Maul",
           "custom": false
@@ -15230,7 +12978,7 @@
         {
           "spellId": 8983,
           "index": 16,
-          "name": "猛击",
+          "name": "重击",
           "Rank": 3,
           "family": "Bash",
           "custom": false
@@ -15278,7 +13026,7 @@
         {
           "spellId": 9492,
           "index": 26,
-          "name": "割裂",
+          "name": "撕扯",
           "Rank": 2,
           "family": "Rip",
           "custom": false
@@ -15286,7 +13034,7 @@
         {
           "spellId": 9493,
           "index": 26,
-          "name": "割裂",
+          "name": "撕扯",
           "Rank": 3,
           "family": "Rip",
           "custom": false
@@ -15302,7 +13050,7 @@
         {
           "spellId": 9745,
           "index": 12,
-          "name": "重殴",
+          "name": "槌击",
           "Rank": 5,
           "family": "Maul",
           "custom": false
@@ -15334,7 +13082,7 @@
         {
           "spellId": 9752,
           "index": 26,
-          "name": "割裂",
+          "name": "撕扯",
           "Rank": 4,
           "family": "Rip",
           "custom": false
@@ -15342,7 +13090,7 @@
         {
           "spellId": 9754,
           "index": 19,
-          "name": "横扫",
+          "name": "挥击",
           "Rank": 4,
           "family": "Swipe",
           "custom": false
@@ -15558,7 +13306,7 @@
         {
           "spellId": 9880,
           "index": 12,
-          "name": "重殴",
+          "name": "槌击",
           "Rank": 6,
           "family": "Maul",
           "custom": false
@@ -15566,7 +13314,7 @@
         {
           "spellId": 9881,
           "index": 12,
-          "name": "重殴",
+          "name": "槌击",
           "Rank": 7,
           "family": "Maul",
           "custom": false
@@ -15614,7 +13362,7 @@
         {
           "spellId": 9894,
           "index": 26,
-          "name": "割裂",
+          "name": "撕扯",
           "Rank": 5,
           "family": "Rip",
           "custom": false
@@ -15622,7 +13370,7 @@
         {
           "spellId": 9896,
           "index": 26,
-          "name": "割裂",
+          "name": "撕扯",
           "Rank": 6,
           "family": "Rip",
           "custom": false
@@ -15646,7 +13394,7 @@
         {
           "spellId": 9904,
           "index": 30,
-          "name": "斜掠",
+          "name": "扫击",
           "Rank": 4,
           "family": "Rake",
           "custom": false
@@ -15662,7 +13410,7 @@
         {
           "spellId": 9908,
           "index": 19,
-          "name": "横扫",
+          "name": "挥击",
           "Rank": 5,
           "family": "Swipe",
           "custom": false
@@ -15871,7 +13619,7 @@
           "spellId": 22568,
           "index": 38,
           "name": "凶猛撕咬",
-          "Rank": 1,
+          "Rank": 2,
           "family": "Ferocious Bite",
           "custom": false
         },
@@ -15887,7 +13635,7 @@
           "spellId": 22827,
           "index": 38,
           "name": "凶猛撕咬",
-          "Rank": 2,
+          "Rank": 3,
           "family": "Ferocious Bite",
           "custom": false
         },
@@ -15895,7 +13643,7 @@
           "spellId": 22828,
           "index": 38,
           "name": "凶猛撕咬",
-          "Rank": 3,
+          "Rank": 4,
           "family": "Ferocious Bite",
           "custom": false
         },
@@ -15903,7 +13651,7 @@
           "spellId": 22829,
           "index": 38,
           "name": "凶猛撕咬",
-          "Rank": 4,
+          "Rank": 5,
           "family": "Ferocious Bite",
           "custom": false
         },
@@ -15921,7 +13669,7 @@
           "name": "狂暴回复",
           "Rank": 1,
           "family": "Frenzied Regeneration",
-          "custom": true
+          "custom": false
         },
         {
           "spellId": 24858,
@@ -15999,14 +13747,14 @@
           "spellId": 31018,
           "index": 38,
           "name": "凶猛撕咬",
-          "Rank": 5,
+          "Rank": 6,
           "family": "Ferocious Bite",
           "custom": false
         },
         {
           "spellId": 407995,
           "index": 54,
-          "name": "Primal Bite",
+          "name": "原始撕咬",
           "Rank": 1,
           "family": "Primal Bite",
           "custom": false
@@ -16053,17 +13801,17 @@
         },
         {
           "spellId": 411128,
-          "index": 19,
+          "index": 70,
           "name": "横扫",
           "Rank": 1,
-          "family": "Swipe",
+          "family": "Swipe (Cat)",
           "custom": false
         },
         {
           "spellId": 414644,
           "index": 60,
           "name": "割伤",
-          "Rank": 1,
+          "Rank": 3,
           "family": "Lacerate",
           "custom": false
         },
@@ -16175,7 +13923,7 @@
           "spellId": 1235826,
           "index": 60,
           "name": "割伤",
-          "Rank": 2,
+          "Rank": 4,
           "family": "Lacerate",
           "custom": false
         },
@@ -16183,7 +13931,7 @@
           "spellId": 1235827,
           "index": 60,
           "name": "割伤",
-          "Rank": 3,
+          "Rank": 5,
           "family": "Lacerate",
           "custom": false
         },
@@ -16222,7 +13970,7 @@
         {
           "spellId": 1238069,
           "index": 54,
-          "name": "Primal Bite",
+          "name": "原始撕咬",
           "Rank": 2,
           "family": "Primal Bite",
           "custom": false
@@ -16230,16 +13978,8 @@
         {
           "spellId": 1238070,
           "index": 54,
-          "name": "Primal Bite",
+          "name": "原始撕咬",
           "Rank": 3,
-          "family": "Primal Bite",
-          "custom": false
-        },
-        {
-          "spellId": 1238073,
-          "index": 54,
-          "name": "Primal Bite",
-          "Rank": 4,
           "family": "Primal Bite",
           "custom": false
         },
@@ -16270,9 +14010,33 @@
         {
           "spellId": 1322605,
           "index": 69,
-          "name": "Shifting Power",
+          "name": "变形之力",
           "Rank": 1,
           "family": "Shifting Power",
+          "custom": false
+        },
+        {
+          "spellId": 1328616,
+          "index": 60,
+          "name": "割伤",
+          "Rank": 2,
+          "family": "Lacerate",
+          "custom": false
+        },
+        {
+          "spellId": 1328617,
+          "index": 60,
+          "name": "割伤",
+          "Rank": 1,
+          "family": "Lacerate",
+          "custom": false
+        },
+        {
+          "spellId": 1328618,
+          "index": 38,
+          "name": "凶猛撕咬",
+          "Rank": 1,
+          "family": "Ferocious Bite",
           "custom": false
         }
       ]

@@ -3,7 +3,7 @@ using System.Drawing.Drawing2D;
 using System.Globalization;
 using Svg;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 将嵌入的单色 SVG（Bootstrap Icons，fill=currentColor）按指定尺寸和颜色光栅化。

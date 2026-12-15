@@ -255,12 +255,15 @@ local stateBlockGetters = {
     },
     -- 职业特殊状态
     ["特殊"] = {
+        ["雄鹰数量"] = function(self) local count = self:GetEaglePixels(); return count end,
+        ["雄鹰时间"] = function(self) local _, time = self:GetEaglePixels(); return time end,
         ["计时器"] = function() return state.timer or 0 end,
         ["循环计时器"] = function() return state.loopTimer or 0 end,
         ["倒数"] = function() return state.playerCountdown or 0 end,
         ["战斗计时(秒)"] = function() return state.combatTimerSec or 0 end,
         ["战斗计时(分)"] = function() return state.combatTimerMin or 0 end,
         ["姿态"] = function() return state.shapeshiftFormID or 0 end,
+        ["在背后"] = function() return state.behindTarget == false and 0 or (1 / 255) end,
     },
     ["能量"] = {
         ["符文"] = function() return GetRunePixel() end,
@@ -389,7 +392,68 @@ local rgbSpellUnits = {
     ["首领4"] = "boss4", ["首领5"] = "boss5",
 }
 
+local rawValueUnits = {
+    ["状态"] = "player",
+    ["目标"] = "target",
+    ["焦点"] = "focus",
+    ["鼠标"] = "mouseover",
+    ["宠物"] = "pet",
+    ["首领1"] = "boss1",
+    ["首领2"] = "boss2",
+    ["首领3"] = "boss3",
+    ["首领4"] = "boss4",
+    ["首领5"] = "boss5",
+}
+
+local rawHealthFieldApis = {
+    ["当前生命值"] = "UnitHealth",
+    ["最大生命值"] = "UnitHealthMax",
+    ["治疗预估"] = "UnitGetIncomingHeals",
+    ["治疗吸收"] = "UnitGetTotalHealAbsorbs",
+}
+
+local function WriteRawRgbNumber(self, index, value)
+    if not issecretvalue(value) then
+        local encoded = 0
+        if type(value) == "number" and value == value then
+            encoded = math.floor(math.max(0, math.min(0xFFFFFF, value)))
+        end
+        self:ClearRgbSpellPixel(index)
+        self:CreateNumberTexture(index, encoded)
+        return
+    end
+    if not self:RefreshRgbNumberPixel(index, value) then
+        self:ClearRgbSpellPixel(index)
+        self:CreateNumberTexture(index, 0)
+    end
+end
+
 function Shingen:UpdateStateBlock(category, name)
+    local unit = category == "能量" and "player" or rawValueUnits[category]
+    local healthApiName = category ~= "能量" and rawHealthFieldApis[name] or nil
+    local isManaRaw = category == "能量" and (name == "当前法力值" or name == "最大法力值")
+    if unit and (healthApiName or isManaRaw) then
+        local key = (category == "状态" or category == "能量") and name or category .. name
+        local index = self.blocks and self.blocks.state and self.blocks.state[key]
+        if index then
+            local value = 0
+            if isManaRaw then
+                local manaApi = name == "当前法力值" and UnitPower or UnitPowerMax
+                if type(manaApi) == "function" then
+                    local ok, raw = pcall(manaApi, unit, 0)
+                    if ok then value = raw end
+                end
+            else
+                local api = _G[healthApiName]
+                if type(api) == "function" and UnitExists(unit) then
+                    local ok, raw = pcall(api, unit)
+                    if ok then value = raw end
+                end
+            end
+            WriteRawRgbNumber(self, index, value)
+        end
+        return
+    end
     if category == "特殊" and (name == "主手临时附魔" or name == "副手临时附魔") then
         local index = self.blocks and self.blocks.state and self.blocks.state[name]
         if not index then return end

@@ -1,7 +1,7 @@
 using System.Drawing;
 using System.Globalization;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 图形化编辑 Fuyutsui core/classmacros.lua 的 ClassMacros
@@ -18,8 +18,13 @@ public sealed class ClassMacrosEditorControl : UserControl
     private readonly List<ClassListItem> _classItems = new();
     private readonly Label _pathLabel = new();
     private readonly Label _statusLabel = new();
+    private readonly UiStatusPill _statusPill = new() { AutoSize = true };
     private readonly ToolTip _toolTip = new();
-    private readonly Label _offsetLabel = new();
+    private readonly UiStatusPill _dynamicSlotsPill = new() { AutoSize = true, ShowDot = false };
+    private readonly UiStatusPill _staticSlotsPill = new() { AutoSize = true, ShowDot = false };
+    private readonly UiStatusPill _specialSlotsPill = new() { AutoSize = true, ShowDot = false };
+    private readonly UiStatusPill _totalSlotsPill = new() { AutoSize = true };
+    private readonly MacroCapacityBar _capacityBar = new();
     private readonly Button _reloadButton;
     private readonly Button _saveButton;
 
@@ -39,22 +44,85 @@ public sealed class ClassMacrosEditorControl : UserControl
     private bool _updatingDerivedColumns;
     private bool _dirty;
 
+    private readonly bool _embeddedInConfig;
+    private Action<int>? _selectSectionTab;
+    private int? _preferredClassId;
+    private int _lastDynamicCount;
+    private int _lastStaticCount;
+    private int _lastSpecialCount;
+    private int _lastTotalSlots;
+
     internal event Action<bool>? DirtyStateChanged;
+    internal event Action<string, UiToastKind>? ToastRequested;
+    internal event Action? CountsChanged;
     internal bool HasUnsavedChanges => _dirty;
 
     public ClassMacrosEditorControl(
         Func<string?> resolveClassMacrosPath,
         Func<string, int, Task<ClassConfigPostSaveResult>> updateConfigAsync,
-        Func<string>? resolveDataVersion = null)
+        Func<string>? resolveDataVersion = null,
+        bool embeddedInConfig = false)
     {
         _resolveClassMacrosPath = resolveClassMacrosPath;
         _updateConfigAsync = updateConfigAsync;
         _resolveDataVersion = resolveDataVersion ?? (() => "Retail");
+        _embeddedInConfig = embeddedInConfig;
         _reloadButton = UiTheme.CreateButton("刷新", UiTheme.ButtonKind.Secondary);
         _saveButton = UiTheme.CreateButton("保存", UiTheme.ButtonKind.Primary);
         InitializeComponent();
         SpellIconCatalog.CatalogChanged += OnSpellIconCatalogChanged;
         ReloadFromAddon();
+    }
+
+    internal void SelectMacroSection(int index)
+        => _selectSectionTab?.Invoke(index);
+
+    internal (int DynamicCount, int StaticCount, int SpecialCount, int TotalSlots) GetMacroCounts()
+        => (_lastDynamicCount, _lastStaticCount, _lastSpecialCount, _lastTotalSlots);
+
+    internal bool TrySelectClass(int classId)
+    {
+        _preferredClassId = classId;
+        var index = _classItems.FindIndex(item => item.ClassId == classId);
+        if (index < 0)
+        {
+            return true;
+        }
+
+        if (_currentClassId == classId)
+        {
+            return true;
+        }
+
+        var previousClassId = _currentClassId;
+        _suppressUi = true;
+        try
+        {
+            _classStrip.SelectIndex(index);
+        }
+        finally
+        {
+            _suppressUi = false;
+        }
+
+        SelectClassFromStrip();
+        return _currentClassId == classId || previousClassId == classId;
+    }
+
+    internal void TriggerSave()
+    {
+        if (_saveButton.Enabled)
+        {
+            _saveButton.PerformClick();
+        }
+    }
+
+    internal void TriggerReload()
+    {
+        if (_reloadButton.Enabled)
+        {
+            _reloadButton.PerformClick();
+        }
     }
 
     protected override void Dispose(bool disposing)
@@ -70,9 +138,17 @@ public sealed class ClassMacrosEditorControl : UserControl
     private void InitializeComponent()
     {
         Dock = DockStyle.Fill;
-        BackColor = UiTheme.Surface;
+        BackColor = _embeddedInConfig ? UiTheme.SurfaceRaised : UiTheme.Surface;
         ForeColor = UiTheme.Text;
-        Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
+        Font = UiTheme.CreateUiFont(9F);
+
+        if (_embeddedInConfig)
+        {
+            var embeddedEditor = BuildEditor();
+            embeddedEditor.Dock = DockStyle.Fill;
+            Controls.Add(embeddedEditor);
+            return;
+        }
 
         _classStrip.SelectionChanged += (_, _) =>
         {
@@ -195,52 +271,51 @@ public sealed class ClassMacrosEditorControl : UserControl
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            BackColor = UiTheme.Surface,
+            BackColor = _embeddedInConfig ? UiTheme.SurfaceRaised : UiTheme.Surface,
             ColumnCount = 1,
             RowCount = 3,
             Margin = new Padding(0)
         };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 80));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-        _offsetLabel.Dock = DockStyle.Fill;
-        _offsetLabel.AutoSize = false;
-        _offsetLabel.ForeColor = UiTheme.Muted;
-        _offsetLabel.BackColor = Color.Transparent;
-        _offsetLabel.TextAlign = ContentAlignment.MiddleLeft;
-        _offsetLabel.Padding = new Padding(14, 0, 14, 0);
-        _offsetLabel.Margin = new Padding(0);
-        _offsetLabel.AutoEllipsis = true;
-        _offsetLabel.Text = "创建顺序：动态宏（每项 40 槽）→ 静态宏 → 特殊宏；空字符串保留槽位";
-        root.Controls.Add(_offsetLabel, 0, 0);
-
+        root.Controls.Add(BuildCapacityStrip(), 0, 0);
         root.Controls.Add(BuildSectionTabs(), 0, 1);
 
         var actionRow = new UiCardPanel
         {
             Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 2,
             RowCount = 1,
-            Margin = new Padding(0, UiTheme.PageGap, 0, 0),
-            Padding = new Padding(UiTheme.CardPadding, 10, UiTheme.CardPadding, 10)
+            Margin = new Padding(0, 8, 0, 0),
+            Padding = new Padding(14, 8, 14, 8)
         };
         actionRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        actionRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 228));
+        actionRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        actionRow.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         var actions = new FlowLayoutPanel
         {
-            Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Anchor = AnchorStyles.Right,
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
             BackColor = Color.Transparent,
-            Margin = new Padding(0)
+            Margin = new Padding(12, 0, 0, 0)
         };
         StyleActionButton(_reloadButton);
         StyleActionButton(_saveButton);
         _reloadButton.Margin = new Padding(0, 0, 8, 0);
         _saveButton.Margin = new Padding(0);
-        _reloadButton.Click += (_, _) => ReloadFromAddon();
+        _reloadButton.Click += (_, _) =>
+        {
+            ReloadFromAddon();
+            ToastRequested?.Invoke("已从项目插件重新加载职业宏", UiToastKind.Info);
+        };
         _saveButton.Click += async (_, _) => await SaveAndUpdateAsync();
         _toolTip.SetToolTip(_reloadButton, "从当前项目插件重新加载宏 (F5)");
         _toolTip.SetToolTip(_saveButton, "保存宏并同步游戏 (Ctrl+S)");
@@ -252,64 +327,135 @@ public sealed class ClassMacrosEditorControl : UserControl
         return root;
     }
 
+    private Control BuildCapacityStrip()
+    {
+        var strip = new UiCardPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 3,
+            RowCount = 1,
+            Margin = new Padding(0, 0, 0, 8),
+            Padding = new Padding(14, 0, 14, 0)
+        };
+        strip.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        strip.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        strip.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        strip.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var pills = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Anchor = AnchorStyles.Left,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            BackColor = Color.Transparent,
+            Margin = Padding.Empty
+        };
+        _dynamicSlotsPill.Margin = new Padding(0, 0, 6, 0);
+        _staticSlotsPill.Margin = new Padding(0, 0, 6, 0);
+        _specialSlotsPill.Margin = new Padding(0);
+        _dynamicSlotsPill.UpdateState("动态宏 0 槽", StatusPillTone.Info, showDot: false);
+        _staticSlotsPill.UpdateState("静态宏 0", StatusPillTone.Neutral, showDot: false);
+        _specialSlotsPill.UpdateState("特殊宏 0", StatusPillTone.Neutral, showDot: false);
+        _toolTip.SetToolTip(_dynamicSlotsPill, "职业动态宏每项占用 40 个团队点名槽位");
+        _toolTip.SetToolTip(_staticSlotsPill, "静态宏每项占 1 槽；空字符串保留槽位");
+        _toolTip.SetToolTip(_specialSlotsPill, "特殊宏每项占 1 槽；空字符串保留槽位");
+        pills.Controls.Add(_dynamicSlotsPill);
+        pills.Controls.Add(_staticSlotsPill);
+        pills.Controls.Add(_specialSlotsPill);
+
+        _capacityBar.Dock = DockStyle.Fill;
+        _capacityBar.Margin = new Padding(16, 0, 14, 0);
+
+        _totalSlotsPill.Anchor = AnchorStyles.Right;
+        _totalSlotsPill.Font = UiTheme.CreateMonoFont(8.5F, FontStyle.Bold);
+        _totalSlotsPill.UpdateState($"0 / {FuyutsuiKeymapConverter.MacroSlotCapacity}", StatusPillTone.Accent);
+        _toolTip.SetToolTip(_totalSlotsPill, "创建顺序：动态宏（每项 40 槽）→ 静态宏 → 特殊宏；空字符串保留槽位");
+
+        strip.Controls.Add(pills, 0, 0);
+        strip.Controls.Add(_capacityBar, 1, 0);
+        strip.Controls.Add(_totalSlotsPill, 2, 0);
+        return strip;
+    }
+
     private Control BuildFooterInfo()
     {
         var info = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             BackColor = Color.Transparent,
             ColumnCount = 2,
-            RowCount = 2,
-            Margin = new Padding(0)
+            RowCount = 1,
+            Margin = Padding.Empty
         };
-        info.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 56));
+        info.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         info.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        info.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-        info.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        info.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-        info.Controls.Add(CreateFieldCaption("状态"), 0, 0);
-        ConfigureInfoLabel(_statusLabel, UiTheme.Muted);
+        _statusPill.Anchor = AnchorStyles.Left;
+        _statusPill.Margin = new Padding(0, 0, 12, 0);
+        _statusPill.UpdateState("就绪", StatusPillTone.Neutral);
         _statusLabel.Text = "点击刷新以加载项目插件的 core\\classmacros.lua";
-        _statusLabel.TextChanged += (_, _) => _toolTip.SetToolTip(_statusLabel, _statusLabel.Text);
-        _toolTip.SetToolTip(_statusLabel, _statusLabel.Text);
-        info.Controls.Add(_statusLabel, 1, 0);
+        _statusLabel.TextChanged += (_, _) =>
+        {
+            SyncFooterStatusPill();
+            _toolTip.SetToolTip(_statusPill, _statusLabel.Text);
+        };
+        _toolTip.SetToolTip(_statusPill, _statusLabel.Text);
 
-        info.Controls.Add(CreateFieldCaption("路径"), 0, 1);
-        ConfigureInfoLabel(_pathLabel, UiTheme.Text);
+        _pathLabel.AutoSize = false;
+        _pathLabel.Dock = DockStyle.None;
+        _pathLabel.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        _pathLabel.Height = UiTheme.Scale(this, 22);
+        _pathLabel.ForeColor = UiTheme.Muted;
+        _pathLabel.BackColor = Color.Transparent;
+        _pathLabel.Font = UiTheme.CreateMonoFont(8.5F);
+        _pathLabel.TextAlign = ContentAlignment.MiddleLeft;
+        _pathLabel.AutoEllipsis = true;
+        _pathLabel.Margin = Padding.Empty;
         _pathLabel.Text = "未加载";
         _pathLabel.TextChanged += (_, _) => _toolTip.SetToolTip(_pathLabel, _pathLabel.Text);
         _toolTip.SetToolTip(_pathLabel, _pathLabel.Text);
-        info.Controls.Add(_pathLabel, 1, 1);
+
+        info.Controls.Add(_statusPill, 0, 0);
+        info.Controls.Add(_pathLabel, 1, 0);
         return info;
+    }
+
+    private void SyncFooterStatusPill()
+    {
+        var text = _statusLabel.Text;
+        if (_dirty || text.Contains("未保存", StringComparison.Ordinal))
+        {
+            _statusPill.UpdateState("未保存修改", StatusPillTone.Warning);
+        }
+        else if (text.Contains("失败", StringComparison.Ordinal))
+        {
+            _statusPill.UpdateState("同步/保存异常", StatusPillTone.Danger);
+        }
+        else if (text.Contains("已保存", StringComparison.Ordinal))
+        {
+            _statusPill.UpdateState("已保存", StatusPillTone.Success);
+        }
+        else if (text.Contains("正在", StringComparison.Ordinal))
+        {
+            _statusPill.UpdateState("同步中…", StatusPillTone.Info);
+        }
+        else if (text.Contains("未找到", StringComparison.Ordinal))
+        {
+            _statusPill.UpdateState("未就绪", StatusPillTone.Warning);
+        }
+        else
+        {
+            _statusPill.UpdateState("可编辑", StatusPillTone.Accent);
+        }
     }
 
     private Control BuildSectionTabs()
     {
-        var root = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = UiTheme.Surface,
-            ColumnCount = 1,
-            RowCount = 2,
-            Margin = new Padding(0)
-        };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, UiTheme.TabBarHeight));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-
-        var tabBar = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = UiTheme.Surface,
-            ColumnCount = 3,
-            RowCount = 1,
-            Margin = new Padding(0, 0, 0, 8),
-            Padding = new Padding(0)
-        };
-        for (var i = 0; i < 3; i++)
-        {
-            tabBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33f));
-        }
-
         var contentCard = new UiCardPanel
         {
             Dock = DockStyle.Fill,
@@ -351,26 +497,63 @@ public sealed class ClassMacrosEditorControl : UserControl
             contentHost.Controls.Add(page);
         }
 
-        var tabs = new UiPillTab[3];
+        var tabs = _embeddedInConfig ? [] : new UiPillTab[3];
         var selectedIndex = -1;
         void SelectTab(int index)
         {
-            if (selectedIndex == index)
+            if (index < 0 || index >= pages.Length || selectedIndex == index)
             {
                 return;
             }
 
             selectedIndex = index;
-            for (var i = 0; i < tabs.Length; i++)
+            for (var i = 0; i < pages.Length; i++)
             {
                 var selected = i == index;
-                tabs[i].Selected = selected;
+                if (i < tabs.Length)
+                {
+                    tabs[i].Selected = selected;
+                }
                 pages[i].Visible = selected;
                 if (selected)
                 {
                     pages[i].BringToFront();
+                    pages[i].PerformLayout();
                 }
             }
+        }
+
+        _selectSectionTab = SelectTab;
+
+        if (_embeddedInConfig)
+        {
+            SelectTab(0);
+            return contentCard;
+        }
+
+        var root = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = UiTheme.Surface,
+            ColumnCount = 1,
+            RowCount = 2,
+            Margin = new Padding(0)
+        };
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, UiTheme.TabBarHeight));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var tabBar = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = UiTheme.Surface,
+            ColumnCount = 3,
+            RowCount = 1,
+            Margin = new Padding(0, 0, 0, 8),
+            Padding = new Padding(0)
+        };
+        for (var i = 0; i < 3; i++)
+        {
+            tabBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33f));
         }
 
         var titles = new[] { "动态宏", "静态宏", "特殊宏" };
@@ -640,30 +823,6 @@ public sealed class ClassMacrosEditorControl : UserControl
             TextAlign = ContentAlignment.MiddleLeft
         };
 
-    private static Label CreateFieldCaption(string text)
-        => new()
-        {
-            Text = text,
-            Dock = DockStyle.Fill,
-            AutoSize = false,
-            ForeColor = UiTheme.Muted,
-            BackColor = Color.Transparent,
-            TextAlign = ContentAlignment.MiddleLeft,
-            Margin = new Padding(0),
-            AutoEllipsis = true
-        };
-
-    private static void ConfigureInfoLabel(Label label, Color foreColor)
-    {
-        label.Dock = DockStyle.Fill;
-        label.AutoSize = false;
-        label.ForeColor = foreColor;
-        label.BackColor = Color.Transparent;
-        label.TextAlign = ContentAlignment.MiddleLeft;
-        label.AutoEllipsis = true;
-        label.Margin = new Padding(0);
-    }
-
     public void ReloadFromAddon()
     {
         if (_dirty && !ConfirmDiscard())
@@ -738,7 +897,10 @@ public sealed class ClassMacrosEditorControl : UserControl
             _statusLabel.Text = $"已加载 {_document.Classes.Count} 个职业宏表";
             if (_classItems.Count > 0)
             {
-                _classStrip.SelectIndex(0);
+                var preferredIndex = _preferredClassId is { } preferred
+                    ? _classItems.FindIndex(item => item.ClassId == preferred)
+                    : -1;
+                _classStrip.SelectIndex(preferredIndex >= 0 ? preferredIndex : 0);
             }
         }
         finally
@@ -892,9 +1054,25 @@ public sealed class ClassMacrosEditorControl : UserControl
 
         var dynamicSlots = dynamicCount * GroupStateLayout.SlotCount;
         var totalSlots = dynamicSlots + staticCount + specialCount;
-        _offsetLabel.Text =
-            $"职业动态宏 {dynamicSlots} 个（{dynamicCount} 项 × {GroupStateLayout.SlotCount}）；静态宏 {staticCount} 个；特殊宏 {specialCount} 个；" +
-            $"共 {totalSlots} 个；最多 {FuyutsuiKeymapConverter.MacroSlotCapacity} 个";
+        var capacity = FuyutsuiKeymapConverter.MacroSlotCapacity;
+        var ratio = capacity > 0 ? totalSlots / (float)capacity : 0f;
+        var tone = totalSlots > capacity
+            ? StatusPillTone.Danger
+            : ratio >= 0.85f
+                ? StatusPillTone.Warning
+                : StatusPillTone.Accent;
+
+        _lastDynamicCount = dynamicCount;
+        _lastStaticCount = staticCount;
+        _lastSpecialCount = specialCount;
+        _lastTotalSlots = totalSlots;
+
+        _dynamicSlotsPill.UpdateState($"动态宏 {dynamicSlots} 槽 ({dynamicCount}×40)", StatusPillTone.Info, showDot: false);
+        _staticSlotsPill.UpdateState($"静态宏 {staticCount}", StatusPillTone.Neutral, showDot: false);
+        _specialSlotsPill.UpdateState($"特殊宏 {specialCount}", StatusPillTone.Neutral, showDot: false);
+        _totalSlotsPill.UpdateState($"{totalSlots} / {capacity}", tone);
+        _capacityBar.UpdateRatio(ratio, tone);
+        CountsChanged?.Invoke();
     }
 
     private void CommitCurrentFromUi()
@@ -956,13 +1134,13 @@ public sealed class ClassMacrosEditorControl : UserControl
     {
         if (_document is null)
         {
-            MessageBox.Show("请先刷新并加载 classmacros.lua。", "宏", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            UiContentDialog.Show("请先刷新并加载 classmacros.lua。", "宏", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
         if (_currentClassId is not { } classId)
         {
-            MessageBox.Show("请先选择职业。", "宏", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            UiContentDialog.Show("请先选择职业。", "宏", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -983,7 +1161,7 @@ public sealed class ClassMacrosEditorControl : UserControl
             if (!string.IsNullOrWhiteSpace(updateResult.AddonSyncIssue))
             {
                 _statusLabel.Text = "本地已保存并更新配置，但游戏同步失败";
-                MessageBox.Show(
+                UiContentDialog.Show(
                     $"本地 Lua、该职业的 {updateResult.SavedModuleCount} 个模块及 config/keymap 已保存，"
                     + $"但游戏插件同步未完成：\n{updateResult.AddonSyncIssue}",
                     "游戏同步失败",
@@ -995,14 +1173,21 @@ public sealed class ClassMacrosEditorControl : UserControl
 
             _statusLabel.Text = $"已保存宏及该职业的 {updateResult.SavedModuleCount} 个模块";
             UpdateOffsetHint();
-            var warningText = updateResult.ModuleWarnings.Count == 0
-                ? string.Empty
-                : $"\n\n有 {updateResult.ModuleWarnings.Count} 个模块未携带依赖，详情见日志。";
-            MessageBox.Show(
-                $"已一并保存该职业的 {updateResult.SavedModuleCount} 个模块。{warningText}\n\n请在游戏内重载界面,  /reload",
-                "保存成功",
-                MessageBoxButtons.OK,
-                updateResult.ModuleWarnings.Count == 0 ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+            if (updateResult.ModuleWarnings.Count > 0)
+            {
+                var warningText = $"\n\n有 {updateResult.ModuleWarnings.Count} 个模块未携带依赖，详情见日志。";
+                UiContentDialog.Show(
+                    $"已一并保存该职业的 {updateResult.SavedModuleCount} 个模块。{warningText}\n\n请在游戏内重载界面,  /reload",
+                    "保存成功",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
+            else
+            {
+                ToastRequested?.Invoke(
+                    $"已保存宏及 {updateResult.SavedModuleCount} 个模块，请在游戏内 /reload",
+                    UiToastKind.Success);
+            }
         }
         catch (Exception ex)
         {
@@ -1012,7 +1197,7 @@ public sealed class ClassMacrosEditorControl : UserControl
                 var message = localSaved
                     ? $"本地 Lua 已保存，但后续更新失败：\n{ex.Message}"
                     : ex.Message;
-                MessageBox.Show(message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                UiContentDialog.Show(message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 _statusLabel.Text = localSaved
                     ? $"本地已保存，后续更新失败: {ex.Message}"
                     : $"保存失败: {ex.Message}";
@@ -1044,11 +1229,80 @@ public sealed class ClassMacrosEditorControl : UserControl
 
         _dirty = dirty;
         _saveButton.Enabled = dirty;
+        SyncFooterStatusPill();
         DirtyStateChanged?.Invoke(dirty);
     }
 
+    private sealed class MacroCapacityBar : Control
+    {
+        private float _ratio;
+        private StatusPillTone _tone = StatusPillTone.Accent;
+
+        public MacroCapacityBar()
+        {
+            SetStyle(
+                ControlStyles.AllPaintingInWmPaint
+                | ControlStyles.OptimizedDoubleBuffer
+                | ControlStyles.ResizeRedraw
+                | ControlStyles.UserPaint
+                | ControlStyles.SupportsTransparentBackColor,
+                true);
+            BackColor = Color.Transparent;
+        }
+
+        public void UpdateRatio(float ratio, StatusPillTone tone)
+        {
+            var clamped = Math.Clamp(ratio, 0f, 1f);
+            if (Math.Abs(_ratio - clamped) < 0.001f && _tone == tone)
+            {
+                return;
+            }
+
+            _ratio = clamped;
+            _tone = tone;
+            Invalidate();
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            g.Clear(UiTheme.ResolveEffectiveBackColor(Parent));
+            if (ClientSize.Width <= 8 || ClientSize.Height <= 4)
+            {
+                return;
+            }
+
+            var barH = Math.Max(6, UiTheme.Scale(this, 6));
+            var y = (ClientSize.Height - barH) / 2;
+            var trackRect = new Rectangle(0, y, ClientSize.Width - 1, barH);
+            using (var trackPath = UiTheme.CreateRoundedRectanglePath(trackRect, barH / 2))
+            using (var trackBrush = new SolidBrush(UiTheme.Background))
+            using (var trackBorder = new Pen(UiTheme.CardBorder, 1f))
+            {
+                g.FillPath(trackBrush, trackPath);
+                g.DrawPath(trackBorder, trackPath);
+            }
+
+            var fillW = (int)Math.Round((ClientSize.Width - 1) * _ratio);
+            if (fillW > 2)
+            {
+                var fillRect = new Rectangle(0, y, Math.Max(barH, fillW), barH);
+                var accent = _tone switch
+                {
+                    StatusPillTone.Danger => UiTheme.Danger,
+                    StatusPillTone.Warning => UiTheme.Warning,
+                    _ => UiTheme.Accent
+                };
+                using var fillPath = UiTheme.CreateRoundedRectanglePath(fillRect, barH / 2);
+                using var fillBrush = new SolidBrush(accent);
+                g.FillPath(fillBrush, fillPath);
+            }
+        }
+    }
+
     private bool ConfirmDiscard()
-        => MessageBox.Show("当前修改尚未保存，确定丢弃吗？", "宏", MessageBoxButtons.YesNo, MessageBoxIcon.Question)
+        => UiContentDialog.Show("当前修改尚未保存，确定丢弃吗？", "宏", MessageBoxButtons.YesNo, MessageBoxIcon.Question)
            == DialogResult.Yes;
 
     private void SelectClassInList(string? classFile)

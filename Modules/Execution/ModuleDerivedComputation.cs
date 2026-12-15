@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 // 动态数值、公式、自定义共用依赖图；页签顺序不再限制它们之间的引用方向。
 internal sealed class ModuleDerivedComputation

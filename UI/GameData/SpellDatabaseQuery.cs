@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Shigure;
+namespace Core;
 
 internal readonly record struct SpellDatabaseRange(int SourceIndex, int Count);
 

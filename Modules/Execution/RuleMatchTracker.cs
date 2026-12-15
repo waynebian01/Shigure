@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 internal sealed class RuleMatchTracker(TimeProvider timeProvider)
 {

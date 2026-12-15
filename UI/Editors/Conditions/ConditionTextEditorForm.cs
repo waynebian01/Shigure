@@ -1,9 +1,9 @@
 using System.Drawing;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>直接编辑完整条件表达式。</summary>
-internal sealed class ConditionTextEditorForm : Form
+internal sealed class ConditionTextEditorForm : UiFluentDialogForm
 {
     private readonly TextBox _conditionBox = new UiThemedTextBox();
     public string ConditionText { get; private set; } = string.Empty;
@@ -54,6 +54,7 @@ internal sealed class ConditionTextEditorForm : Form
         }, 0, 1);
 
         UiTheme.StyleTextBox(_conditionBox);
+        _conditionBox.Font = UiTheme.CreateMonoFont(9.5F);
         _conditionBox.Dock = DockStyle.Fill;
         _conditionBox.Multiline = true;
         _conditionBox.AcceptsReturn = true;
@@ -104,6 +105,7 @@ internal sealed class ConditionTextEditorForm : Form
 
         AcceptButton = saveButton;
         CancelButton = cancelButton;
+        InstallFluentChrome(resizable: true, allowMaximize: false);
     }
 
     protected override void OnHandleCreated(EventArgs e)

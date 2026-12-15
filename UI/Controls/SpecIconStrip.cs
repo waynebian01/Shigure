@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 顶部横向专精图标条：图标固定尺寸、自左向右顺序排布；尺寸与 ClassIconStrip 一致。
@@ -261,13 +261,6 @@ internal sealed class SpecIconStrip : Panel
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
 
             var bounds = ClientRectangle;
-            if (_selected || _hovered)
-            {
-                var fill = _selected ? UiTheme.Hover : UiTheme.Field;
-                using var brush = new SolidBrush(fill);
-                g.FillRectangle(brush, bounds);
-            }
-
             var drawnIconSize = Math.Min(
                 UiTheme.Scale(this, IconSize),
                 Math.Min(bounds.Width, bounds.Height) - UiTheme.Scale(this, 4));
@@ -279,31 +272,39 @@ internal sealed class SpecIconStrip : Panel
                 drawnIconSize,
                 drawnIconSize);
 
+            var frame = new Rectangle(
+                iconBounds.X,
+                iconBounds.Y,
+                Math.Max(1, iconBounds.Width - 1),
+                Math.Max(1, iconBounds.Height - 1));
+            var radius = UiTheme.RoundedIconRadius(this, frame);
+            using var shape = UiTheme.CreateRoundedRectanglePath(frame, radius);
+            if (_selected || _hovered)
+            {
+                using var brush = new SolidBrush(_selected ? UiTheme.Hover : UiTheme.Field);
+                g.FillPath(brush, shape);
+            }
+
             var icon = UiTheme.GetSpecIcon(ClassId, SpecId);
             if (icon is not null)
             {
-                g.DrawImage(icon, iconBounds);
+                UiTheme.DrawImageRounded(g, icon, frame, radius);
             }
             else
             {
                 using var placeholder = new SolidBrush(UiTheme.Field);
-                g.FillRectangle(placeholder, iconBounds);
+                g.FillPath(placeholder, shape);
                 TextRenderer.DrawText(
                     g,
                     "?",
                     Font,
-                    iconBounds,
+                    frame,
                     _selected ? UiTheme.Text : UiTheme.Muted,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             }
 
-            using var border = new Pen(_selected ? UiTheme.Accent : UiTheme.Border);
-            g.DrawRectangle(
-                border,
-                iconBounds.X,
-                iconBounds.Y,
-                iconBounds.Width - 1,
-                iconBounds.Height - 1);
+            using var border = new Pen(_selected ? UiTheme.Accent : _hovered ? UiTheme.CardTopHighlight : UiTheme.Border, _selected ? 2f : 1f);
+            g.DrawPath(border, shape);
         }
     }
 }

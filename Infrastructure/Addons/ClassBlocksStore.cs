@@ -1,9 +1,9 @@
 ﻿using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using static Shigure.LuaLiteParser;
+using static Core.LuaLiteParser;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 读写 Fuyutsui class/*.lua 中的 ClassBlocks（states/auras/spells/items/group/nameplates），
@@ -88,7 +88,10 @@ internal static class ClassBlocksStore
         };
 
         public List<AuraEntry> PlayerAuras { get; } = new();
+        public Dictionary<int, PlayerDebuffSlot> PlayerDebuffs { get; set; } = new();
         public List<ItemEntry> Items { get; } = new();
+        public Dictionary<int, EquippedItemSlot> EquippedItems { get; set; } = new();
+        public TraitsConfig? Traits { get; set; }
         public List<AuraEntry> TargetHarmfulAuras { get; } = new();
         public List<AuraEntry> TargetHelpfulAuras { get; } = new();
         public List<AuraEntry> FocusHarmfulAuras { get; } = new();
@@ -147,6 +150,7 @@ internal static class ClassBlocksStore
     {
         public List<string> State { get; } = new();
         public List<GroupAuraEntry> Auras { get; } = new();
+        public Dictionary<int, GroupDebuffSlot> Debuffs { get; set; } = new();
     }
 
     public sealed class GroupAuraEntry
@@ -627,6 +631,8 @@ internal static class ClassBlocksStore
             || spec.GetTable("override") is not null
             || spec.GetBool("timeline") is not null
             || spec.GetTable("items") is not null
+            || spec.GetTable("equippedItems") is not null
+            || spec.GetTable("traits") is not null
             || spec.GetTable("group") is not null
             || spec.GetTable("nameplates") is not null;
 
@@ -680,7 +686,13 @@ internal static class ClassBlocksStore
                 || Enumerable.Range(1, 5).Any(index => auras.GetTable($"boss{index}") is not null);
             if (nested)
             {
-                AppendAuraList(auras.GetTable("player"), result.PlayerAuras);
+                if (auras.GetTable("player") is { } player)
+                {
+                    var helpful = player.GetTable("helpful");
+                    var harmful = player.GetTable("harmful");
+                    AppendAuraList(helpful ?? (harmful is null ? player : null), result.PlayerAuras);
+                    result.PlayerDebuffs = PlayerDebuffLayout.Read(harmful);
+                }
                 if (auras.GetTable("target") is { } target)
                 {
                     AppendAuraList(target.GetTable("harmful"), result.TargetHarmfulAuras);
@@ -762,10 +774,14 @@ internal static class ClassBlocksStore
             AppendItems(items, result.Items);
         }
 
+        result.EquippedItems = EquippedItemLayout.Read(spec.GetTable("equippedItems"));
+        result.Traits = TraitsLayout.Read(spec.GetTable("traits"));
+
         if (spec.GetTable("group") is { } group)
         {
             var groupBlocks = new GroupBlocks();
             groupBlocks.State.AddRange(GroupStateLayout.Read(group));
+            groupBlocks.Debuffs = GroupStateLayout.ReadDebuffs(group);
 
             if (group.GetTable("aura") is { } auraOffsets)
             {
@@ -959,7 +975,7 @@ internal static class ClassBlocksStore
         sb.Append(indent).AppendLine("},");
 
         // auras
-        var hasAuras = spec.PlayerAuras.Count > 0
+        var hasAuras = spec.PlayerAuras.Count > 0 || spec.PlayerDebuffs.Count > 0
             || spec.TargetHarmfulAuras.Count > 0
             || spec.TargetHelpfulAuras.Count > 0
             || spec.FocusHarmfulAuras.Count > 0
@@ -968,7 +984,7 @@ internal static class ClassBlocksStore
         if (hasAuras)
         {
             sb.Append(indent).AppendLine("auras = {");
-            WriteAuraUnit(sb, "player", null, spec.PlayerAuras, indent + "    ");
+            WritePlayerAuras(sb, spec, indent + "    ");
             WriteAuraSplitUnit(sb, "target", spec.TargetHarmfulAuras, spec.TargetHelpfulAuras, indent + "    ");
             WriteAuraSplitUnit(sb, "focus", spec.FocusHarmfulAuras, spec.FocusHelpfulAuras, indent + "    ");
             for (var bossIndex = 1; bossIndex <= 5; bossIndex++)
@@ -1077,6 +1093,12 @@ internal static class ClassBlocksStore
             sb.Append(indent).AppendLine("},");
         }
 
+        // equippedItems
+        EquippedItemLayout.WriteLua(sb, spec.EquippedItems, indent);
+
+        // traits
+        TraitsLayout.WriteLua(sb, spec.Traits, indent);
+
         // group
         if (spec.Group is { } group)
         {
@@ -1111,6 +1133,7 @@ internal static class ClassBlocksStore
                 sb.Append(indent).AppendLine("    },");
             }
 
+            GroupStateLayout.WriteDebuffsLua(sb, group.Debuffs, indent + "    ");
             sb.Append(indent).AppendLine("},");
         }
 
@@ -1265,23 +1288,34 @@ internal static class ClassBlocksStore
         _ => throw new ArgumentOutOfRangeException(nameof(bossIndex))
     };
 
-    private static void WriteAuraUnit(StringBuilder sb, string unit, string? filter, List<AuraEntry> list, string indent)
+    private static void WritePlayerAuras(StringBuilder sb, SpecBlocks spec, string indent)
     {
-        if (list.Count == 0)
+        if (spec.PlayerAuras.Count == 0 && spec.PlayerDebuffs.Count == 0) return;
+
+        sb.Append(indent).AppendLine("player = {");
+        if (spec.PlayerAuras.Count > 0)
         {
-            return;
+            sb.Append(indent).AppendLine("    helpful = {");
+            foreach (var aura in spec.PlayerAuras) WriteAuraEntry(sb, aura, indent + "        ");
+            sb.Append(indent).AppendLine("    },");
         }
 
-        if (filter is null)
+        if (spec.PlayerDebuffs.Count > 0)
         {
-            sb.Append(indent).Append(unit).AppendLine(" = {");
-            foreach (var aura in list)
+            sb.Append(indent).AppendLine("    harmful = {");
+            var lastRank = spec.PlayerDebuffs.Keys.Max();
+            for (var rank = 1; rank <= lastRank; rank++)
             {
-                WriteAuraEntry(sb, aura, indent + "    ");
+                var slot = spec.PlayerDebuffs.GetValueOrDefault(rank);
+                sb.Append(indent).Append("        {");
+                if (slot.RemainingDuration) sb.Append(" remainingDuration = true,");
+                if (slot.TotalDurationTime) sb.Append(" totalDurationTime = true,");
+                if (slot.IsPlayer) sb.Append(" isPlayer = true,");
+                sb.AppendLine(slot == default ? "}," : " },");
             }
-
-            sb.Append(indent).AppendLine("},");
+            sb.Append(indent).AppendLine("    },");
         }
+        sb.Append(indent).AppendLine("},");
     }
 
     private static void WriteAuraSplitUnit(

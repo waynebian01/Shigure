@@ -345,9 +345,148 @@ end
 
 function Fuyutsui:UpdateItemCooldown()
     local items = self.blocks and self.blocks.items
-    if not items then return end
-    for itemID, info in pairs(items) do
-        self:CreateTexture(info.index, self:GetItemRemainingTime(itemID, info.isEquipped, info.highPrecision) / 255)
+    if items then
+        for itemID, info in pairs(items) do
+            self:CreateTexture(info.index, self:GetItemRemainingTime(itemID, info.isEquipped, info.highPrecision) / 255)
+        end
+    end
+    self:UpdateEquippedItemCooldowns()
+end
+
+local function WriteEquippedRgbNumber(self, index, value)
+    if issecretvalue and issecretvalue(value) then
+        self:RefreshRgbNumberPixel(index, value)
+        return
+    end
+    self:ClearRgbSpellPixel(index)
+    self:CreateNumberTexture(index, type(value) == "number" and value or 0)
+end
+
+local function GetTemporaryWeaponEnchantSeconds(slot)
+    local milliseconds = nil
+    if C_PaperDollInfo and C_PaperDollInfo.GetTemporaryEnchantmentInfo then
+        local info = C_PaperDollInfo.GetTemporaryEnchantmentInfo(slot)
+        milliseconds = info and info.remainingTimeMs
+    elseif type(GetWeaponEnchantInfo) == "function" then
+        local hasMH, mhExp, _, _, hasOH, ohExp = GetWeaponEnchantInfo()
+        if slot == INVSLOT_MAINHAND and hasMH then
+            milliseconds = mhExp
+        elseif slot == INVSLOT_OFFHAND and hasOH then
+            milliseconds = ohExp
+        end
+    end
+    if not (issecretvalue and issecretvalue(milliseconds)) and type(milliseconds) == "number" then
+        return math.ceil(math.max(0, milliseconds) / 1000)
+    end
+    return 0
+end
+
+function Fuyutsui:GetEquippedItemRemainingTime(slot)
+    local itemID = GetInventoryItemID("player", slot)
+    if not itemID then
+        return 255
+    end
+    local startTimeSeconds, durationSeconds, enableCooldownTimer = GetInventoryItemCooldown("player", slot)
+    if (issecretvalue and (issecretvalue(startTimeSeconds) or issecretvalue(durationSeconds) or issecretvalue(enableCooldownTimer))) then
+        return 255
+    end
+    if startTimeSeconds == nil or durationSeconds == nil
+        or enableCooldownTimer == nil or enableCooldownTimer == false or enableCooldownTimer == 0 then
+        return 255
+    end
+    if startTimeSeconds <= 0 or durationSeconds <= 0 then
+        return 0
+    end
+    local remainingTime = durationSeconds - (GetTime() - startTimeSeconds)
+    if remainingTime <= 0 then return 0 end
+    return math.min(254, math.ceil(remainingTime))
+end
+
+local function RefreshEquippedItemSlot(self, slot, entry)
+    local itemID = GetInventoryItemID("player", slot)
+    local isSecretId = issecretvalue and issecretvalue(itemID)
+    if entry.itemId then
+        WriteEquippedRgbNumber(self, entry.itemId, itemID or 0)
+    end
+    local classID, subclassID = nil, nil
+    if (entry.itemType or entry.itemSubType) and itemID and not isSecretId and C_Item and C_Item.GetItemInfoInstant then
+        local _, _, _, _, _, cid, subid = C_Item.GetItemInfoInstant(itemID)
+        classID, subclassID = cid, subid
+    end
+    if entry.itemType then
+        local typeValue = (type(classID) == "number" and classID >= 0 and classID <= 254) and classID or 255
+        self:CreateTexture(entry.itemType, typeValue / 255)
+    end
+    if entry.itemSubType then
+        local subTypeValue = (type(subclassID) == "number" and subclassID >= 0 and subclassID <= 254) and subclassID or 255
+        self:CreateTexture(entry.itemSubType, subTypeValue / 255)
+    end
+    if entry.setID then
+        local setID = 0
+        if itemID and not isSecretId and C_Item and C_Item.GetItemInfo then
+            local itemLink = GetInventoryItemLink("player", slot)
+            local rawSetID = select(16, C_Item.GetItemInfo(itemLink or itemID))
+            if not (issecretvalue and issecretvalue(rawSetID)) and type(rawSetID) == "number" and rawSetID > 0 then
+                setID = rawSetID
+            end
+        end
+        WriteEquippedRgbNumber(self, entry.setID, setID)
+    end
+end
+
+function Fuyutsui:RefreshEquippedItems(slotFilter)
+    local equipped = self.blocks and self.blocks.equippedItems
+    if not equipped then return end
+    if slotFilter then
+        local entry = equipped[slotFilter]
+        if entry then
+            RefreshEquippedItemSlot(self, slotFilter, entry)
+        end
+        return
+    end
+    for slot, entry in pairs(equipped) do
+        RefreshEquippedItemSlot(self, slot, entry)
+    end
+end
+
+function Fuyutsui:RefreshEquippedItemByItemID(loadedItemID)
+    local equipped = self.blocks and self.blocks.equippedItems
+    if not equipped then return end
+    for slot, entry in pairs(equipped) do
+        if entry.setID then
+            local itemID = GetInventoryItemID("player", slot)
+            if not (issecretvalue and issecretvalue(itemID)) and itemID == loadedItemID then
+                RefreshEquippedItemSlot(self, slot, entry)
+            end
+        end
+    end
+end
+
+function Fuyutsui:UpdateEquippedItemCooldowns(slotFilter)
+    local equipped = self.blocks and self.blocks.equippedItems
+    if not equipped then return end
+    if slotFilter then
+        local entry = equipped[slotFilter]
+        if entry and entry.cooldown then
+            self:CreateTexture(entry.cooldown, self:GetEquippedItemRemainingTime(slotFilter) / 255)
+        end
+        return
+    end
+    for slot, entry in pairs(equipped) do
+        if entry.cooldown then
+            self:CreateTexture(entry.cooldown, self:GetEquippedItemRemainingTime(slot) / 255)
+        end
+    end
+end
+
+function Fuyutsui:UpdateEquippedItemEnchants()
+    local equipped = self.blocks and self.blocks.equippedItems
+    if not equipped then return end
+    for _, slot in ipairs({ 16, 17 }) do
+        local entry = equipped[slot]
+        if entry and entry.enchantInfo then
+            WriteEquippedRgbNumber(self, entry.enchantInfo, GetTemporaryWeaponEnchantSeconds(slot))
+        end
     end
 end
 

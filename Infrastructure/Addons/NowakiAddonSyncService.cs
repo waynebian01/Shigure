@@ -1,17 +1,12 @@
 using System.Security.Cryptography;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 将项目插件部署到当前版本所选游戏路径。项目目录始终是权威源。
 /// </summary>
 internal sealed class FuyutsuiAddonSyncService
 {
-    private static readonly string[] InterfaceIconNames =
-    [
-        "Ability_Rogue_Garrote.tga",
-        "INV12_Ability_Rogue_Garrote_Empowered.tga",
-    ];
     private readonly string _sourceRoot;
     private readonly string _addonName;
     private readonly string? _selectedExecutablePath;
@@ -62,23 +57,27 @@ internal sealed class FuyutsuiAddonSyncService
             }
             if (includeInterfaceIcons && _deployInterfaceIcons)
             {
-                // 正式服纹理位于插件项目的同级 Interface，部署到游戏 Interface 而非 AddOns。
+                // 图标纹理位于插件项目的同级 Interface\ICONS，部署到游戏 Interface\ICONS 而非 AddOns。
                 var interfaceRoot = Path.GetDirectoryName(Path.GetDirectoryName(targetRoot))!;
                 var iconSourceRoot = Path.Combine(Path.GetDirectoryName(_sourceRoot)!, "Interface", "ICONS");
-                var copiedBeforeIcons = copied.Count;
-                foreach (var name in InterfaceIconNames)
+                if (Directory.Exists(iconSourceRoot))
                 {
-                    SynchronizeCore(Path.Combine(iconSourceRoot, name), Path.Combine("ICONS", name),
-                        interfaceRoot, copied, skipped, failures, backupExisting: true);
+                    var copiedBeforeIcons = copied.Count;
+                    foreach (var iconSourcePath in Directory.EnumerateFiles(iconSourceRoot, "*", SearchOption.AllDirectories))
+                    {
+                        var relativeIconPath = Path.GetRelativePath(iconSourceRoot, iconSourcePath);
+                        SynchronizeCore(iconSourcePath, Path.Combine("ICONS", relativeIconPath),
+                            interfaceRoot, copied, skipped, failures, backupExisting: true);
+                    }
+                    iconsUpdated |= copied.Count > copiedBeforeIcons;
                 }
-                iconsUpdated |= copied.Count > copiedBeforeIcons;
             }
             results.Add(new FuyutsuiAddonSyncTargetResult(targetRoot, copied, skipped, failures));
         }
         return new FuyutsuiAddonSyncResult(_sourceRoot, results, null, warnings)
         {
             Notices = iconsUpdated
-                ? ["锁喉图标纹理已更新；请完全退出并重新启动游戏，/reload 无法保证加载新纹理。"]
+                ? ["图标纹理已更新；请完全退出并重新启动游戏，/reload 无法保证加载新纹理。"]
                 : [],
         };
     }

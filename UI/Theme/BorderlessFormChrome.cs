@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 无边框窗体缩放/最大化辅助：边缘 Padding + 子控件 HTTRANSPARENT + NCHITTEST，

@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 public sealed class ModuleSubLogic
 {

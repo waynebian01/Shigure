@@ -1,7 +1,7 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace Shigure;
+namespace Core;
 
 public sealed class ConfigService
 {

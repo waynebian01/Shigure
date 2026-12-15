@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 // 仅处理 keymap 的历史单位编号与宏条件；模块使用当前协议。
 internal static class KeymapCompatibility

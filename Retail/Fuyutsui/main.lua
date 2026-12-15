@@ -34,6 +34,7 @@ function Fuyutsui:RefreshPlayerState()
     self:RefreshTargetPowerState()
     self:RefreshFocusPowerState()
     self:RefreshBossUnitStates()
+    self:RefreshHealthRgbStateBlocks()
     self:RebuildGroupRoster()
     self:RefreshAllPlayerPowers()
     C_Timer.After(1, function()
@@ -54,7 +55,9 @@ function Fuyutsui:LoadPlayerBlocks(specIndex)
     local blocks = {
         state = {},
         items = {},
+        equippedItems = {},
         auras = {},
+        playerDebuffs = {},
         spells = {},
         talents = {},
         overrides = {},
@@ -93,7 +96,9 @@ function Fuyutsui:LoadPlayerBlocks(specIndex)
                             local stateName = name == "难度" and "首领战难度" or name
                             local key = bareKeyCategories[category] and stateName or (category .. stateName)
                             blocks.state[key] = index
-                            local rgbState = (category == "特殊" and (name == "主手临时附魔" or name == "副手临时附魔"))
+                            local rgbState = ((name == "当前生命值" or name == "最大生命值" or name == "治疗预估" or name == "治疗吸收")
+                                and (category == "状态" or category == "目标" or category == "焦点" or category == "鼠标" or category == "宠物" or category:match("^首领[1-5]$")))
+                                or (category == "特殊" and (name == "主手临时附魔" or name == "副手临时附魔"))
                                 or (category == "能量" and (name:match("基础恢复$") or name:match("施法恢复$")))
                                 or ((name == "地图" or name == "首领战") and category == "区域")
                                 or name == "施法技能" and (category == "目标" or category == "焦点"
@@ -116,7 +121,8 @@ function Fuyutsui:LoadPlayerBlocks(specIndex)
 
     -- auras 支持：
     --   旧：{ { spellId=... }, ... }  → 视为 player / HELPFUL
-    --   新：{ player={...}, target={ harmful={...}, helpful={...} }, focus={...}, boss1..boss5={ harmful={...} } }
+    --   玩家：player = { helpful = {...}, harmful = { [槽号] = {...} } }，兼容旧的 player 增益列表。
+    --   目标和焦点分别配置 harmful/helpful，首领只配置 harmful。
     if type(t.auras) == "table" then
         local function AppendAuraList(list, unit, filter)
             if type(list) ~= "table" then return end
@@ -153,7 +159,35 @@ function Fuyutsui:LoadPlayerBlocks(specIndex)
             end
         end
         if nested then
-            AppendAuraList(t.auras.player, "player", "HELPFUL")
+            local player = t.auras.player
+            if type(player) == "table" then
+                if type(player.helpful) == "table" or type(player.harmful) == "table" then
+                    AppendAuraList(player.helpful, "player", "HELPFUL")
+                    if type(player.harmful) == "table" then
+                        for rank = 1, 3 do
+                            local entry = player.harmful[rank]
+                            if type(entry) == "table" then
+                                local slot = { isPlayer = entry.isPlayer == true }
+                                if entry.remainingDuration == true then
+                                    slot.remainingDuration = index
+                                    index = index + 1
+                                end
+                                if entry.totalDurationTime == true then
+                                    slot.totalDurationTime = index
+                                    index = index + 1
+                                end
+                                if slot.remainingDuration or slot.totalDurationTime then
+                                    slot.icon = index
+                                    index = index + 2
+                                end
+                                blocks.playerDebuffs[rank] = slot
+                            end
+                        end
+                    end
+                else
+                    AppendAuraList(player, "player", "HELPFUL")
+                end
+            end
             if type(t.auras.target) == "table" then
                 AppendAuraList(t.auras.target.harmful, "target", "HARMFUL")
                 AppendAuraList(t.auras.target.helpful, "target", "HELPFUL")
@@ -318,40 +352,89 @@ function Fuyutsui:LoadPlayerBlocks(specIndex)
         end
     end
 
+    if type(t.equippedItems) == "table" then
+        for slot = 1, 19 do
+            local info = t.equippedItems[slot]
+            if type(info) == "table" then
+                local entry = {}
+                local hasAny = false
+                if info.itemId == true then
+                    entry.itemId = index
+                    index = index + 2
+                    hasAny = true
+                end
+                if info.cooldown == true then
+                    entry.cooldown = index
+                    index = index + 1
+                    hasAny = true
+                end
+                if info.itemType == true then
+                    entry.itemType = index
+                    index = index + 1
+                    hasAny = true
+                end
+                if info.itemSubType == true then
+                    entry.itemSubType = index
+                    index = index + 1
+                    hasAny = true
+                end
+                if info.setID == true then
+                    entry.setID = index
+                    index = index + 2
+                    hasAny = true
+                end
+                if (slot == 16 or slot == 17) and info.enchantInfo == true then
+                    entry.enchantInfo = index
+                    index = index + 2
+                    hasAny = true
+                end
+                if hasAny then
+                    blocks.equippedItems[slot] = entry
+                end
+            end
+        end
+    end
+
     if type(t.group) == "table" then
         blocks.groups = {
-            start = index,
+            start = 0,
             num = 0,
             aura = {},
+            debuffs = {},
         }
         local groups = blocks.groups
         local stateFields = t.group.state
         if type(stateFields) ~= "table" then
             stateFields = {}
-            for _, field in ipairs({ "healthPercent", "role", "dispel", "class", "dispelMagic", "dispelCurse", "dispelDisease", "dispelPoison", "dispelBleed" }) do
+            for _, field in ipairs({ "health", "healthMax", "incomingHeals", "healAbsorbs", "role", "dispel", "class", "dispelMagic", "dispelCurse", "dispelDisease", "dispelPoison", "dispelBleed" }) do
                 local configured = tonumber(t.group[field])
                 if configured and configured >= 0 then stateFields[#stateFields + 1] = field end
             end
         end
+        local healthRowFields = { health = true, healthMax = true, incomingHeals = true, healAbsorbs = true }
         local dispelFields = { "dispelMagic", "dispelCurse", "dispelDisease", "dispelPoison", "dispelBleed" }
-        local supported = { healthPercent = true, role = true, class = true,
+        local supported = { role = true, class = true,
             dispelMagic = true, dispelCurse = true, dispelDisease = true, dispelPoison = true, dispelBleed = true }
         local function AddGroupStateField(field)
             -- 旧驱散在原位置展开；与 C# 的布局迁移保持一致。
             if field == "dispel" then
                 for _, dispelField in ipairs(dispelFields) do AddGroupStateField(dispelField) end
+            elseif healthRowFields[field] then
+                groups[field] = true
             elseif type(field) == "string" and supported[field] and not groups[field] then
                 groups.num = groups.num + 1
                 groups[field] = groups.num
             end
         end
         for _, field in ipairs(stateFields) do AddGroupStateField(field) end
-        -- 队伍启用时生命值和职责始终占位；与 config 转换器保持相同的追加顺序。
-        for _, field in ipairs({ "healthPercent", "role" }) do
-            if not groups[field] then
-                groups.num = groups.num + 1
-                groups[field] = groups.num
-            end
+        -- 队伍启用时 4 项生命字段（独立行）与职责（主行）始终启用；与 config 转换器保持一致。
+        groups.health = true
+        groups.healthMax = true
+        groups.incomingHeals = true
+        groups.healAbsorbs = true
+        if not groups.role then
+            groups.num = groups.num + 1
+            groups.role = groups.num
         end
         -- 兼容旧的 [4]/[5] 光环键；按配置顺序压紧，不依赖键值作为像素偏移。
         local auraKeys = {}
@@ -377,14 +460,49 @@ function Fuyutsui:LoadPlayerBlocks(specIndex)
                 end
             end
         end
-        -- 队伍偏移从 1 开始；预留插件实际处理的 40 人后再追加姓名板。
+        if type(t.group.debuffs) == "table" then
+            for rank = 1, 3 do
+                local entry = t.group.debuffs[rank]
+                if type(entry) == "table" then
+                    local slot = { isPlayer = entry.isPlayer == true }
+                    if entry.remainingDuration == true then
+                        groups.num = groups.num + 1
+                        slot.remainingDuration = groups.num
+                    end
+                    if entry.totalDurationTime == true then
+                        groups.num = groups.num + 1
+                        slot.totalDurationTime = groups.num
+                    end
+                    if entry.icon == true then
+                        groups.num = groups.num + 1
+                        slot.icon = groups.num
+                        groups.num = groups.num + 1
+                    end
+                    if slot.remainingDuration or slot.totalDurationTime or slot.icon then
+                        groups.debuffs[rank] = slot
+                    end
+                end
+            end
+        else
+            local legacyDebuffs = { playerDebuff1 = 1, playerDebuff2 = 2, playerDebuff3 = 3 }
+            local seenLegacy = {}
+            for _, field in ipairs(stateFields) do
+                local rank = legacyDebuffs[field]
+                if rank then seenLegacy[rank] = true end
+            end
+            for rank = 1, 3 do
+                if seenLegacy[rank] then
+                    groups.num = groups.num + 1
+                    groups.debuffs[rank] = { totalDurationTime = groups.num, isPlayer = true }
+                end
+            end
+        end
+        -- 队伍独立占用队伍合并行（Row 1），索引偏移从 1 开始，预留 40 人槽位。
         if groups.num > 0 then
-            local groupEnd = index + 40 * groups.num + 1
-            if groupEnd - 1 > (self.MainPixelMaxCount or self.MainPixelCount) then
-                print("LoadPlayerBlocks: 队伍像素超出主像素行上限，已停用队伍")
+            local groupRequired = 40 * groups.num
+            if groupRequired > (self.MainPixelMaxCount or self.MainPixelCount) then
+                print("LoadPlayerBlocks: 队伍像素超出单像素行上限，已停用队伍")
                 blocks.groups = nil
-            else
-                index = groupEnd
             end
         else
             blocks.groups = nil
@@ -392,7 +510,7 @@ function Fuyutsui:LoadPlayerBlocks(specIndex)
     end
 
     if type(t.nameplates) == "table" then
-        -- 先 7 格单位映射，再生命值/距离/战斗固定占用每个单位前三格，光环从第四格开始。
+        -- 姓名板排在主行（Row 0）末尾：先 7 格单位映射，再每槽生命值/距离/战斗及可选字段。
         local mappingCount = self.NameplateMappingFieldCount or 7
         blocks.nameplates = {
             start = index,
@@ -447,18 +565,21 @@ function Fuyutsui:LoadPlayerBlocks(specIndex)
             blocks.nameplates.castCountdownOffset = blocks.nameplates.num
         end
         local maxPixels = self.MainPixelMaxCount or self.MainPixelCount
-        local nameplateEnd = index + mappingCount + self.NameplateSlotCount * blocks.nameplates.num
-        if nameplateEnd - 1 > maxPixels then
-            print("LoadPlayerBlocks: 姓名板像素超出主像素行 " .. maxPixels .. " 格上限，已停用姓名板")
+        local nameplateEnd = index + mappingCount + self.NameplateSlotCount * blocks.nameplates.num - 1
+        if nameplateEnd > maxPixels then
+            print("LoadPlayerBlocks: 姓名板像素超出主行 " .. maxPixels .. " 格上限，已停用姓名板")
             blocks.nameplates = nil
         else
-            index = nameplateEnd
+            index = nameplateEnd + 1
         end
     end
 
-    -- 先按实际占用选定容量档位（可能改变格宽），再重建光环容器，避免容器按旧格宽定位。
+    -- 先按各行实际占用选定容量档位（可能改变各行格宽），再重建光环容器，避免容器按旧格宽定位。
     if self.ApplyMainPixelCapacity then
         self:ApplyMainPixelCapacity(index - 1)
+    end
+    if self.ApplyGroupPixelCapacity then
+        self:ApplyGroupPixelCapacity(blocks.groups and (40 * blocks.groups.num) or 0)
     end
 
     self.blocks = blocks
@@ -467,6 +588,9 @@ function Fuyutsui:LoadPlayerBlocks(specIndex)
     self:RefreshEncounterTimelinePixels()
     self:RefreshOverrideSpells()
     self:RefreshCurrentSpells()
+    self:RefreshEquippedItems()
+    self:UpdateEquippedItemCooldowns()
+    self:UpdateEquippedItemEnchants()
     -- 容量和索引确定后重建；字段关闭时释放旧像素。
     self:ClearCreatureTypePixel()
     for category, unit in pairs({ ["目标"] = "target", ["焦点"] = "focus", ["鼠标"] = "mouseover",
@@ -489,16 +613,36 @@ function Fuyutsui:LoadPlayerBlocks(specIndex)
     if self.ReleaseGroupAuraContainers then
         self:ReleaseGroupAuraContainers()
     end
+    if self.RefreshGroupHealthBarVisibility then
+        self:RefreshGroupHealthBarVisibility()
+    end
     if self.LoadNameplatePixels then
         self:LoadNameplatePixels(blocks.nameplates)
         self:RefreshNameplatePixels()
     end
     -- 在旧姓名板区域恢复后再清空新光环格，防止重载时旧区域覆盖新布局。
     for auraIndex in pairs(blocks.auras) do self:ClearNameplateTexture(auraIndex) end
+    for _, slot in pairs(blocks.playerDebuffs) do
+        if slot.remainingDuration then self:ClearNameplateTexture(slot.remainingDuration) end
+        if slot.totalDurationTime then self:ClearNameplateTexture(slot.totalDurationTime) end
+        if slot.icon then
+            self:ClearNameplateTexture(slot.icon)
+            self:ClearNameplateTexture(slot.icon + 1)
+        end
+    end
     if blocks.groups then
         for slot = 1, 40 do
             for offset in pairs(blocks.groups.aura) do
-                self:ClearNameplateTexture(blocks.groups.start + (slot - 1) * blocks.groups.num + offset)
+                self:ClearGroupTexture(blocks.groups.start + (slot - 1) * blocks.groups.num + offset)
+            end
+            for _, debuff in pairs(blocks.groups.debuffs or {}) do
+                if debuff.remainingDuration then self:ClearGroupTexture(blocks.groups.start + (slot - 1) * blocks.groups.num + debuff.remainingDuration) end
+                if debuff.totalDurationTime then self:ClearGroupTexture(blocks.groups.start + (slot - 1) * blocks.groups.num + debuff.totalDurationTime) end
+                if debuff.icon then
+                    local iconIndex = blocks.groups.start + (slot - 1) * blocks.groups.num + debuff.icon
+                    self:ClearGroupTexture(iconIndex)
+                    self:ClearGroupTexture(iconIndex + 1)
+                end
             end
         end
     end

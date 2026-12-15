@@ -2,9 +2,7 @@ local addon, ns = ...
 
 local EvaluateColorFromBoolean = C_CurveUtil.EvaluateColorFromBoolean
 
-local state = Shingen.state
 local roleMap = Shingen.roleMap
-local groupHealthCurves = Shingen.groupHealthCurves
 local ColorValue0 = CreateColor(0, 0, 0, 1)
 local roleColors = {}
 for role, value in pairs(roleMap) do roleColors[role] = CreateColor(0, 0, value / 255, 1) end
@@ -12,16 +10,13 @@ local unknownRoleColor = CreateColor(0, 0, 5 / 255, 1)
 local updateIndex = 1
 local GROUP_MAX_MEMBERS = 40
 
--- 治疗法术直接选择登录时预创建的生命曲线，禁止在战斗中创建曲线。
-local helpfulSpellCurves = {
-    [2061] = groupHealthCurves.incoming15,
-    [1262763] = groupHealthCurves.incoming15,
-    [82326] = groupHealthCurves.incoming40,
-    [19750] = groupHealthCurves.incoming15,
-    [8936] = groupHealthCurves.incoming15,
-    [186263] = groupHealthCurves.incoming40,
-    [77472] = groupHealthCurves.incoming15,
+local GROUP_HEALTH_FIELD_SPEC = {
+    health = { offset = 1, apiName = "UnitHealth" },
+    healthMax = { offset = 2, apiName = "UnitHealthMax" },
+    incomingHeals = { offset = 3, apiName = "UnitGetIncomingHeals" },
+    healAbsorbs = { offset = 4, apiName = "UnitGetTotalHealAbsorbs" },
 }
+local GROUP_HEALTH_FIELD_ORDER = { "health", "healthMax", "incomingHeals", "healAbsorbs" }
 
 function Shingen:IterateGroupMembers(reversed, forceParty)
     local unit = (not forceParty and IsInRaid()) and 'raid' or 'party'
@@ -39,17 +34,27 @@ function Shingen:IterateGroupMembers(reversed, forceParty)
     end
 end
 
+function Shingen:RefreshGroupMemberHealthField(unit, fieldName)
+    local groups = self.blocks and self.blocks.groups
+    local obj = self.group[unit]
+    local spec = GROUP_HEALTH_FIELD_SPEC[fieldName]
+    if not groups or not groups[fieldName] or not obj or not spec then return end
+    local value = 0
+    local api = _G[spec.apiName]
+    if type(api) == "function" and UnitExists(unit) then
+        local ok, raw = pcall(api, unit)
+        if ok then value = raw end
+    end
+    self:SetGroupHealthCell(obj.index, spec.offset, value)
+end
+
 function Shingen:RefreshGroupMemberHealth(unit)
-    local blocks = self.blocks
-    local group = self.group
-    local obj = group[unit]
-    if not blocks or not blocks.groups or not blocks.groups.healthPercent or not obj then return end
-    local index = blocks.groups.start + (obj.index - 1) * blocks.groups.num + blocks.groups.healthPercent
-    local healthPercent = Shingen:ReadUnitValue(unit, "groupHealthColor", UnitHealthPercent, unit, true, obj.curve or groupHealthCurves.default)
-    ---@diagnostic disable-next-line: param-type-mismatch
-    local _, _, b = healthPercent:GetRGB()
-    obj.healthPercent = b
-    self:CreateTexture(index, obj.healthPercent)
+    local groups = self.blocks and self.blocks.groups
+    local obj = self.group[unit]
+    if not groups or not obj then return end
+    for i = 1, #GROUP_HEALTH_FIELD_ORDER do
+        self:RefreshGroupMemberHealthField(unit, GROUP_HEALTH_FIELD_ORDER[i])
+    end
 end
 
 function Shingen:RefreshGroupMemberClass(unit)
@@ -58,7 +63,7 @@ function Shingen:RefreshGroupMemberClass(unit)
     if not groups or not groups.class or not obj then return end
     local index = groups.start + (obj.index - 1) * groups.num + groups.class
     local _, _, classId = UnitClass(unit)
-    self:CreateTexture(index, (classId or 0) / 255)
+    self:SetGroupTexture(index, (classId or 0) / 255)
 end
 
 function Shingen:RefreshGroupMemberValidity(unit)
@@ -98,10 +103,11 @@ function Shingen:RefreshNextGroupMemberState()
         local trueValue = roleColors[obj.role] or unknownRoleColor
         local booleanValue = EvaluateColorFromBoolean(inRange, trueValue, ColorValue0)
         local _, _, b = booleanValue:GetRGB()
-        self:CreateTexture(index, b)
+        self:SetGroupTexture(index, b)
     else
-        self:CreateTexture(index, 0)
+        self:SetGroupTexture(index, 0)
     end
+    self:RefreshGroupMemberHealth(unit)
 
     updateIndex = updateIndex % numUnits + 1
 end
@@ -141,37 +147,34 @@ function Shingen:MarkGroupMemberTemporarilyOutOfSight(unit)
     self:RefreshGroupMemberValidity(unit)
 end
 
-function Shingen:RecordIncomingHealEstimate(spellID)
-    local unit = state.castTargetUnit
-    if not unit then return end
-    local obj = self.group[unit]
-    if not obj then return end
-    local curve = helpfulSpellCurves[spellID]
-    if curve then
-        obj.curve = curve
-        self:RefreshGroupMemberHealth(unit)
-    end
-end
-
-function Shingen:ClearIncomingHealEstimates()
-    for unit, data in pairs(self.group) do
-        if data.curve ~= groupHealthCurves.default then
-            data.curve = groupHealthCurves.default
-            self:RefreshGroupMemberHealth(unit)
-        end
-    end
-end
-
 function Shingen:ClearGroupStateBlocks()
     local blocks = self.blocks
     local groups = blocks and blocks.groups or nil
+    if self.ClearGroupHealthSlots then
+        self:ClearGroupHealthSlots()
+    end
     if not groups or not groups.start or not groups.num then
         return
     end
 
+    local startIndex = math.max(1, groups.start + 1)
     local endIndex = groups.start + GROUP_MAX_MEMBERS * groups.num
-    for index = groups.start, endIndex do
-        self:CreateTexture(index, 0)
+    for index = startIndex, endIndex do
+        self:SetGroupTexture(index, 0)
+    end
+    for slot = 1, GROUP_MAX_MEMBERS do
+        for offset in pairs(groups.aura or {}) do
+            self:ClearGroupTexture(groups.start + (slot - 1) * groups.num + offset)
+        end
+        for _, debuff in pairs(groups.debuffs or {}) do
+            if debuff.remainingDuration then self:ClearGroupTexture(groups.start + (slot - 1) * groups.num + debuff.remainingDuration) end
+            if debuff.totalDurationTime then self:ClearGroupTexture(groups.start + (slot - 1) * groups.num + debuff.totalDurationTime) end
+            if debuff.icon then
+                local iconIndex = groups.start + (slot - 1) * groups.num + debuff.icon
+                self:ClearGroupTexture(iconIndex)
+                self:ClearGroupTexture(iconIndex + 1)
+            end
+        end
     end
 end
 
@@ -201,7 +204,6 @@ function Shingen:RebuildGroupRoster()
             canAssist = UnitCanAssist("player", unit),
             inSight = true,
             inSightTimer = nil,
-            curve = groupHealthCurves.default,
         }
         self:RefreshGroupMemberValidity(unit)
         self:RefreshGroupMemberHealth(unit)
@@ -211,7 +213,7 @@ function Shingen:RebuildGroupRoster()
     if self.RefreshGroupAuraContainers then
         self:RefreshGroupAuraContainers()
     end
-    if self.RefreshGroupHealAbsorbBars then
-        self:RefreshGroupHealAbsorbBars()
+    if self.RefreshGroupHealthBarVisibility then
+        self:RefreshGroupHealthBarVisibility()
     end
 end

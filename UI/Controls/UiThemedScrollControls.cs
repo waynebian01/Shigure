@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 // WinForms 的自定义控件需在读取 CreateParams 前选择深色主题，
 // 否则其原生滚动条可能继续使用浅色系统外观。

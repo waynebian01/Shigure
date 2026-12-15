@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace Shigure;
+namespace Core;
 
 public enum ConditionFieldType
 {
@@ -13,7 +13,7 @@ public enum ConditionFieldType
 public enum ConditionFieldCategory
 {
     State,
-    Shigure,
+    Builtin,
     Aura,
     Spell,
     DynamicUnit,
@@ -23,18 +23,18 @@ public enum ConditionFieldCategory
     Custom
 }
 
-public static class ShigureConditionFields
+public static class BuiltinConditionFields
 {
     public const string TotalCombatTimeSeconds = "总战斗时间(秒)";
     public const string SoundRecognition = "声音识别";
     public const string VolumeRecognition = "音量识别";
 
     // 仅供条件编辑器承载规则级配置，不会写入条件表达式参与状态求值。
-    public const string Delay = "$shigure.delay";
-    public const string LogicDelay = "$shigure.logicDelay";
-    public const string HitDelay = "$shigure.hitDelay";
-    public const string MatchDelay = "$shigure.matchDelay";
-    public const string ContinueLogic = "$shigure.continueLogic";
+    public const string Delay = "$rule.delay";
+    public const string LogicDelay = "$rule.logicDelay";
+    public const string HitDelay = "$rule.hitDelay";
+    public const string MatchDelay = "$rule.matchDelay";
+    public const string ContinueLogic = "$rule.continueLogic";
 
     public static bool IsRuleSetting(string? fieldName)
         => fieldName is Delay or LogicDelay or HitDelay or MatchDelay or ContinueLogic;
@@ -165,10 +165,10 @@ public sealed class ConditionFieldCatalog
         var fields = new List<ConditionField>();
         fields.Add(new ConditionField("始终命中", "始终命中",
             ConditionFieldType.Bool, ConditionFieldCategory.State, "常量"));
-        fields.Add(new ConditionField(ShigureConditionFields.SoundRecognition, "声音识别",
-            ConditionFieldType.String, ConditionFieldCategory.Shigure));
-        fields.Add(new ConditionField(ShigureConditionFields.VolumeRecognition, "音量识别",
-            ConditionFieldType.Number, ConditionFieldCategory.Shigure));
+        fields.Add(new ConditionField(BuiltinConditionFields.SoundRecognition, "声音识别",
+            ConditionFieldType.String, ConditionFieldCategory.Builtin));
+        fields.Add(new ConditionField(BuiltinConditionFields.VolumeRecognition, "音量识别",
+            ConditionFieldType.Number, ConditionFieldCategory.Builtin));
         if (_config is null)
         {
             return fields;
@@ -180,7 +180,7 @@ public sealed class ConditionFieldCatalog
 
         foreach (var (key, node) in stateConfig)
         {
-            if (key is "group" or "spells" or "auras"
+            if (key is "group" or "spells" or "auras" or "traits"
                 || key == "锚点"
                 || RemovedCastFields.Contains(key))
             {
@@ -189,6 +189,18 @@ public sealed class ConditionFieldCatalog
 
             if (node is JsonObject field && field.ContainsKey("step"))
             {
+                if (EquippedItemLayout.TryParseField(key, out var equipSlot, out var equipMetric))
+                {
+                    AddField(fields, seen, key, EquippedItemLayout.DisplayName(equipSlot, equipMetric),
+                        ConditionFieldType.Int, ConditionFieldCategory.State, EquippedItemLayout.Category);
+                    continue;
+                }
+                if (TraitsLayout.TryGetDisplayName(key, out var traitDisplayName))
+                {
+                    AddField(fields, seen, key, traitDisplayName,
+                        ConditionFieldType.Int, ConditionFieldCategory.State, TraitsLayout.Category);
+                    continue;
+                }
                 if (EncounterTimelineStateLayout.TryParseField(key, out var timelineSlot, out var remaining))
                 {
                     AddField(fields, seen, key, remaining ? "剩余时间" : "spellID",
@@ -253,10 +265,10 @@ public sealed class ConditionFieldCatalog
             AddField(
                 fields,
                 seen,
-                ShigureConditionFields.TotalCombatTimeSeconds,
-                ShigureConditionFields.TotalCombatTimeSeconds,
+                BuiltinConditionFields.TotalCombatTimeSeconds,
+                BuiltinConditionFields.TotalCombatTimeSeconds,
                 ConditionFieldType.Int,
-                ConditionFieldCategory.Shigure);
+                ConditionFieldCategory.Builtin);
         }
 
         if (JsonHelpers.Get(stateConfig, "auras") is JsonObject auras)
@@ -265,7 +277,19 @@ public sealed class ConditionFieldCatalog
             {
                 if (node is JsonObject field && field.ContainsKey("step"))
                 {
+                    if (PlayerDebuffLayout.TryDescribe(auraName, out var slot, out var metric))
+                    {
+                        AddField(fields, seen, $"auras.{auraName}", $"{slot} {metric}",
+                            ConditionFieldType.Int, ConditionFieldCategory.Aura, PlayerDebuffLayout.HarmfulCategory);
+                        continue;
+                    }
+
                     var displayName = ReadDisplayName(field) ?? auraName;
+                    var classification = auraName.StartsWith("player.", StringComparison.Ordinal)
+                        ? PlayerDebuffLayout.HelpfulCategory
+                        : ReadClassification(field)
+                            ?? sourceClassifications.GetValueOrDefault($"auras.{auraName}")
+                            ?? InferAuraClassification(auraName);
                     AddField(
                         fields,
                         seen,
@@ -273,9 +297,7 @@ public sealed class ConditionFieldCatalog
                         $"{displayName} / {ReadSpellId(field)?.ToString() ?? "?"}",
                         ReadType(field),
                         ConditionFieldCategory.Aura,
-                        ReadClassification(field)
-                            ?? sourceClassifications.GetValueOrDefault($"auras.{auraName}")
-                            ?? InferAuraClassification(auraName));
+                        classification);
                     if (JsonHelpers.GetString(JsonHelpers.Get(field, "metric")) == SpellFieldKey.AuraValue
                         && auraName.EndsWith(".value", StringComparison.Ordinal))
                     {
@@ -283,7 +305,7 @@ public sealed class ConditionFieldCatalog
                         AddField(fields, seen, $"auras.{existsName}",
                             $"{displayName} / 存在 / {ReadSpellId(field)?.ToString() ?? "?"}",
                             ConditionFieldType.Int, ConditionFieldCategory.Aura,
-                            ReadClassification(field) ?? InferAuraClassification(auraName));
+                            classification);
                     }
                 }
             }
@@ -423,9 +445,33 @@ public sealed class ConditionFieldCatalog
         }
 
         var seen = new HashSet<string>(StringComparer.Ordinal);
+        if (group["healthRow"] is JsonObject healthRow)
+        {
+            if (seen.Add("生命值"))
+            {
+                fields.Add(new ConditionField("生命值", "生命值", ConditionFieldType.Int));
+            }
+            if (healthRow["health"]?.GetValue<bool>() == true && seen.Add("当前生命值"))
+            {
+                fields.Add(new ConditionField("当前生命值", "当前生命值", ConditionFieldType.Int));
+            }
+            if (healthRow["healthMax"]?.GetValue<bool>() == true && seen.Add("最大生命值"))
+            {
+                fields.Add(new ConditionField("最大生命值", "最大生命值", ConditionFieldType.Int));
+            }
+            if (healthRow["incomingHeals"]?.GetValue<bool>() == true && seen.Add("治疗预估"))
+            {
+                fields.Add(new ConditionField("治疗预估", "治疗预估", ConditionFieldType.Int));
+            }
+            if (healthRow["healAbsorbs"]?.GetValue<bool>() == true && seen.Add("治疗吸收"))
+            {
+                fields.Add(new ConditionField("治疗吸收", "治疗吸收", ConditionFieldType.Int));
+            }
+        }
+
         foreach (var (key, node) in group)
         {
-            if (key is "start" or "num")
+            if (key is "start" or "num" or "healthRow" or "row")
             {
                 continue;
             }
@@ -450,7 +496,11 @@ public sealed class ConditionFieldCatalog
             }
         }
 
-        // 治疗吸收由网格扫描注入，不在 config 的 group 字段里声明。
+        if (includeDerived && seen.Add("生命值"))
+        {
+            fields.Add(new ConditionField("生命值", "生命值", ConditionFieldType.Int));
+        }
+
         if (includeDerived && seen.Add("治疗吸收"))
         {
             fields.Add(new ConditionField("治疗吸收", "治疗吸收", ConditionFieldType.Int));

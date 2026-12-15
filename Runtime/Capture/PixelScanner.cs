@@ -2,13 +2,20 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 
-namespace Shigure;
+namespace Core;
+
+public readonly record struct GroupMemberHealthRaw(
+    int Health,
+    int HealthMax,
+    int IncomingHeals,
+    int HealAbsorbs);
 
 public sealed record ScreenScanResult(
     IReadOnlyDictionary<int, int>? RowData,
     IReadOnlyDictionary<int, int> BarData,
-    IReadOnlyDictionary<int, int> HealAbsorbData,
-    string? FailureReason)
+    IReadOnlyDictionary<int, GroupMemberHealthRaw> GroupHealthData,
+    string? FailureReason,
+    IReadOnlyDictionary<int, int>? GroupRowData = null)
 {
     internal nint TargetWindowHandle { get; init; }
 }
@@ -35,20 +42,20 @@ public sealed class PixelScanner : IRuntimeScreenScanner
     public ScreenScanResult ScanScreenData()
     {
         var emptyBars = new Dictionary<int, int>();
-        var emptyAbsorb = new Dictionary<int, int>();
+        var emptyGroupHealth = new Dictionary<int, GroupMemberHealthRaw>();
         var hwnd = _processLocator.FindFrontmostWindow();
         if (hwnd == 0)
         {
             return new ScreenScanResult(
                 null,
                 emptyBars,
-                emptyAbsorb,
+                emptyGroupHealth,
                 $"等待所选游戏程序的可见窗口（{_processLocator.DescribeConfiguredPaths()}）");
         }
 
         if (NativeMethods.IsIconic(hwnd))
         {
-            return new ScreenScanResult(null, emptyBars, emptyAbsorb, "最靠前的目标进程窗口已最小化");
+            return new ScreenScanResult(null, emptyBars, emptyGroupHealth, "最靠前的目标进程窗口已最小化");
         }
 
         var point = new NativeMethods.Point(0, 0);
@@ -57,7 +64,7 @@ public sealed class PixelScanner : IRuntimeScreenScanner
             return new ScreenScanResult(
                 null,
                 emptyBars,
-                emptyAbsorb,
+                emptyGroupHealth,
                 $"无法获取目标窗口的屏幕坐标，Win32 错误码: {Marshal.GetLastWin32Error()}");
         }
 
@@ -66,7 +73,7 @@ public sealed class PixelScanner : IRuntimeScreenScanner
             return new ScreenScanResult(
                 null,
                 emptyBars,
-                emptyAbsorb,
+                emptyGroupHealth,
                 $"无法获取目标窗口的客户区尺寸，Win32 错误码: {Marshal.GetLastWin32Error()}");
         }
 
@@ -74,31 +81,39 @@ public sealed class PixelScanner : IRuntimeScreenScanner
         var height = rect.Bottom - rect.Top;
         if (width <= 0 || height <= 0)
         {
-            return new ScreenScanResult(null, emptyBars, emptyAbsorb, $"目标窗口客户区尺寸无效: {width}×{height}");
+            return new ScreenScanResult(null, emptyBars, emptyGroupHealth, $"目标窗口客户区尺寸无效: {width}×{height}");
         }
 
         try
         {
             var rowData = ScanTopRow(point.X, point.Y, width);
-            var (gridY, legacyBarY) = FindGridMarkersY(point.X, point.Y, height);
-            var barData = legacyBarY is null
+            var markers = FindGridMarkersY(point.X, point.Y, height);
+            var barData = markers.LegacyBarY is null
                 ? emptyBars
-                : ScanLeftMarkerRow(point.X, point.Y + legacyBarY.Value, width);
-            var healAbsorbData = gridY is null
-                ? emptyAbsorb
-                : ScanHealAbsorbGrid(point.X, point.Y, width, height, gridY.Value);
+                : ScanLeftMarkerRow(point.X, point.Y + markers.LegacyBarY.Value, width);
+            IReadOnlyDictionary<int, GroupMemberHealthRaw> groupHealthData = emptyGroupHealth;
+            IReadOnlyDictionary<int, int>? groupRowData = null;
+            if (markers.GroupRowY is { } groupY)
+            {
+                (groupRowData, groupHealthData) = ScanCombinedGroupRow(point.X, point.Y + groupY, width);
+            }
+            else if (markers.GroupHealthY is { } legacyHealthY)
+            {
+                groupHealthData = ScanGroupHealthRow(point.X, point.Y + legacyHealthY, width);
+            }
             var result = rowData.Count == 0
-                ? new ScreenScanResult(null, barData, healAbsorbData, "未找到有效的状态像素起始标记")
+                ? new ScreenScanResult(null, barData, groupHealthData, "未找到有效的状态像素起始标记", groupRowData)
                 : new ScreenScanResult(
                     rowData,
                     barData,
-                    healAbsorbData,
-                    null);
+                    groupHealthData,
+                    null,
+                    groupRowData);
             return result with { TargetWindowHandle = hwnd };
         }
         catch (Exception ex)
         {
-            return new ScreenScanResult(null, emptyBars, emptyAbsorb, $"{ex.GetType().Name}: {ex.Message}");
+            return new ScreenScanResult(null, emptyBars, emptyGroupHealth, $"{ex.GetType().Name}: {ex.Message}");
         }
     }
 
@@ -109,21 +124,39 @@ public sealed class PixelScanner : IRuntimeScreenScanner
         return PixelScanDecoder.DecodeTopRow(pixels);
     }
 
-    private (int? GridY, int? LegacyBarY) FindGridMarkersY(int baseX, int baseY, int height)
+    private const int DefaultMarkerStripHeight = 128;
+
+    private PixelScanDecoder.RowMarkers FindGridMarkersY(int baseX, int baseY, int height)
     {
-        (int? GridY, int? LegacyBarY) ReadMarkers(int rows)
+        PixelScanDecoder.RowMarkers ReadMarkers(int rows)
         {
             var pixels = Capture("left", baseX, baseY, 1, rows);
-            var legacy = PixelScanDecoder.FindCountBarsMarkerY(pixels, 1, rows);
-            return legacy is not null ? (legacy + 1, legacy)
-                : (PixelScanDecoder.FindHealAbsorbGridY(pixels, 1, rows), null);
+            return PixelScanDecoder.FindRowMarkers(pixels, 1, rows);
         }
-        var searchHeight = _markerSearchHeight > 0 ? Math.Min(height, _markerSearchHeight) : height;
-        var found = ReadMarkers(searchHeight);
-        // 每次验证缓存位置；布局向下移动或标记消失时恢复完整搜索。
-        if (found.GridY is null && searchHeight < height) found = ReadMarkers(height);
-        _markerSearchHeight = found.GridY is { } grid ? Math.Min(height, grid + 1) : 0;
+
+        // 双行锚点总位于窗口顶部；至少扫描 128px 以确保新显示的队伍行立即可见。
+        var initialHeight = _markerSearchHeight > 0
+            ? Math.Min(height, Math.Max(_markerSearchHeight, DefaultMarkerStripHeight))
+            : Math.Min(height, DefaultMarkerStripHeight);
+        var found = ReadMarkers(initialHeight);
+        var hasModernRow = found.GroupHealthY is not null || found.GroupRowY is not null;
+        if (!hasModernRow && found.LegacyBarY is null && initialHeight < height)
+        {
+            found = ReadMarkers(height);
+        }
+
+        var maxModernY = Math.Max(found.GroupHealthY ?? 0, found.GroupRowY ?? 0);
+        _markerSearchHeight = maxModernY > 0
+            ? Math.Min(height, Math.Max(maxModernY + 16, DefaultMarkerStripHeight))
+            : 0;
         return found;
+    }
+
+    private (Dictionary<int, int> GroupRowData, Dictionary<int, GroupMemberHealthRaw> GroupHealthData)
+        ScanCombinedGroupRow(int baseX, int rowScreenY, int width)
+    {
+        var pixels = Capture("groupRow", baseX, rowScreenY, width, 1);
+        return PixelScanDecoder.DecodeCombinedGroupRow(pixels);
     }
 
     private Dictionary<int, int> ScanLeftMarkerRow(int baseX, int rowScreenY, int width)
@@ -133,19 +166,12 @@ public sealed class PixelScanner : IRuntimeScreenScanner
     }
 
     /// <summary>
-    /// 扫描治疗吸收网格：读纯白块右侧第一个非白像素；(G-1)*4 为吸收百分比，B 为单位编号（1..40）。
+    /// 扫描队伍生命值 RGB 行：1 起始锚点 + 40 队员 × 4 RGB24 字段 + 1 纯红终止格。
     /// </summary>
-    private Dictionary<int, int> ScanHealAbsorbGrid(int baseX, int baseY, int width, int height, int gridY)
+    private Dictionary<int, GroupMemberHealthRaw> ScanGroupHealthRow(int baseX, int rowScreenY, int width)
     {
-        var rows = Math.Min(8, Math.Max(0, height - gridY));
-        if (rows == 0)
-        {
-            return new Dictionary<int, int>();
-        }
-
-        var pixels = Capture("grid", baseX, baseY + gridY, width, rows);
-
-        return PixelScanDecoder.DecodeHealAbsorbGrid(pixels, width, rows, 0);
+        var pixels = Capture("groupHealth", baseX, rowScreenY, width, 1);
+        return PixelScanDecoder.DecodeGroupHealthRow(pixels);
     }
 
     private int[] Capture(string name, int x, int y, int width, int height)

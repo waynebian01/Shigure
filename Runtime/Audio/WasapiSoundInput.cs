@@ -1,6 +1,6 @@
 using NAudio.Wave;
 
-namespace Shigure;
+namespace Core;
 
 internal sealed class WasapiSoundInput : IRuntimeSoundInput
 {

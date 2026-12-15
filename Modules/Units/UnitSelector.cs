@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 把 <see cref="ModuleUnit"/> / <see cref="ModuleCountField"/> 定义在当前 group 状态下解析为

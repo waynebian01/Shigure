@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>批量替换子控件时暂停窗口绘制，完成后统一刷新。</summary>
 internal sealed class UiRedrawScope : IDisposable

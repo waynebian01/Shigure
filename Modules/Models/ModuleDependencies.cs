@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 /// <summary>随模块分发的职业配置与宏快照。</summary>
 public sealed class ModuleDependencySnapshot
@@ -42,7 +42,10 @@ public sealed class ModuleSpecSnapshot
     public List<string> FlatStates { get; set; } = new();
     public Dictionary<string, List<string>> CategorizedStates { get; set; } = new(StringComparer.Ordinal);
     public List<ModuleItemSnapshot> Items { get; set; } = new();
+    public Dictionary<int, EquippedItemSlot> EquippedItems { get; set; } = new();
+    public TraitsConfig? Traits { get; set; }
     public List<ModuleAuraSnapshot> PlayerAuras { get; set; } = new();
+    public Dictionary<int, PlayerDebuffSlot> PlayerDebuffs { get; set; } = new();
     public List<ModuleAuraSnapshot> TargetHarmfulAuras { get; set; } = new();
     public List<ModuleAuraSnapshot> TargetHelpfulAuras { get; set; } = new();
     public List<ModuleAuraSnapshot> FocusHarmfulAuras { get; set; } = new();
@@ -69,7 +72,10 @@ public sealed class ModuleSpecSnapshot
             pair => new List<string>(pair.Value ?? []),
             StringComparer.Ordinal),
         Items = (Items ?? []).Where(entry => entry is not null).Select(entry => entry.Clone()).ToList(),
+        EquippedItems = new(EquippedItems ?? []),
+        Traits = Traits,
         PlayerAuras = CloneEntries(PlayerAuras),
+        PlayerDebuffs = new(PlayerDebuffs ?? []),
         TargetHarmfulAuras = CloneEntries(TargetHarmfulAuras),
         TargetHelpfulAuras = CloneEntries(TargetHelpfulAuras),
         FocusHarmfulAuras = CloneEntries(FocusHarmfulAuras),
@@ -118,6 +124,12 @@ public sealed class ModuleItemSnapshot
 
     public ModuleItemSnapshot Clone() => (ModuleItemSnapshot)MemberwiseClone();
 }
+
+public readonly record struct PlayerDebuffSlot(bool RemainingDuration, bool TotalDurationTime, bool IsPlayer);
+
+public readonly record struct GroupDebuffSlot(bool RemainingDuration, bool TotalDurationTime, bool Icon, bool IsPlayer);
+
+public readonly record struct EquippedItemSlot(bool ItemId, bool Cooldown, bool ItemType, bool ItemSubType, bool SetId, bool EnchantInfo);
 
 public sealed class ModuleAuraSnapshot
 {
@@ -201,11 +213,13 @@ public sealed class ModuleGroupSnapshot
 {
     public List<string> State { get; set; } = new();
     public List<ModuleGroupAuraSnapshot> Auras { get; set; } = new();
+    public Dictionary<int, GroupDebuffSlot> Debuffs { get; set; } = new();
 
     public ModuleGroupSnapshot Clone() => new()
     {
         State = new List<string>(State ?? []),
-        Auras = (Auras ?? []).Where(entry => entry is not null).Select(entry => entry.Clone()).ToList()
+        Auras = (Auras ?? []).Where(entry => entry is not null).Select(entry => entry.Clone()).ToList(),
+        Debuffs = new(Debuffs ?? [])
     };
 }
 

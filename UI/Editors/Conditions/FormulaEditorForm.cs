@@ -1,8 +1,8 @@
 using System.Drawing;
 
-namespace Shigure;
+namespace Core;
 
-public sealed class FormulaEditorForm : Form
+public sealed class FormulaEditorForm : UiFluentDialogForm
 {
     private readonly TextBox _formulaBox = new UiThemedTextBox();
 
@@ -78,6 +78,7 @@ public sealed class FormulaEditorForm : Form
         _formulaBox.Dock = DockStyle.Fill;
         _formulaBox.Margin = new Padding(0);
         UiTheme.StyleTextBox(_formulaBox);
+        _formulaBox.Font = UiTheme.CreateMonoFont(9.5F);
         var editorCard = new UiCardPanel
         {
             Dock = DockStyle.Fill,
@@ -93,6 +94,7 @@ public sealed class FormulaEditorForm : Form
         root.Controls.Add(editorCard, 0, 0);
 
         root.Controls.Add(BuildActionRow(), 0, 1);
+        InstallFluentChrome(resizable: true, allowMaximize: false);
     }
 
     private Control BuildActionRow()

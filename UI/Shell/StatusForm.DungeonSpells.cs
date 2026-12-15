@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Shigure;
+namespace Core;
 
 public sealed partial class StatusForm
 {
@@ -84,13 +84,11 @@ public sealed partial class StatusForm
 
         TextBox CreateIdInput(string name, string label, string placeholder)
         {
-            var input = new TextBox
+            return new UiThemedTextBox
             {
                 Name = name, AccessibleName = label, PlaceholderText = placeholder,
-                Anchor = AnchorStyles.Left | AnchorStyles.Right, Enabled = data.Error is null
+                Enabled = data.Error is null
             };
-            UiTheme.StyleTextBox(input);
-            return input;
         }
 
         void AddIdInput(string label, TextBox input, int column)
@@ -100,8 +98,12 @@ public sealed partial class StatusForm
                 Text = label, Dock = DockStyle.Fill, ForeColor = UiTheme.Muted,
                 BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft, Margin = Padding.Empty
             }, column, 0);
-            input.Margin = new Padding(0, 4, column == 0 ? 10 : 0, 4);
-            idFilterRow.Controls.Add(input, column + 1, 0);
+            var field = new UiRoundedTextField(input)
+            {
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0, 4, column == 0 ? 10 : 0, 4)
+            };
+            idFilterRow.Controls.Add(field, column + 1, 0);
         }
 
         var content = new TableLayoutPanel

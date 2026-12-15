@@ -1,13 +1,13 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 
-namespace Shigure;
+namespace Core;
 
 // 未连接诊断监听器时不读时钟、不分配计时对象。
 internal static class RuntimeMetrics
 {
-    internal static readonly Meter Meter = new("Shigure.Runtime", "1.0");
-    private static readonly Histogram<double> Duration = Meter.CreateHistogram<double>("shigure.stage.duration", "ms");
+    internal static readonly Meter Meter = new("App.Runtime", "1.0");
+    private static readonly Histogram<double> Duration = Meter.CreateHistogram<double>("runtime.stage.duration", "ms");
     internal static Measurement Measure(string stage) => new(stage);
     internal readonly struct Measurement : IDisposable
     {

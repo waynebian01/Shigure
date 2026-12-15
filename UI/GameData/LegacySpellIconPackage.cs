@@ -1,6 +1,6 @@
 using System.Drawing;
 
-namespace Shigure;
+namespace Core;
 
 internal sealed class LegacySpellIconPackage : IDisposable, ISpellIconPackageCatalog
 {

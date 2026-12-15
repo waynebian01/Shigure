@@ -2,7 +2,7 @@ using System.Collections.Frozen;
 using System.Globalization;
 using System.Text.Json.Serialization;
 
-namespace Shigure;
+namespace Core;
 
 public sealed class ModuleDefinition
 {
@@ -10,7 +10,7 @@ public sealed class ModuleDefinition
     public string Name { get; set; } = "新模块";
     public string Author { get; set; } = string.Empty;
     public string RecommendedTalent { get; set; } = string.Empty;
-    // 保存时写入当时的 Shigure 版本(AppInfo.Version)。
+    // 保存时写入当时的程序版本(AppInfo.Version)。
     public string Version { get; set; } = string.Empty;
     public bool Enabled { get; set; } = true;
     public ModuleMatch Match { get; set; } = new();

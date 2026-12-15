@@ -2,9 +2,9 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using static Shigure.LuaLiteParser;
+using static Core.LuaLiteParser;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 将 Fuyutsui core/classmacros.lua 的 ClassMacros 展开为 keymap/*.json

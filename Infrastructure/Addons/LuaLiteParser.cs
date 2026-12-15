@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 轻量 Lua 表字面量解析：足够读取 Fuyutsui ClassBlocks 声明。

@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 /// <summary>队伍驱散的配置键、像素字段和模块字段共用同一映射。</summary>
 internal static class GroupDispelCatalog

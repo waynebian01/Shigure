@@ -1,6 +1,6 @@
 using NAudio.Dsp;
 
-namespace Shigure;
+namespace Core;
 
 // 短时频谱归一化后比较时序；音量变化不会改变匹配结果。
 internal sealed class SoundFingerprint

@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 暗色细轨 + 圆点拇指 + 中点标记的滑动条（样式贴近 Cursor 参考）。
@@ -203,25 +203,35 @@ internal sealed class UiSlider : Control
         }
 
         var scale = Math.Max(1f, DeviceDpi / 96f);
-        var trackHeight = Math.Max(3, (int)Math.Round(4 * scale));
-        var thumbDiameter = Math.Max(12, (int)Math.Round(14 * scale));
+        var trackHeight = Math.Max(4, (int)Math.Round(4 * scale));
+        var thumbDiameter = Math.Max(14, (int)Math.Round(16 * scale));
         var markDiameter = Math.Max(3, (int)Math.Round(4 * scale));
         var track = GetTrackBounds(thumbDiameter, trackHeight);
         var thumbCenter = GetThumbCenter(track, thumbDiameter);
 
         var trackColor = Enabled
             ? (_hovered || _dragging ? UiTheme.Hover : UiTheme.Border)
-            : UiTheme.Surface;
+            : UiTheme.Divider;
         using (var trackBrush = new SolidBrush(trackColor))
         using (var trackPath = CreatePill(track))
         {
             graphics.FillPath(trackBrush, trackPath);
         }
 
+        // Windows 11 Fluent 激活填充轨（左端至滑块中心）。
+        var filledWidth = (int)Math.Round(thumbCenter.X - track.Left);
+        if (filledWidth > 1)
+        {
+            var filledBounds = new Rectangle(track.Left, track.Top, Math.Min(track.Width, filledWidth + trackHeight / 2), track.Height);
+            using var filledBrush = new SolidBrush(Enabled ? UiTheme.Accent : UiTheme.Muted);
+            using var filledPath = CreatePill(filledBounds);
+            graphics.FillPath(filledBrush, filledPath);
+        }
+
         // 中点标记（默认 100 对应轨中央）。
         var midX = track.Left + track.Width / 2f;
         var midY = track.Top + track.Height / 2f;
-        using (var markBrush = new SolidBrush(UiTheme.Background))
+        using (var markBrush = new SolidBrush(UiTheme.SurfaceRaised))
         {
             graphics.FillEllipse(
                 markBrush,
@@ -231,31 +241,45 @@ internal sealed class UiSlider : Control
                 markDiameter);
         }
 
-        var thumbColor = Enabled
-            ? (_dragging || Focused ? UiTheme.Text : Color.FromArgb(230, UiTheme.Text))
-            : UiTheme.Muted;
-        using (var thumbBrush = new SolidBrush(thumbColor))
+        // Fluent 双层圆点拇指：深灰外环 + Accent 内芯（悬停/拖拽时微幅缩放）。
+        var outerBounds = new RectangleF(
+            thumbCenter.X - thumbDiameter / 2f,
+            thumbCenter.Y - thumbDiameter / 2f,
+            thumbDiameter,
+            thumbDiameter);
+        using (var outerBrush = new SolidBrush(Enabled ? Color.FromArgb(62, 65, 72) : UiTheme.SurfaceRaised))
+        using (var outerBorder = new Pen(Enabled ? Color.FromArgb(92, 96, 106) : UiTheme.Border, 1f))
+        {
+            graphics.FillEllipse(outerBrush, outerBounds);
+            graphics.DrawEllipse(outerBorder, outerBounds);
+        }
+
+        var innerRatio = _dragging ? 0.44f : _hovered ? 0.62f : 0.52f;
+        var innerDiameter = Math.Max(6f, thumbDiameter * innerRatio);
+        using (var innerBrush = new SolidBrush(Enabled ? UiTheme.Accent : UiTheme.Muted))
         {
             graphics.FillEllipse(
-                thumbBrush,
-                thumbCenter.X - thumbDiameter / 2f,
-                thumbCenter.Y - thumbDiameter / 2f,
-                thumbDiameter,
-                thumbDiameter);
+                innerBrush,
+                thumbCenter.X - innerDiameter / 2f,
+                thumbCenter.Y - innerDiameter / 2f,
+                innerDiameter,
+                innerDiameter);
         }
 
         if (Focused && ShowFocusCues)
         {
             var focus = Rectangle.Inflate(ClientRectangle, -1, -1);
-            ControlPaint.DrawFocusRectangle(graphics, focus, UiTheme.Text, BackColor);
+            using var focusPath = UiTheme.CreateRoundedRectanglePath(focus, UiTheme.Scale(this, UiTheme.ControlCornerRadius));
+            using var focusPen = new Pen(UiTheme.Accent, 1f);
+            graphics.DrawPath(focusPen, focusPath);
         }
     }
 
     private void SetValueFromPointer(int x)
     {
         var scale = Math.Max(1f, DeviceDpi / 96f);
-        var thumbDiameter = Math.Max(12, (int)Math.Round(14 * scale));
-        var trackHeight = Math.Max(3, (int)Math.Round(4 * scale));
+        var thumbDiameter = Math.Max(14, (int)Math.Round(16 * scale));
+        var trackHeight = Math.Max(4, (int)Math.Round(4 * scale));
         var track = GetTrackBounds(thumbDiameter, trackHeight);
         if (track.Width <= 0)
         {

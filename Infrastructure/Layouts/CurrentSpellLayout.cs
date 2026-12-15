@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text;
-using static Shigure.LuaLiteParser;
+using static Core.LuaLiteParser;
 
-namespace Shigure;
+namespace Core;
 
 internal static class CurrentSpellLayout
 {

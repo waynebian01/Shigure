@@ -1,6 +1,6 @@
 using System.Drawing.Drawing2D;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>带主题边框的单行输入框，内部文本仍使用原生编辑控件。</summary>
 internal sealed class UiRoundedTextField : Panel

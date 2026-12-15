@@ -1,11 +1,11 @@
 using System.Drawing;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 规则注释编辑器。
 /// </summary>
-internal sealed class RuleTextEditorForm : Form
+internal sealed class RuleTextEditorForm : UiFluentDialogForm
 {
     private readonly TextBox _commentBox = new UiThemedTextBox();
 
@@ -129,6 +129,7 @@ internal sealed class RuleTextEditorForm : Form
 
         AcceptButton = saveButton;
         CancelButton = cancelButton;
+        InstallFluentChrome(resizable: true, allowMaximize: false);
     }
 
     private static Label CreateLabel(string text)

@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 public sealed class KeySender : IRuntimeKeyOutput
 {
@@ -121,7 +121,7 @@ public sealed class KeySender : IRuntimeKeyOutput
         }
 
         return Fail(firstError == 5
-            ? "权限不足（Win32 错误码 5）：请确认 Shigure 与魔兽世界使用相同的管理员权限运行"
+            ? $"权限不足（Win32 错误码 5）：请确认 {AppInfo.AppName} 与魔兽世界使用相同的管理员权限运行"
             : $"向目标窗口发送按键失败，Win32 错误码: {firstError}");
     }
 

@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 /// <summary>一个插件版本的项目文件、模块快照和依赖服务。</summary>
 internal sealed class GameWorkspace

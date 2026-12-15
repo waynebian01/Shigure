@@ -1,5 +1,5 @@
 using System.Text;
-namespace Shigure;
+namespace Core;
 
 internal sealed class ModuleDependencyService
 {
@@ -280,10 +280,25 @@ internal sealed class ModuleDependencyService
             throw new InvalidDataException("依赖快照包含缺少有效 spellId 的光环。");
         }
 
+        if (snapshot.Config.Spec.PlayerDebuffs?.Keys.Any(rank => rank is < 1 or > PlayerDebuffLayout.SlotCount) == true)
+        {
+            throw new InvalidDataException("依赖快照的玩家减益槽号必须为 1–3。");
+        }
+
+        if (snapshot.Config.Spec.EquippedItems?.Keys.Any(slot => !EquippedItemLayout.IsValidSlot(slot)) == true)
+        {
+            throw new InvalidDataException($"依赖快照的装备槽号必须为 1–{EquippedItemLayout.SlotCount}。");
+        }
+
         if ((snapshot.Config.Spec.Group?.Auras ?? [])
             .Any(aura => !GetAuraSpellIds(aura.SpellId, aura.SpellIds).Any()))
         {
             throw new InvalidDataException("依赖快照包含缺少有效 spellId 的队伍光环。");
+        }
+
+        if (snapshot.Config.Spec.Group?.Debuffs?.Keys.Any(rank => rank is < 1 or > GroupStateLayout.DebuffSlotCount) == true)
+        {
+            throw new InvalidDataException("依赖快照的队伍减益槽号必须为 1–3。");
         }
 
         if ((snapshot.Config.Spec.Spells ?? []).Any(spell => !IsValidSpellId(spell.SpellId)))
@@ -427,7 +442,10 @@ internal sealed class ModuleDependencyService
                 IsEquipped = item.IsEquipped
             })
             .ToList(),
+        EquippedItems = new(spec.EquippedItems),
+        Traits = spec.Traits,
         PlayerAuras = spec.PlayerAuras.Select(CaptureAura).ToList(),
+        PlayerDebuffs = new(spec.PlayerDebuffs),
         TargetHarmfulAuras = spec.TargetHarmfulAuras.Select(CaptureAura).ToList(),
         TargetHelpfulAuras = spec.TargetHelpfulAuras.Select(CaptureAura).ToList(),
         FocusHarmfulAuras = spec.FocusHarmfulAuras.Select(CaptureAura).ToList(),
@@ -471,7 +489,8 @@ internal sealed class ModuleDependencyService
                 SpellId = entry.SpellId,
                 SpellIds = new List<long>(entry.SpellIds),
                 MaxApps = entry.MaxApps
-            }).ToList()
+            }).ToList(),
+            Debuffs = new(spec.Group.Debuffs)
         },
         Nameplates = spec.Nameplates is null ? null : new ModuleNameplateSnapshot
         {
@@ -555,8 +574,64 @@ internal sealed class ModuleDependencyService
             reservedNames.UnionWith(local.FlatStates);
         }
         MergeItems(local.Items, incoming.Items ?? [], reservedNames, counters);
+        foreach (var (slot, rawIncomingSlot) in incoming.EquippedItems ?? [])
+        {
+            if (!EquippedItemLayout.IsValidSlot(slot)) continue;
+            var incomingSlot = EquippedItemLayout.Normalize(slot, rawIncomingSlot);
+            if (EquippedItemLayout.IsEmpty(incomingSlot)) continue;
+            if (!local.EquippedItems.TryGetValue(slot, out var localSlot))
+            {
+                local.EquippedItems.Add(slot, incomingSlot);
+                counters.ConfigAdded++;
+                continue;
+            }
 
-        MergeAuras(local.PlayerAuras, incoming.PlayerAuras, "玩家光环", counters);
+            var normalizedLocal = EquippedItemLayout.Normalize(slot, localSlot);
+            var merged = EquippedItemLayout.Normalize(slot, new EquippedItemSlot(
+                ItemId: normalizedLocal.ItemId || incomingSlot.ItemId,
+                Cooldown: normalizedLocal.Cooldown || incomingSlot.Cooldown,
+                ItemType: normalizedLocal.ItemType || incomingSlot.ItemType,
+                ItemSubType: normalizedLocal.ItemSubType || incomingSlot.ItemSubType,
+                SetId: normalizedLocal.SetId || incomingSlot.SetId,
+                EnchantInfo: normalizedLocal.EnchantInfo || incomingSlot.EnchantInfo));
+            if (merged == normalizedLocal) continue;
+            local.EquippedItems[slot] = merged;
+            counters.ConfigAdded++;
+        }
+
+        if (incoming.Traits is { HasAny: true } incomingTraits)
+        {
+            var localTraits = local.Traits ?? default;
+            var mergedTraits = new TraitsConfig(
+                Spent: localTraits.Spent || incomingTraits.Spent,
+                Ranks: localTraits.Ranks || incomingTraits.Ranks);
+            if (mergedTraits != localTraits)
+            {
+                local.Traits = mergedTraits;
+                counters.ConfigAdded++;
+            }
+        }
+
+        MergeAuras(local.PlayerAuras, incoming.PlayerAuras, PlayerDebuffLayout.HelpfulCategory, counters);
+        foreach (var (rank, incomingSlot) in incoming.PlayerDebuffs ?? [])
+        {
+            if (incomingSlot == default) continue;
+            if (!local.PlayerDebuffs.TryGetValue(rank, out var localSlot))
+            {
+                local.PlayerDebuffs.Add(rank, incomingSlot);
+                counters.ConfigAdded++;
+                continue;
+            }
+
+            var merged = localSlot with
+            {
+                RemainingDuration = localSlot.RemainingDuration || incomingSlot.RemainingDuration,
+                TotalDurationTime = localSlot.TotalDurationTime || incomingSlot.TotalDurationTime
+            };
+            if (merged == localSlot) continue;
+            local.PlayerDebuffs[rank] = merged;
+            counters.ConfigAdded++;
+        }
         MergeAuras(local.TargetHarmfulAuras, incoming.TargetHarmfulAuras, "目标减益", counters);
         MergeAuras(local.TargetHelpfulAuras, incoming.TargetHelpfulAuras, "目标增益", counters);
         MergeAuras(local.FocusHarmfulAuras, incoming.FocusHarmfulAuras, "焦点减益", counters);
@@ -601,6 +676,27 @@ internal sealed class ModuleDependencyService
         }
 
         MergeStrings(local.Group.State, GroupStateLayout.EnsureCurrentRequired(incoming.State ?? []), counters);
+
+        foreach (var (rank, incomingSlot) in incoming.Debuffs ?? [])
+        {
+            if (incomingSlot == default) continue;
+            if (!local.Group.Debuffs.TryGetValue(rank, out var localSlot))
+            {
+                local.Group.Debuffs.Add(rank, incomingSlot);
+                counters.ConfigAdded++;
+                continue;
+            }
+
+            var merged = localSlot with
+            {
+                RemainingDuration = localSlot.RemainingDuration || incomingSlot.RemainingDuration,
+                TotalDurationTime = localSlot.TotalDurationTime || incomingSlot.TotalDurationTime,
+                Icon = localSlot.Icon || incomingSlot.Icon
+            };
+            if (merged == localSlot) continue;
+            local.Group.Debuffs[rank] = merged;
+            counters.ConfigAdded++;
+        }
 
         foreach (var aura in incoming.Auras ?? [])
         {

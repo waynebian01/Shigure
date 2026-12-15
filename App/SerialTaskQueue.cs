@@ -1,6 +1,6 @@
 using System.Runtime.ExceptionServices;
 
-namespace Shigure;
+namespace Core;
 
 // 保留调用方同步上下文；配置任务的 UI 收尾仍在 WinForms 线程执行。
 internal sealed class SerialTaskQueue

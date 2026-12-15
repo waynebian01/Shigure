@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 internal sealed record SpellSuggestion(long SpellId, string Name);
 internal sealed record ItemSuggestion(long ItemId, string Name);

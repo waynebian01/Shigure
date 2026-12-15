@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
 
-namespace Shigure;
+namespace Core;
 
 internal sealed record UiDropDownOption(
     object? Value,
@@ -80,7 +80,7 @@ internal static class UiDropDownPopup
 
         var listBox = new UiThemedListBox
         {
-            BackColor = UiTheme.Surface,
+            BackColor = UiTheme.SurfaceRaised,
             ForeColor = UiTheme.Text,
             BorderStyle = BorderStyle.None,
             DrawMode = DrawMode.OwnerDrawFixed,
@@ -117,12 +117,13 @@ internal static class UiDropDownPopup
         {
             AutoSize = false,
             AutoClose = true,
-            BackColor = UiTheme.Border,
+            BackColor = UiTheme.CardBorder,
             DropShadowEnabled = true,
             Margin = Padding.Empty,
             Padding = new Padding(1),
             Size = new Size(popupWidth, listHeight + 2)
         };
+        dropDown.HandleCreated += (_, _) => UiTheme.ApplyFlyoutRoundedCorners(dropDown.Handle);
         dropDown.Items.Add(host);
 
         void ApplySelectedValue()
@@ -196,12 +197,42 @@ internal static class UiDropDownPopup
         }
 
         var selected = (e.State & DrawItemState.Selected) != 0;
-        using (var background = new SolidBrush(selected ? UiTheme.AccentSoft : UiTheme.Surface))
+        using (var baseBg = new SolidBrush(UiTheme.SurfaceRaised))
         {
-            e.Graphics.FillRectangle(background, e.Bounds);
+            e.Graphics.FillRectangle(baseBg, e.Bounds);
         }
 
-        var textLeft = e.Bounds.Left + 10;
+        if (selected)
+        {
+            var prevSmooth = e.Graphics.SmoothingMode;
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            var pillRect = new Rectangle(
+                e.Bounds.Left + UiTheme.Scale(listBox, 4),
+                e.Bounds.Top + UiTheme.Scale(listBox, 2),
+                Math.Max(1, e.Bounds.Width - UiTheme.Scale(listBox, 8) - 1),
+                Math.Max(1, e.Bounds.Height - UiTheme.Scale(listBox, 4) - 1));
+            using (var pillPath = UiTheme.CreateRoundedRectanglePath(pillRect, UiTheme.Scale(listBox, 5)))
+            using (var pillBrush = new SolidBrush(Color.FromArgb(48, 52, 60)))
+            {
+                e.Graphics.FillPath(pillBrush, pillPath);
+            }
+
+            var barW = UiTheme.Scale(listBox, 3);
+            var barH = Math.Min(pillRect.Height - UiTheme.Scale(listBox, 8), UiTheme.Scale(listBox, 14));
+            var barRect = new Rectangle(
+                pillRect.Left + UiTheme.Scale(listBox, 2),
+                pillRect.Top + (pillRect.Height - barH) / 2,
+                barW,
+                Math.Max(6, barH));
+            using (var barPath = UiTheme.CreateRoundedRectanglePath(barRect, Math.Max(1, barW / 2)))
+            using (var accentBrush = new SolidBrush(UiTheme.Accent))
+            {
+                e.Graphics.FillPath(accentBrush, barPath);
+            }
+            e.Graphics.SmoothingMode = prevSmooth;
+        }
+
+        var textLeft = e.Bounds.Left + UiTheme.Scale(listBox, 14);
         if (!string.IsNullOrWhiteSpace(item.LeadingText))
         {
             var leadingWidth = listBox.Items
@@ -362,12 +393,29 @@ internal sealed class UiDropDown : Control
 
         var active = Focused || _dropDown is not null;
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        using (var path = UiTheme.CreateRoundedRectanglePath(bounds, UiTheme.Scale(this, UiTheme.ControlCornerRadius)))
-        using (var background = new SolidBrush(Enabled ? UiTheme.Field : UiTheme.SurfaceRaised))
-        using (var border = new Pen(active ? UiTheme.Accent : UiTheme.Border))
+        e.Graphics.Clear(UiTheme.ResolveEffectiveBackColor(Parent));
+        var radius = UiTheme.Scale(this, UiTheme.ControlCornerRadius);
+        var fill = !Enabled
+            ? UiTheme.SurfaceRaised
+            : _hovered && !active
+                ? UiTheme.Hover
+                : UiTheme.Field;
+        using (var path = UiTheme.CreateRoundedRectanglePath(bounds, radius))
+        using (var background = new SolidBrush(fill))
+        using (var border = new Pen(active ? UiTheme.Accent : _hovered ? UiTheme.CardTopHighlight : UiTheme.Border))
         {
             e.Graphics.FillPath(background, path);
             e.Graphics.DrawPath(border, path);
+        }
+
+        if (Enabled && !active)
+        {
+            var inset = Math.Min(radius, bounds.Width / 4);
+            if (bounds.Width > inset * 2 + 4)
+            {
+                using var rimPen = new Pen(Color.FromArgb(_hovered ? 42 : 26, Color.White), 1f);
+                e.Graphics.DrawLine(rimPen, bounds.Left + inset, bounds.Top + 1, bounds.Right - inset, bounds.Top + 1);
+            }
         }
 
         var buttonBounds = UiTheme.GetDropDownButtonBounds(this, bounds);

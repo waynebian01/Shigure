@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 // 编辑器允许任意文本输入，解析缓存必须有界；缓存只保存不可变语法，不保存求值结果。
 internal sealed class BoundedCache<TKey, TValue>(int capacity, Func<TKey, TValue> factory) where TKey : notnull

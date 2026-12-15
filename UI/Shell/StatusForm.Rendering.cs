@@ -1,9 +1,12 @@
 using System.Drawing;
 
-namespace Shigure;
+namespace Core;
 
 public sealed partial class StatusForm
 {
+    private static bool IsLiveUnitCategory(string? category)
+        => !string.IsNullOrEmpty(category) && ClassStateCatalog.IsUnitPrefixCategory(category);
+
     private void UpdateStateList(RenderSnapshot snapshot)
     {
         var items = new List<StatusRow>();
@@ -25,34 +28,144 @@ public sealed partial class StatusForm
                 if (key is "spells" or "auras" or "group" or "nameplates"
                     || key.StartsWith('$')
                     || EncounterTimelineStateLayout.IsField(key)
+                    || EquippedItemLayout.IsField(key)
+                    || TraitsLayout.IsField(key)
+                    || key.StartsWith("talent.", StringComparison.Ordinal)
+                    || key.StartsWith(CurrentSpellLayout.Prefix, StringComparison.Ordinal)
+                    || key.StartsWith(OverrideSpellLayout.Prefix, StringComparison.Ordinal)
                     || snapshot.State.ItemIds.ContainsKey(key))
                 {
                     continue;
                 }
 
-                index++;
-                if (snapshot.State.Values.TryGetValue("$overrideDisplayNames", out var namesValue)
-                    && namesValue is IReadOnlyDictionary<string, string> names
-                    && names.TryGetValue(key, out var overrideName))
+                var formatted = TimeValueEncoding.StateType(key) is { } timeType
+                    ? TimeValueEncoding.Format(value, timeType == TimeValueEncoding.Centiseconds)
+                    : UiTheme.FormatValue(value);
+                var row = CreateStateRow(index + 1, key, formatted);
+                if (IsLiveUnitCategory(row.Tag as string))
                 {
-                    var category = key.StartsWith("talent.", StringComparison.Ordinal) ? "天赋" : OverrideSpellLayout.Category;
-                    items.Add(new StatusRow(new[] { index.ToString(), category,
-                        overrideName, UiTheme.FormatValue(value) }) { Tag = category });
                     continue;
                 }
-                items.Add(CreateStateRow(index, key, TimeValueEncoding.StateType(key) is { } timeType
-                    ? TimeValueEncoding.Format(value, timeType == TimeValueEncoding.Centiseconds) : UiTheme.FormatValue(value)));
+
+                index++;
+                items.Add(row);
             }
         }
 
-        var selectedCategory = _stateCategoryFilter.SelectedIndex > 0
-            ? _stateCategoryFilter.SelectedItem?.ToString() : null;
+        var selectedCategory = string.IsNullOrEmpty(_selectedStateFilter) ? null : _selectedStateFilter;
         if (snapshot.State is not null && selectedCategory is not null)
         {
             items = items.Where(item => string.Equals(item.Tag as string, selectedCategory, StringComparison.Ordinal))
                 .ToList();
         }
         ReplaceItems(_stateList, items);
+    }
+
+    private void UpdateUnitStateList(RenderSnapshot? snapshot)
+    {
+        var items = new List<StatusRow>();
+        if (snapshot?.State is null)
+        {
+            items.Add(new StatusRow(new[] { "-", "-", "单位", "等待游戏状态" }));
+        }
+        else
+        {
+            var index = 0;
+            foreach (var (key, value) in snapshot.State.Values)
+            {
+                if (key is "spells" or "auras" or "group" or "nameplates"
+                    || key.StartsWith('$')
+                    || EncounterTimelineStateLayout.IsField(key)
+                    || EquippedItemLayout.IsField(key)
+                    || TraitsLayout.IsField(key)
+                    || key.StartsWith(CurrentSpellLayout.Prefix, StringComparison.Ordinal)
+                    || key.StartsWith(OverrideSpellLayout.Prefix, StringComparison.Ordinal)
+                    || key.StartsWith("talent.", StringComparison.Ordinal)
+                    || snapshot.State.ItemIds.ContainsKey(key))
+                {
+                    continue;
+                }
+
+                var formatted = TimeValueEncoding.StateType(key) is { } timeType
+                    ? TimeValueEncoding.Format(value, timeType == TimeValueEncoding.Centiseconds)
+                    : UiTheme.FormatValue(value);
+                var candidate = CreateStateRow(index + 1, key, formatted);
+                var category = candidate.Tag as string;
+                if (!IsLiveUnitCategory(category))
+                {
+                    continue;
+                }
+
+                if (!string.IsNullOrEmpty(_selectedUnitStateFilter)
+                    && !string.Equals(category, _selectedUnitStateFilter, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                index++;
+                items.Add(candidate);
+            }
+        }
+
+        ReplaceItems(_unitStateList, items);
+    }
+
+    private void UpdateSkillStateList(RenderSnapshot? snapshot)
+    {
+        var items = new List<StatusRow>();
+        if (snapshot?.State is null)
+        {
+            items.Add(new StatusRow(new[] { "-", "-", "技能", "等待游戏状态" }));
+        }
+        else
+        {
+            snapshot.State.Values.TryGetValue("$overrideDisplayNames", out var namesValue);
+            var overrideNames = namesValue as IReadOnlyDictionary<string, string>;
+            var index = 0;
+            foreach (var (key, value) in snapshot.State.Values)
+            {
+                if (key.StartsWith(CurrentSpellLayout.Prefix, StringComparison.Ordinal))
+                {
+                    if (!string.IsNullOrEmpty(_selectedSkillStateFilter)
+                        && !string.Equals(_selectedSkillStateFilter, LiveSkillQueueCategory, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    var rawId = key[CurrentSpellLayout.Prefix.Length..];
+                    var displayName = long.TryParse(rawId, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var spellId)
+                        && Catalog.ResolveSuggestionName(spellId, null) is { } resolvedName
+                        ? $"{resolvedName} / {rawId}"
+                        : rawId;
+                    index++;
+                    items.Add(new StatusRow(new[] { index.ToString(), LiveSkillQueueCategory, displayName, UiTheme.FormatValue(value) })
+                    {
+                        Key = key,
+                        Tag = LiveSkillQueueCategory
+                    });
+                }
+                else if (key.StartsWith(OverrideSpellLayout.Prefix, StringComparison.Ordinal))
+                {
+                    if (!string.IsNullOrEmpty(_selectedSkillStateFilter)
+                        && !string.Equals(_selectedSkillStateFilter, OverrideSpellLayout.Category, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    var displayName = overrideNames is not null && overrideNames.TryGetValue(key, out var mapped)
+                        ? mapped
+                        : key;
+                    index++;
+                    items.Add(new StatusRow(new[] { index.ToString(), OverrideSpellLayout.Category, displayName, UiTheme.FormatValue(value) })
+                    {
+                        Key = key,
+                        Tag = OverrideSpellLayout.Category
+                    });
+                }
+            }
+        }
+
+        ReplaceItems(_skillStateList, items);
     }
 
     private static StatusRow CreateStateRow(int index, string name, string value)
@@ -74,13 +187,33 @@ public sealed partial class StatusForm
         };
     }
 
+    private sealed class AuraDisplayRow
+    {
+        public AuraDisplayRow(string rowKey, string name, string spellId, long iconId)
+        {
+            RowKey = rowKey;
+            Name = name;
+            SpellId = spellId;
+            IconId = iconId;
+        }
+
+        public string RowKey { get; }
+        public string Name { get; }
+        public string SpellId { get; set; }
+        public long IconId { get; }
+        public string TimeText { get; set; } = "-";
+        public string AppsText { get; set; } = "-";
+    }
+
     private void UpdateAuraList(RenderSnapshot? snapshot)
     {
         var items = new List<StatusRow>();
-        var index = 0;
         if (snapshot?.State is not null)
         {
             var displayIds = snapshot.State.AuraDisplayIds;
+            var rows = new List<AuraDisplayRow>();
+            var rowsByBaseKey = new Dictionary<string, AuraDisplayRow>(StringComparer.Ordinal);
+
             foreach (var (key, value) in snapshot.State.Auras)
             {
                 if (displayIds.Count > 0 && !displayIds.ContainsKey(key))
@@ -88,19 +221,79 @@ public sealed partial class StatusForm
                     continue;
                 }
 
-                index++;
-                var display = DescribeAuraState(key);
-                if (displayIds.TryGetValue(key, out var ids) && ids.Count > 0)
+                if (PlayerDebuffLayout.TryDescribe(key, out var slot, out var duration))
                 {
-                    display = display with { SpellId = string.Join(", ", ids) };
+                    rows.Add(new AuraDisplayRow(key, $"{slot}（{duration}）", "-", 0)
+                    {
+                        TimeText = TimeValueEncoding.Format(value),
+                        AppsText = "-"
+                    });
+                    continue;
                 }
-                items.Add(CreateNamedStateRow(index, display, value));
+
+                if (SpellFieldKey.TryParseAura($"auras.{key}", out var scope, out var spellId, out var metric))
+                {
+                    if (string.Equals(metric, SpellFieldKey.AuraExists, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    var baseKey = $"{scope}.{spellId}";
+                    if (!rowsByBaseKey.TryGetValue(baseKey, out var entry))
+                    {
+                        var name = Catalog.ResolveSuggestionName(spellId, null) ?? "未知法术";
+                        var spellIdText = displayIds.TryGetValue(key, out var ids) && ids.Count > 0
+                            ? string.Join(", ", ids)
+                            : spellId.ToString();
+                        entry = new AuraDisplayRow(baseKey, name, spellIdText, spellId);
+                        rowsByBaseKey[baseKey] = entry;
+                        rows.Add(entry);
+                    }
+                    else if (displayIds.TryGetValue(key, out var ids) && ids.Count > 0)
+                    {
+                        entry.SpellId = string.Join(", ", ids);
+                    }
+
+                    if (string.Equals(metric, SpellFieldKey.AuraApplications, StringComparison.Ordinal))
+                    {
+                        entry.AppsText = TimeValueEncoding.Format(value);
+                    }
+                    else
+                    {
+                        entry.TimeText = TimeValueEncoding.Format(value);
+                    }
+                    continue;
+                }
+
+                rows.Add(new AuraDisplayRow(key, key, "-", 0)
+                {
+                    TimeText = TimeValueEncoding.Format(value),
+                    AppsText = "-"
+                });
+            }
+
+            for (var i = 0; i < rows.Count; i++)
+            {
+                var entry = rows[i];
+                var row = new StatusRow(new[]
+                {
+                    (i + 1).ToString(),
+                    entry.Name,
+                    entry.SpellId,
+                    entry.TimeText,
+                    entry.AppsText
+                })
+                {
+                    Key = entry.RowKey,
+                    Tag = new StatusListIcon(entry.IconId, IsItem: false)
+                };
+                items.Add(row);
             }
         }
 
         if (items.Count == 0)
         {
-            items.Add(new StatusRow(new[] { "-", "光环", "-", "-", "无数据" }));
+            items.Add(new StatusRow(new[] { "-", "光环", "-", "无数据", "-" }));
         }
 
         ReplaceItems(_auraList, items);
@@ -169,22 +362,6 @@ public sealed partial class StatusForm
             .SelectMany(entry => entry.GetEncounterIds()
                 .Select(id => new BossNumberOption(id, entry.InstanceName, entry.Name)))
             .DistinctBy(option => option.Number).ToArray();
-
-    private StateFieldDisplay DescribeAuraState(string key)
-    {
-        if (!SpellFieldKey.TryParseAura($"auras.{key}", out _, out var spellId, out var metric))
-        {
-            return new StateFieldDisplay(key, "-", "-");
-        }
-
-        var type = metric switch
-        {
-            SpellFieldKey.AuraValue => "时间",
-            SpellFieldKey.AuraApplications => "层数",
-            _ => metric
-        };
-        return CreateStateFieldDisplay(spellId, type);
-    }
 
     private StateFieldDisplay DescribeSpellState(GameState state, string key)
     {
@@ -267,6 +444,130 @@ public sealed partial class StatusForm
             items.Add(new StatusRow([slot.ToString(), spellId.ToString(), remaining.ToString("0.0")]));
         }
         ReplaceItems(_timelineList, items);
+    }
+
+    private void UpdateEquippedItemsList(RenderSnapshot? snapshot)
+    {
+        var items = new List<StatusRow>();
+        var values = snapshot?.State?.Values;
+        if (values is not null)
+        {
+            for (var slot = 1; slot <= EquippedItemLayout.SlotCount; slot++)
+            {
+                var hasItemId = values.TryGetValue(EquippedItemLayout.FieldKey(slot, EquippedItemLayout.ItemId), out var itemId);
+                var hasCooldown = values.TryGetValue(EquippedItemLayout.FieldKey(slot, EquippedItemLayout.Cooldown), out var cooldown);
+                var hasItemType = values.TryGetValue(EquippedItemLayout.FieldKey(slot, EquippedItemLayout.ItemType), out var itemType);
+                var hasSubType = values.TryGetValue(EquippedItemLayout.FieldKey(slot, EquippedItemLayout.ItemSubType), out var subType);
+                var hasSetId = values.TryGetValue(EquippedItemLayout.FieldKey(slot, EquippedItemLayout.SetId), out var setId);
+                object? enchantInfo = null;
+                var hasEnchant = EquippedItemLayout.SupportsEnchantInfo(slot)
+                    && values.TryGetValue(EquippedItemLayout.FieldKey(slot, EquippedItemLayout.EnchantInfo), out enchantInfo);
+
+                if (!hasItemId && !hasCooldown && !hasItemType && !hasSubType && !hasSetId && !hasEnchant)
+                {
+                    continue;
+                }
+
+                items.Add(new StatusRow([
+                    EquippedItemLayout.SlotLabel(slot),
+                    hasItemId ? UiTheme.FormatValue(itemId) : "-",
+                    hasCooldown ? UiTheme.FormatValue(cooldown) : "-",
+                    hasItemType ? EquippedItemLayout.FormatItemType(itemType) : "-",
+                    hasSubType ? EquippedItemLayout.FormatItemSubType(slot, subType, hasItemType ? itemType : null) : "-",
+                    hasSetId ? UiTheme.FormatValue(setId) : "-",
+                    hasEnchant ? UiTheme.FormatValue(enchantInfo) : "-"
+                ]) { Key = $"slot:{slot}" });
+            }
+        }
+
+        if (items.Count == 0)
+        {
+            items.Add(new StatusRow(["-", "无数据", "-", "-", "-", "-", "-"]));
+        }
+
+        ReplaceItems(_equippedItemsList, items);
+    }
+
+    private void UpdateTalentList(RenderSnapshot? snapshot)
+    {
+        var items = new List<StatusRow>();
+        if (snapshot?.State is null)
+        {
+            items.Add(new StatusRow(["-", "-", TraitsLayout.Category, "等待游戏状态"]));
+        }
+        else
+        {
+            var index = 0;
+            var onlyLearned = string.Equals(_selectedTalentFilter, "已点", StringComparison.Ordinal);
+            var onlyTrees = string.Equals(_selectedTalentFilter, "天赋树", StringComparison.Ordinal);
+
+            foreach (var (key, value) in snapshot.State.Values)
+            {
+                if (TraitsLayout.TryGetDisplayName(key, out var traitDisplayName))
+                {
+                    index++;
+                    items.Add(new StatusRow([index.ToString(), "天赋树", traitDisplayName, UiTheme.FormatValue(value)])
+                    {
+                        Key = key,
+                        Tag = TraitsLayout.Category
+                    });
+                }
+            }
+
+            if (!onlyTrees)
+            {
+                snapshot.State.Values.TryGetValue("$overrideDisplayNames", out var namesValue);
+                var displayNames = namesValue as IReadOnlyDictionary<string, string>;
+                foreach (var (key, value) in snapshot.State.Values)
+                {
+                    if (!key.StartsWith("talent.", StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    if (onlyLearned && (!int.TryParse(UiTheme.FormatValue(value), out var numeric) || numeric <= 0))
+                    {
+                        continue;
+                    }
+
+                    var label = displayNames is not null && displayNames.TryGetValue(key, out var mapped) ? mapped : key;
+                    index++;
+                    items.Add(new StatusRow([index.ToString(), TraitsLayout.Category, label, UiTheme.FormatValue(value)])
+                    {
+                        Key = key,
+                        Tag = TraitsLayout.Category
+                    });
+                }
+
+                foreach (var (spellId, rank) in snapshot.State.TraitRanks)
+                {
+                    if (onlyLearned && rank <= 0)
+                    {
+                        continue;
+                    }
+
+                    index++;
+                    var spellName = Catalog.ResolveSuggestionName(spellId, null);
+                    items.Add(new StatusRow([
+                        index.ToString(),
+                        TraitsLayout.Category,
+                        TraitsLayout.RankDisplayName(spellId, spellName),
+                        rank.ToString()
+                    ])
+                    {
+                        Key = TraitsLayout.RankField(spellId),
+                        Tag = TraitsLayout.Category
+                    });
+                }
+            }
+
+            if (items.Count == 0)
+            {
+                items.Add(new StatusRow(["-", "-", TraitsLayout.Category, "无数据"]));
+            }
+        }
+
+        ReplaceItems(_talentList, items);
     }
 
     private void UpdateNameplateList(RenderSnapshot snapshot)

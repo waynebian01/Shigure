@@ -146,7 +146,6 @@ end
 
 function Shingen:LoadNameplatePixels(config)
     self:ReleaseNameplateAuraContainers()
-    -- 旧分配可能已被新专精使用，恢复普通零值索引。
     if pixelConfig then
         if pixelConfig.castSpellOffset then
             for slot = 1, NAMEPLATE_SLOT_COUNT do

@@ -2,7 +2,7 @@ using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 using NVorbis;
 
-namespace Shigure;
+namespace Core;
 
 internal static class SoundCatalog
 {
@@ -43,7 +43,7 @@ internal static class SoundCatalog
                 for (var index = 1; index <= 3; index++)
                 {
                     var name = $"FishingBobber_ver2_{index}.ogg";
-                    using var source = typeof(SoundCatalog).Assembly.GetManifestResourceStream("Shigure.Assets.Sounds." + name)
+                    using var source = typeof(SoundCatalog).Assembly.GetManifestResourceStream($"{typeof(SoundCatalog).Namespace}.Assets.Sounds.{name}")
                         ?? throw new InvalidOperationException($"找不到初始音效“{name}”。");
                     using var destination = new FileStream(Path.Combine(UserDirectory, name), FileMode.CreateNew);
                     source.CopyTo(destination);

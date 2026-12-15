@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 把动态单位 / 数量字段渲染成人类可读摘要 (如 "(生命值&lt;80 且 [恢复]!=0) → 生命值最低")。

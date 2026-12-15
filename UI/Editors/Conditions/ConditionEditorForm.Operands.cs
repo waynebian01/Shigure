@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Shigure;
+namespace Core;
 
 public sealed partial class ConditionEditorForm
 {
@@ -37,9 +37,9 @@ public sealed partial class ConditionEditorForm
             foreach (var category in CategoryItems)
             {
                 var fields = _fields.Where(field => field.Category == category.Category
-                    && (_allowRuleSettings || !ShigureConditionFields.IsRuleSetting(field.Name))
-                    && (!_treeRows.ContainsValue(row) || !ShigureConditionFields.IsRuleSetting(field.Name))
-                    && (!right || !ShigureConditionFields.IsRuleSetting(field.Name))).ToArray();
+                    && (_allowRuleSettings || !BuiltinConditionFields.IsRuleSetting(field.Name))
+                    && (!_treeRows.ContainsValue(row) || !BuiltinConditionFields.IsRuleSetting(field.Name))
+                    && (!right || !BuiltinConditionFields.IsRuleSetting(field.Name))).ToArray();
                 var classified = category.Category is ConditionFieldCategory.State or ConditionFieldCategory.Aura
                     or ConditionFieldCategory.Spell or ConditionFieldCategory.Timeline;
                 var root = UiCascadingMenu.LazyItem(_conditionsGrid, category.Display, children =>
@@ -50,7 +50,7 @@ public sealed partial class ConditionEditorForm
                         {
                             if (category.Category == ConditionFieldCategory.State
                                 && (UnitClassifications.Contains(classification, StringComparer.Ordinal)
-                                    || classification is "天赋" or "姓名板")) continue;
+                                    || classification is "天赋" or "姓名板" or EquippedItemLayout.Category)) continue;
                             var groupFields = fields.Where(field => NormalizeClassification(field.Classification) == classification).ToArray();
                             var group = UiCascadingMenu.LazyItem(_conditionsGrid,
                                 GetClassificationDisplayName(category.Category, classification),
@@ -62,12 +62,12 @@ public sealed partial class ConditionEditorForm
                     else AddOperandFields(children, fields, row, columnIndex);
                 });
                 root.Enabled = (classified || fields.Length > 0) && (!right || !inOperator
-                    && !IsRuleSettingField(selectedField) && selectedField?.Name != ShigureConditionFields.SoundRecognition);
+                    && !IsRuleSettingField(selectedField) && selectedField?.Name != BuiltinConditionFields.SoundRecognition);
                 menu.Items.Add(root);
                 if (category.Category == ConditionFieldCategory.State)
                 {
                     var enabled = !right || !inOperator
-                        && !IsRuleSettingField(selectedField) && selectedField?.Name != ShigureConditionFields.SoundRecognition;
+                        && !IsRuleSettingField(selectedField) && selectedField?.Name != BuiltinConditionFields.SoundRecognition;
                     var units = UiCascadingMenu.LazyItem(_conditionsGrid, "单位", children =>
                     {
                         foreach (var classification in UnitClassifications)
@@ -81,17 +81,33 @@ public sealed partial class ConditionEditorForm
                     });
                     units.Enabled = enabled;
                     menu.Items.Add(units);
-                    foreach (var classification in new[] { "天赋", "姓名板" })
+                    foreach (var classification in new[] { "天赋", "姓名板", EquippedItemLayout.Category })
                     {
                         var groupFields = fields.Where(field => NormalizeClassification(field.Classification) == classification).ToArray();
-                        var group = UiCascadingMenu.LazyItem(_conditionsGrid, classification,
-                            entries => AddOperandFields(entries, groupFields, row, columnIndex));
+                        var group = UiCascadingMenu.LazyItem(_conditionsGrid, classification, entries =>
+                        {
+                            if (classification == EquippedItemLayout.Category)
+                            {
+                                AddEquippedItemFields(entries, groupFields, row, columnIndex);
+                            }
+                            else
+                            {
+                                AddOperandFields(entries, groupFields, row, columnIndex);
+                                if (classification == TraitsLayout.Category
+                                    && _fields.Any(field => field.Name == TraitsLayout.CountField))
+                                {
+                                    entries.Add(new ToolStripSeparator());
+                                    entries.Add(UiCascadingMenu.Item(_conditionsGrid, "按法术 ID 输入天赋点数...",
+                                        () => PromptTraitRankField(row, columnIndex)));
+                                }
+                            }
+                        });
                         group.Enabled = enabled && groupFields.Length > 0;
                         menu.Items.Add(group);
                     }
                 }
             }
-            var order = new[] { "状态", "单位", "冷却", "光环", "天赋", "时间轴", "动态单位", "动态数值", "自定义", "姓名板", "Shigure" };
+            var order = new[] { "状态", "单位", "装备", "冷却", "光环", "天赋", "时间轴", "动态单位", "动态数值", "自定义", "姓名板", AppInfo.AppName };
             for (var index = 0; index < order.Length; index++)
             {
                 var item = menu.Items.OfType<ToolStripMenuItem>().First(item => item.Text == order[index]);
@@ -161,17 +177,44 @@ public sealed partial class ConditionEditorForm
         }
     }
 
+    private void AddEquippedItemFields(ToolStripItemCollection items, ConditionField[] fields,
+        DataGridViewRow row, int columnIndex)
+    {
+        var current = _conditionsGrid.Columns[columnIndex].Name == FieldColumn ? SelectedField(row)?.Name
+            : ConditionOperand.TryReference(ReadRowValue(row), out var reference) ? reference : ReadRowValue(row);
+        foreach (var group in fields
+            .Select(field => (Field: field, Parsed: EquippedItemLayout.TryParseField(field.Name, out var slot, out var metric), Slot: slot, Metric: metric))
+            .Where(item => item.Parsed)
+            .GroupBy(item => item.Slot)
+            .OrderBy(group => group.Key))
+        {
+            var slot = group.Key;
+            var entries = group.ToArray();
+            var slotMenu = UiCascadingMenu.LazyItem(_conditionsGrid, EquippedItemLayout.SlotLabel(slot), children =>
+            {
+                foreach (var entry in entries)
+                {
+                    var item = UiCascadingMenu.Item(_conditionsGrid, EquippedItemLayout.MetricLabel(entry.Metric),
+                        () => SelectOperandField(row, columnIndex, entry.Field));
+                    item.Checked = string.Equals(current, entry.Field.Name, StringComparison.Ordinal);
+                    children.Add(item);
+                }
+            });
+            items.Add(slotMenu);
+        }
+    }
+
     private void AddOperandFields(ToolStripItemCollection items, IEnumerable<ConditionField> fields,
         DataGridViewRow row, int columnIndex)
     {
         var current = _conditionsGrid.Columns[columnIndex].Name == FieldColumn ? SelectedField(row)?.Name
             : ConditionOperand.TryReference(ReadRowValue(row), out var reference) ? reference : ReadRowValue(row);
         var entries = new List<ToolStripItem>();
-        foreach (var field in fields.OrderBy(field => field.Category == ConditionFieldCategory.Shigure ? field.Name switch
+        foreach (var field in fields.OrderBy(field => field.Category == ConditionFieldCategory.Builtin ? field.Name switch
         {
-            ShigureConditionFields.Delay => 0, ShigureConditionFields.LogicDelay => 1,
-            ShigureConditionFields.HitDelay => 2, ShigureConditionFields.MatchDelay => 3,
-            ShigureConditionFields.ContinueLogic => 4, _ => 5
+            BuiltinConditionFields.Delay => 0, BuiltinConditionFields.LogicDelay => 1,
+            BuiltinConditionFields.HitDelay => 2, BuiltinConditionFields.MatchDelay => 3,
+            BuiltinConditionFields.ContinueLogic => 4, _ => 5
         } : 0))
         {
             var value = new FieldItem(field.Name, field.DisplayName, field.Type, field.Category,
@@ -213,7 +256,7 @@ public sealed partial class ConditionEditorForm
             {
                 var value = ReadRowValue(row);
                 var op = row.Cells[OperatorColumn].Value?.ToString();
-                if (ShigureConditionFields.IsRuleSetting(field.Name))
+                if (BuiltinConditionFields.IsRuleSetting(field.Name))
                     value = field.Type == ConditionFieldType.Bool ? "true" : "0";
                 row.Cells[TypeColumn].Value = CategoryItems.First(item => item.Category == field.Category).Display;
                 ConfigureType(row, field.Name, field.Classification, op, value, preserveRaw: true);
@@ -277,7 +320,7 @@ public sealed partial class ConditionEditorForm
                 choices = () => _items.Select(item => new UiDropDownOption(item.ItemId.ToString(CultureInfo.InvariantCulture),
                     item.DisplayName, Catalog.GetItem(item.ItemId)));
         }
-        else if (field?.Name == ShigureConditionFields.SoundRecognition)
+        else if (field?.Name == BuiltinConditionFields.SoundRecognition)
         {
             title = "音效";
             choices = () => SoundCatalog.GetNames().Select(name => new UiDropDownOption(name, name))
@@ -320,6 +363,56 @@ public sealed partial class ConditionEditorForm
         }
         if (field?.Name == "首领战")
             AddBossNumberChoices(items, row, columnIndex);
+        else if (EquippedItemLayout.TryParseField(field?.Name, out var equipSlot, out var equipMetric)
+            && equipMetric == EquippedItemLayout.ItemType)
+            items.Add(UiCascadingMenu.LazyItem(_conditionsGrid, "选择类型…", children =>
+            {
+                foreach (var (id, name) in EquippedItemLayout.GetItemTypeOptions())
+                {
+                    var value = id.ToString(CultureInfo.InvariantCulture);
+                    children.Add(UiCascadingMenu.Item(_conditionsGrid, $"{name}({value})", () =>
+                    {
+                        ConfigureValueCell(row, value, preserveRaw: true);
+                        UpdatePreview();
+                    }));
+                }
+                children.Add(UiCascadingMenu.Item(_conditionsGrid, "空槽位(255)", () =>
+                {
+                    ConfigureValueCell(row, "255", preserveRaw: true);
+                    UpdatePreview();
+                }));
+            }));
+        else if (EquippedItemLayout.TryParseField(field?.Name, out equipSlot, out equipMetric)
+            && equipMetric == EquippedItemLayout.ItemSubType)
+            items.Add(UiCascadingMenu.LazyItem(_conditionsGrid, "选择子类型…", children =>
+            {
+                void AddChoices(ToolStripItemCollection target, int classId)
+                {
+                    foreach (var (id, name) in EquippedItemLayout.GetSubTypeOptionsByClass(classId))
+                    {
+                        var value = id.ToString(CultureInfo.InvariantCulture);
+                        target.Add(UiCascadingMenu.Item(_conditionsGrid, $"{name}({value})", () =>
+                        {
+                            ConfigureValueCell(row, value, preserveRaw: true);
+                            UpdatePreview();
+                        }));
+                    }
+                }
+                if (EquippedItemLayout.IsWeaponSlot(equipSlot))
+                {
+                    children.Add(UiCascadingMenu.LazyItem(_conditionsGrid, "武器子类", c => AddChoices(c, EquippedItemLayout.WeaponClassId)));
+                    children.Add(UiCascadingMenu.LazyItem(_conditionsGrid, "护甲子类", c => AddChoices(c, EquippedItemLayout.ArmorClassId)));
+                }
+                else
+                {
+                    AddChoices(children, EquippedItemLayout.ArmorClassId);
+                }
+                children.Add(UiCascadingMenu.Item(_conditionsGrid, "空槽位(255)", () =>
+                {
+                    ConfigureValueCell(row, "255", preserveRaw: true);
+                    UpdatePreview();
+                }));
+            }));
         else if (field?.Name is "地下城" or "团队副本")
             items.Add(UiCascadingMenu.LazyItem(_conditionsGrid, "选择编号…", children =>
             {
@@ -336,7 +429,7 @@ public sealed partial class ConditionEditorForm
                     UpdatePreview();
                 }
             }));
-        if (field?.Type == ConditionFieldType.String && field.Name != ShigureConditionFields.SoundRecognition)
+        if (field?.Type == ConditionFieldType.String && field.Name != BuiltinConditionFields.SoundRecognition)
             items.Add(UiCascadingMenu.Item(_conditionsGrid, "文本常量", () =>
             {
                 row.Cells[ValueColumn] = new ReferenceValueCell { Value = "" };
@@ -411,7 +504,7 @@ public sealed partial class ConditionEditorForm
             ConfigureValueCell(row, name, preserveRaw: true);
             UpdatePreview();
         }
-        catch (Exception ex) { MessageBox.Show(this, ex.Message, "导入音效", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        catch (Exception ex) { UiContentDialog.Show(this, ex.Message, "导入音效", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
     }
 
     private bool TryValidateConstants()
@@ -420,13 +513,73 @@ public sealed partial class ConditionEditorForm
             foreach (var column in new[] { FieldColumn, ValueColumn })
                 if (row.Cells[column] is ConstantOperandCell cell && !ConditionOperand.TryNumber(cell.Value?.ToString(), out _))
                 {
-                    MessageBox.Show(this, $"第 {row.Index + 1} 行的常数必须为有效的整数或小数。",
+                    UiContentDialog.Show(this, $"第 {row.Index + 1} 行的常数必须为有效的整数或小数。",
                         "编辑条件", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     _conditionsGrid.CurrentCell = cell;
                     _conditionsGrid.BeginEdit(selectAll: true);
                     return false;
                 }
         return true;
+    }
+
+    private void PromptTraitRankField(DataGridViewRow row, int columnIndex)
+    {
+        using var dialog = new Form
+        {
+            Text = "选择天赋点数",
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            StartPosition = FormStartPosition.CenterParent,
+            MinimizeBox = false,
+            MaximizeBox = false,
+            ShowInTaskbar = false,
+            ClientSize = new Size(340, 146),
+            BackColor = UiTheme.Background,
+            ForeColor = UiTheme.Text,
+            Font = Font
+        };
+        dialog.HandleCreated += (_, _) => UiTheme.ApplyDarkTitleBar(dialog);
+
+        var label = new Label
+        {
+            Text = "输入天赋对应的法术 ID（用于 traits.rank.<spellId>）：",
+            AutoSize = false,
+            Bounds = new Rectangle(16, 16, 308, 22),
+            ForeColor = UiTheme.Muted,
+            BackColor = Color.Transparent
+        };
+        var input = new UiThemedTextBox { Bounds = new Rectangle(16, 44, 308, 30) };
+        UiTheme.StyleTextBox(input);
+
+        var okButton = UiTheme.CreateButton("确定", UiTheme.ButtonKind.Primary);
+        okButton.Bounds = new Rectangle(164, 94, 76, 34);
+        okButton.DialogResult = DialogResult.OK;
+        var cancelButton = UiTheme.CreateButton("取消", UiTheme.ButtonKind.Secondary);
+        cancelButton.Bounds = new Rectangle(248, 94, 76, 34);
+        cancelButton.DialogResult = DialogResult.Cancel;
+
+        dialog.Controls.AddRange([label, input, okButton, cancelButton]);
+        dialog.AcceptButton = okButton;
+        dialog.CancelButton = cancelButton;
+
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        var text = input.Text.Trim();
+        if (!long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var spellId) || spellId <= 0)
+        {
+            UiContentDialog.Show(this, "法术 ID 必须是正整数。", "选择天赋点数", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        var field = new ConditionField(
+            TraitsLayout.RankField(spellId),
+            TraitsLayout.RankDisplayName(spellId, Catalog.ResolveSuggestionName(spellId, null)),
+            ConditionFieldType.Int,
+            ConditionFieldCategory.State,
+            TraitsLayout.Category);
+        SelectOperandField(row, columnIndex, field);
     }
 
     private sealed class ConstantOperandCell : DataGridViewTextBoxCell;

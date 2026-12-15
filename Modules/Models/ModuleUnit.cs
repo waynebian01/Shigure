@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 /// <summary>队友单位最终选取时比较的目标字段。</summary>
 public enum UnitTargetFieldKind

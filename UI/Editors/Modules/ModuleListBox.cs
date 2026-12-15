@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 /// <summary>模块列表空白处不改变当前选中项。</summary>
 internal sealed class ModuleListBox : UiThemedListBox

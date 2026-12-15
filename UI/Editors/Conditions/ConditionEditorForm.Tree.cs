@@ -1,6 +1,6 @@
 using System.Drawing.Drawing2D;
 
-namespace Shigure;
+namespace Core;
 
 public sealed partial class ConditionEditorForm
 {
@@ -370,7 +370,7 @@ public sealed partial class ConditionEditorForm
             var selectedName = SelectedField(row)?.Name;
             if (!IsRuleSettingField(SelectedField(row)) && !SpellIdConditionFields.Contains(selectedName)
             && !ItemIdConditionFields.Contains(selectedName)
-            && selectedName is not (ShigureConditionFields.SoundRecognition or "state.声音识别")
+            && selectedName is not (BuiltinConditionFields.SoundRecognition or "state.声音识别")
             && !ConditionExpression.IsInOperator(row.Cells[OperatorColumn].Value?.ToString()))
         {
             foreach (var kind in new[] { "计算", "最大值", "最小值", "取整", "向上取整" })
@@ -479,7 +479,7 @@ public sealed partial class ConditionEditorForm
                 || field.Name.StartsWith("nameplates.", StringComparison.Ordinal) && field.Name.EndsWith("存在", StringComparison.Ordinal));
 
     private bool IsNumericFlag(FieldItem? field)
-        => field?.Classification == "天赋" || IsAuraPresence(field)
+        => field?.Name.StartsWith("talent.", StringComparison.Ordinal) == true || IsAuraPresence(field)
             || IsNumericStateFlag(field)
             || field?.Category == ConditionFieldCategory.Custom && field.Type == ConditionFieldType.Int
                 && _fields.Any(candidate => candidate.Name == field.Name && candidate.Category == ConditionFieldCategory.Custom && candidate.CustomAssignsOne);
@@ -513,7 +513,7 @@ public sealed partial class ConditionEditorForm
             {
                 "光环" => field.Category == ConditionFieldCategory.Aura
                     && !field.Name.StartsWith("nameplates.", StringComparison.OrdinalIgnoreCase),
-                "天赋" => field.Classification == "天赋",
+                "天赋" => field.Name.StartsWith("talent.", StringComparison.Ordinal),
                 "配置开关" => field.Category == ConditionFieldCategory.State && field.Classification == ClassStateCatalog.CategoryConfig,
                 "玩家" => field.Category == ConditionFieldCategory.State
                     && field.Name != "始终命中"
@@ -679,12 +679,12 @@ public sealed partial class ConditionEditorForm
         if (_advancedConditionText is not null)
         {
             if (ConditionTree.TryParse(_advancedConditionText, out _, out var error)) return true;
-            MessageBox.Show(this, error, "条件语法错误", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show(this, error, "条件语法错误", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
         var empty = FindEmpty(_conditionRoot);
         if (empty is null) return true;
-        MessageBox.Show(this, "分组中还没有条件，请添加条件或删除空分组。", "编辑条件", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        UiContentDialog.Show(this, "分组中还没有条件，请添加条件或删除空分组。", "编辑条件", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         return false;
 
         ConditionNode? FindEmpty(ConditionNode node)
@@ -720,7 +720,7 @@ public sealed partial class ConditionEditorForm
         add.Click += (_, _) =>
         {
             var menu = UiCascadingMenu.Create(add);
-            foreach (var field in _fields.Where(field => ShigureConditionFields.IsRuleSetting(field.Name)))
+            foreach (var field in _fields.Where(field => BuiltinConditionFields.IsRuleSetting(field.Name)))
             {
                 var item = UiCascadingMenu.Item(add, field.DisplayName, () =>
                 {

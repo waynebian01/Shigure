@@ -1,7 +1,7 @@
 using System.Drawing;
 using System.Globalization;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>队友/敌人数量共用的分组列表筛选编辑器。</summary>
 internal sealed class CountFilterEditorControl : UserControl

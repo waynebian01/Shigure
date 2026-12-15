@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 public interface IClassLogic
 {
@@ -105,7 +105,7 @@ public sealed class LogicRegistry : IRuntimeLogic
             _pendingSoundReadAt = _timeProvider.GetTimestamp();
         }
         var sound = _pendingSound;
-        state.Values[ShigureConditionFields.SoundRecognition] = sound?.Name ?? string.Empty;
+        state.Values[BuiltinConditionFields.SoundRecognition] = sound?.Name ?? string.Empty;
         state.Values["$soundEventId"] = sound?.Id ?? 0L;
         if (_soundInput?.FailureReason is { } soundFailure)
             state.Values["声音识别错误"] = soundFailure;

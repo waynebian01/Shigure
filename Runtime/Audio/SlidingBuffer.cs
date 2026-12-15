@@ -1,6 +1,6 @@
 using System.Collections;
 
-namespace Shigure;
+namespace Core;
 
 // 有界滑动窗口；移除前缀只移动索引，不搬移整段采样或频谱。
 internal sealed class SlidingBuffer<T>(int capacity) : IReadOnlyList<T>

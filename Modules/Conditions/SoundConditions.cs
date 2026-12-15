@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 internal static class SoundConditions
 {
@@ -6,7 +6,7 @@ internal static class SoundConditions
     private static readonly BoundedCache<string, string[]> Names = new(4096, expression =>
         ConditionTree.TryParse(expression, out var tree, out _)
             ? ConditionTree.EnumerateTerms(tree)
-                .Where(term => term.Field is ShigureConditionFields.SoundRecognition or "state.声音识别"
+                .Where(term => term.Field is BuiltinConditionFields.SoundRecognition or "state.声音识别"
                     && term.Op == "==")
                 .Select(term => term.Value.Trim().Trim('"', '\''))
                 .Where(name => name.Length > 0).Distinct(StringComparer.Ordinal).ToArray()

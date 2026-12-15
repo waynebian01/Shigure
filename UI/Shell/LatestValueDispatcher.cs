@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 // 最多一个待执行的 UI 回调；运行中的回调之外只保留最新显示值。
 internal sealed class LatestValueDispatcher<T>(Action<Action> post, Action<T> apply)

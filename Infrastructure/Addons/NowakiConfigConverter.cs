@@ -1,9 +1,9 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using static Shigure.LuaLiteParser;
+using static Core.LuaLiteParser;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 将 Fuyutsui class/*.lua 的 ClassBlocks 编译为 config/*.json（对齐 LoadPlayerBlocks 占位顺序）。
@@ -56,6 +56,8 @@ internal static class FuyutsuiConfigConverter
             throw new DirectoryNotFoundException($"找不到 Fuyutsui class 目录: {classDirectory}");
         }
 
+        var isForever = string.Equals(Path.GetFileName(Path.GetDirectoryName(classDirectory)),
+            "Shingen", StringComparison.OrdinalIgnoreCase);
         var parsed = new Dictionary<int, (string Source, TableValue Blocks)>();
         // 全量转换先验证所有职业，避免旧驱散展开后超限而留下半次配置更新。
         foreach (var (classId, _) in ClassNames.GetClasses())
@@ -72,7 +74,7 @@ internal static class FuyutsuiConfigConverter
                 if (blocks.Get((long)specId) is TableValue spec)
                     CompileSpec(spec, $"{fileName}[{specId}]",
                         NameplateStateLayout.SupportsImprovedGarrote(classDirectory, classId, specId),
-                        EncounterTimelineStateLayout.IsSupported(classDirectory), rejectPixelOverflow: true);
+                        EncounterTimelineStateLayout.IsSupported(classDirectory), rejectPixelOverflow: true, isForever: isForever);
         }
 
         Directory.CreateDirectory(configDirectory);
@@ -80,8 +82,6 @@ internal static class FuyutsuiConfigConverter
         var updated = new List<string>();
         var converted = 0;
         var warnings = new List<string>();
-        var isForever = string.Equals(Path.GetFileName(Path.GetDirectoryName(classDirectory)),
-            "Shingen", StringComparison.OrdinalIgnoreCase);
 
         foreach (var (classId, _) in ClassNames.GetClasses())
         {
@@ -134,7 +134,7 @@ internal static class FuyutsuiConfigConverter
 
                 var (specJson, specWarnings) = CompileSpec(specTable, $"{fileName}[{specId}]",
                     NameplateStateLayout.SupportsImprovedGarrote(classDirectory, classId, specId),
-                    EncounterTimelineStateLayout.IsSupported(classDirectory));
+                    EncounterTimelineStateLayout.IsSupported(classDirectory), isForever: isForever);
                 warnings.AddRange(specWarnings);
                 if (specJson.Count > 0)
                 {
@@ -350,7 +350,7 @@ internal static class FuyutsuiConfigConverter
 
     internal sealed class PixelCapacityExceededException(string label, string region, int requiredPixels)
         : InvalidOperationException(
-            $"布局校验失败：{label} 的{region}布局需要 {requiredPixels} 格，超过主像素行 {MainPixelLayout.MaxCapacity} 格上限；配置和宏均未写入。");
+            $"布局校验失败：{label} 的{region}布局需要 {requiredPixels} 格，超过单像素行 {MainPixelLayout.MaxCapacity} 格上限；配置和宏均未写入。");
 
     public static void EnsurePixelCapacity(
         ClassBlocksStore.SpecBlocks spec, string label, bool supportsImprovedGarrote, bool supportsEncounterTimeline)
@@ -367,7 +367,7 @@ internal static class FuyutsuiConfigConverter
 
     private static (JsonObject Spec, List<string> Warnings) CompileSpec(
         TableValue spec, string label, bool supportsImprovedGarrote, bool supportsEncounterTimeline,
-        bool rejectPixelOverflow = false)
+        bool rejectPixelOverflow = false, bool isForever = false)
     {
         var warnings = new List<string>();
         var result = new JsonObject();
@@ -401,6 +401,10 @@ internal static class FuyutsuiConfigConverter
                         AddStateField(result, key, index, skipCommon: true, category);
                         if (IsRgbState(category, stateName) && result[key] is JsonObject rgbField)
                         {
+                            if (!isForever && IsHealthRgbState(category, stateName))
+                            {
+                                rgbField["type"] = TimeValueEncoding.Health256ToThousands;
+                            }
                             rgbField["pixelFormat"] = "rgb24";
                             rgbField["payloadStep"] = index + 1;
                             index += 2;
@@ -455,7 +459,24 @@ internal static class FuyutsuiConfigConverter
 
             if (nested)
             {
-                AppendAuraList(auras.GetTable("player"), "player", "玩家", aurasObject, ref index, warnings, label);
+                if (auras.GetTable("player") is { } player)
+                {
+                    var helpful = player.GetTable("helpful");
+                    var harmful = player.GetTable("harmful");
+                    AppendAuraList(helpful ?? (harmful is null ? player : null), "player", "玩家", aurasObject, ref index, warnings, label);
+                    foreach (var (rank, slot) in PlayerDebuffLayout.Read(harmful).OrderBy(pair => pair.Key))
+                    {
+                        if (slot.RemainingDuration)
+                            AddPlayerDebuffField(aurasObject, rank, PlayerDebuffLayout.RemainingDuration, index++);
+                        if (slot.TotalDurationTime)
+                            AddPlayerDebuffField(aurasObject, rank, PlayerDebuffLayout.TotalDuration, index++);
+                        if (PlayerDebuffLayout.HasEnabledDuration(slot))
+                        {
+                            AddPlayerDebuffIconField(aurasObject, rank, index);
+                            index += 2;
+                        }
+                    }
+                }
                 if (auras.GetTable("target") is { } target)
                 {
                     AppendAuraList(target.GetTable("harmful"), "target", "目标减益", aurasObject, ref index, warnings, label);
@@ -636,6 +657,56 @@ internal static class FuyutsuiConfigConverter
             }
         }
 
+        if (spec.GetTable("equippedItems") is { } equippedItems)
+        {
+            foreach (var (slot, slotConfig) in EquippedItemLayout.Read(equippedItems).OrderBy(pair => pair.Key))
+            {
+                foreach (var (metric, isRgb) in EquippedItemLayout.EnumerateEnabledMetrics(slot, slotConfig))
+                {
+                    var key = EquippedItemLayout.FieldKey(slot, metric);
+                    var field = Field(index, "int", EquippedItemLayout.Category);
+                    field["displayName"] = EquippedItemLayout.DisplayName(slot, metric);
+                    if (isRgb)
+                    {
+                        field["pixelFormat"] = "rgb24";
+                        field["payloadStep"] = index + 1;
+                        index += 2;
+                    }
+                    else
+                    {
+                        index++;
+                    }
+
+                    result[key] = field;
+                }
+            }
+        }
+
+        if (TraitsLayout.Read(spec.GetTable("traits")) is { HasAny: true } traits)
+        {
+            var traitsStart = index;
+            var countField = Field(index++, "int", TraitsLayout.Category);
+            countField["displayName"] = TraitsLayout.CountDisplayName;
+            result[TraitsLayout.CountField] = countField;
+
+            if (traits.Spent)
+            {
+                for (var treeIndex = 1; treeIndex <= TraitsLayout.TreeCount; treeIndex++)
+                {
+                    var spentField = Field(index++, "int", TraitsLayout.Category);
+                    spentField["displayName"] = TraitsLayout.SpentDisplayName(treeIndex);
+                    result[TraitsLayout.SpentField(treeIndex)] = spentField;
+                }
+            }
+
+            result["traits"] = new JsonObject
+            {
+                ["start"] = traitsStart,
+                ["spent"] = traits.Spent,
+                ["ranks"] = traits.Ranks
+            };
+        }
+
         if (aurasObject.Count > 0)
         {
             result["auras"] = aurasObject;
@@ -648,20 +719,38 @@ internal static class FuyutsuiConfigConverter
 
         if (rejectPixelOverflow && index - 1 > MainPixelLayout.MaxCapacity)
         {
-            throw new PixelCapacityExceededException(label, "状态、光环、冷却、天赋、替换技和时间轴", index - 1);
+            throw new PixelCapacityExceededException(label, "状态、光环、冷却、天赋、替换技、时间轴和装备", index - 1);
         }
 
-        // group
+        // group：独立占用队伍像素行（Row 1，含前置 160 格生命 RGB24），成员偏移从 1 起算，start = 0。
         if (spec.GetTable("group") is { } group)
         {
             var groupJson = new JsonObject
             {
-                ["start"] = index
+                ["start"] = 0,
+                ["row"] = MainPixelLayout.GroupRowName
             };
             var groupFieldCount = 0;
+            var healthRowFields = new HashSet<string>(StringComparer.Ordinal);
             foreach (var field in GroupStateLayout.Read(group))
             {
+                if (GroupStateLayout.IsHealthRowField(field))
+                {
+                    healthRowFields.Add(field);
+                    continue;
+                }
                 AddGroupOffset(groupJson, ++groupFieldCount, GroupStateLayout.DisplayName(field));
+            }
+            if (healthRowFields.Count > 0)
+            {
+                groupJson["healthRow"] = new JsonObject
+                {
+                    ["health"] = healthRowFields.Contains("health"),
+                    ["healthMax"] = healthRowFields.Contains("healthMax"),
+                    ["incomingHeals"] = healthRowFields.Contains("incomingHeals"),
+                    ["healAbsorbs"] = healthRowFields.Contains("healAbsorbs"),
+                    ["type"] = isForever ? "int" : TimeValueEncoding.Health256ToThousands
+                };
             }
 
             if (group.GetTable("aura") is { } auraOffsets)
@@ -717,29 +806,49 @@ internal static class FuyutsuiConfigConverter
                 }
             }
 
+            foreach (var (rank, slot) in GroupStateLayout.ReadDebuffs(group).OrderBy(pair => pair.Key))
+            {
+                if (slot.RemainingDuration)
+                    AddGroupOffset(groupJson, ++groupFieldCount, GroupStateLayout.DebuffFieldName(rank, GroupStateLayout.DebuffRemainingDuration));
+                if (slot.TotalDurationTime)
+                    AddGroupOffset(groupJson, ++groupFieldCount, GroupStateLayout.DebuffFieldName(rank, GroupStateLayout.DebuffTotalDuration));
+                if (slot.Icon)
+                {
+                    var offset = ++groupFieldCount;
+                    var iconField = new JsonObject
+                    {
+                        ["step"] = offset,
+                        ["type"] = "int",
+                        ["pixelFormat"] = "rgb24",
+                        ["payloadStep"] = ++groupFieldCount
+                    };
+                    groupJson[GroupStateLayout.DebuffFieldName(rank, GroupStateLayout.DebuffIcon)] = iconField;
+                }
+            }
+
             if (groupFieldCount > 0)
             {
-                // 自动计算的步长与插件一致，预留插件实际处理的 40 个成员。
-                var groupEnd = index + GroupStateLayout.SlotCount * groupFieldCount + 1;
-                if (groupEnd - 1 > MainPixelLayout.MaxCapacity)
+                groupJson["num"] = groupFieldCount;
+                // 队伍行独立预留插件处理的 40 个成员槽位，不占用主像素行容量。
+                var groupRequired = GroupStateLayout.SlotCount * groupFieldCount;
+                if (groupRequired > MainPixelLayout.MaxCapacity)
                 {
                     if (rejectPixelOverflow)
                     {
-                        throw new PixelCapacityExceededException(label, "队伍", groupEnd - 1);
+                        throw new PixelCapacityExceededException(label, "队伍", groupRequired);
                     }
-                    warnings.Add($"{label}: 队伍像素超出主像素行 {MainPixelLayout.MaxCapacity} 格上限，已停用队伍");
+                    warnings.Add($"{label}: 队伍像素需要 {groupRequired} 格，超过单像素行 {MainPixelLayout.MaxCapacity} 格上限，已停用队伍");
                 }
                 else
                 {
                     result["group"] = groupJson;
-                    index = groupEnd;
                 }
             }
         }
 
         if (spec.GetTable("nameplates") is { } nameplates)
         {
-            // 先 7 格单位映射，再生命值/距离/战斗固定偏移，与插件 LoadPlayerBlocks 一致。
+            // 姓名板位于主像素行（Row 0）尾部：先 7 格单位映射，再每槽生命值/距离/战斗及可选字段。
             var regionStart = index;
             var nameplateJson = new JsonObject
             {
@@ -880,6 +989,21 @@ internal static class FuyutsuiConfigConverter
         return result;
     }
 
+    private static void AddPlayerDebuffField(JsonObject auras, int rank, string metric, int index)
+    {
+        var key = PlayerDebuffLayout.FieldKey(rank, metric);
+        auras[key] = Field(index, "int", PlayerDebuffLayout.HarmfulCategory);
+    }
+
+    private static void AddPlayerDebuffIconField(JsonObject auras, int rank, int index)
+    {
+        var key = PlayerDebuffLayout.FieldKey(rank, PlayerDebuffLayout.Icon);
+        var field = Field(index, "int", PlayerDebuffLayout.HarmfulCategory);
+        field["pixelFormat"] = "rgb24";
+        field["payloadStep"] = index + 1;
+        auras[key] = field;
+    }
+
     private static void AppendAuraList(
         TableValue? list,
         string unit,
@@ -990,8 +1114,14 @@ internal static class FuyutsuiConfigConverter
         return result;
     }
 
+    private static bool IsHealthRgbState(string category, string stateName)
+        => stateName is "当前生命值" or "最大生命值" or "治疗预估" or "治疗吸收"
+            && (category == ClassStateCatalog.CategoryState || IsUnitStateCategory(category));
+
     private static bool IsRgbState(string category, string stateName)
-        => (category == ClassStateCatalog.CategorySpecial && IsWeaponEnchantState(stateName))
+        => IsHealthRgbState(category, stateName)
+           || (stateName is "当前法力值" or "最大法力值" && category == ClassStateCatalog.CategoryResource)
+           || (category == ClassStateCatalog.CategorySpecial && IsWeaponEnchantState(stateName))
            || (category == ClassStateCatalog.CategoryResource && IsPowerRegenState(stateName))
            || (stateName is "地图" or "首领战" && category == ClassStateCatalog.CategoryRegion)
            || (stateName == "NPCID" && category == ClassStateCatalog.CategoryTarget)

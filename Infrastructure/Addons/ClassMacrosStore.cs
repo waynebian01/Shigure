@@ -1,7 +1,7 @@
 using System.Text;
-using static Shigure.LuaLiteParser;
+using static Core.LuaLiteParser;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 读写 Fuyutsui core/classmacros.lua 中的 ClassMacros，

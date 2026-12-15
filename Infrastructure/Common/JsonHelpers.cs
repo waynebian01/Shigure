@@ -1,6 +1,6 @@
 ﻿using System.Text.Json.Nodes;
 
-namespace Shigure;
+namespace Core;
 
 public static class JsonHelpers
 {

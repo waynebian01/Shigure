@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace Shigure;
+namespace Core;
 
 public static class ModuleConditionEvaluator
 {
@@ -94,7 +94,7 @@ public static class ModuleConditionEvaluator
                 continue;
             }
             if (!SpellIdConditionFields.Contains(left) && !ItemIdConditionFields.Contains(left)
-                && left is not (ShigureConditionFields.SoundRecognition or "state.声音识别")
+                && left is not (BuiltinConditionFields.SoundRecognition or "state.声音识别")
                 && !right.StartsWith('"') && !right.StartsWith('\'') && ParseLiteral(right) is string name)
                 yield return name;
         }
@@ -285,7 +285,7 @@ public static class ModuleConditionEvaluator
             var inLeft = ConditionOperand.TryNumber(inField, out var inNumber) ? inNumber
                 : ResolveValue(state, inField, failedSpells, insertItems, timelineSlot);
             if (inLeft is null && IsAbsentAuraValue(state, inField)) inLeft = 0;
-            if (inLeft is null && (inField is ShigureConditionFields.VolumeRecognition or "state.音量识别"
+            if (inLeft is null && (inField is BuiltinConditionFields.VolumeRecognition or "state.音量识别"
                 || IsStructuredSpellReference(inField)
                 || NameplateStateLayout.IsComputedTtdField(inField)
                 || NameplateStateLayout.IsCastCountdownField(inField)
@@ -343,7 +343,7 @@ public static class ModuleConditionEvaluator
             var fieldName = invert ? trimmed[1..].Trim() : trimmed;
             var value = ResolveValue(state, fieldName, failedSpells, insertItems, timelineSlot);
             if (value is null && !IsAbsentAuraValue(state, fieldName)
-                && (fieldName is ShigureConditionFields.VolumeRecognition or "state.音量识别"
+                && (fieldName is BuiltinConditionFields.VolumeRecognition or "state.音量识别"
                 || IsStructuredSpellReference(fieldName)
                 || NameplateStateLayout.IsComputedTtdField(fieldName)
                 || NameplateStateLayout.IsCastCountdownField(fieldName)
@@ -366,7 +366,7 @@ public static class ModuleConditionEvaluator
             left = result;
         }
         if (left is null && !IsAbsentAuraValue(state, comparisonField)
-            && (comparisonField is ShigureConditionFields.VolumeRecognition or "state.音量识别"
+            && (comparisonField is BuiltinConditionFields.VolumeRecognition or "state.音量识别"
             || TimeValueEncoding.StateType(comparisonField) == TimeValueEncoding.PowerRegenTenths && term.Literal is not null
             || IsStructuredSpellReference(comparisonField)
             || NameplateStateLayout.IsComputedTtdField(comparisonField)
@@ -402,7 +402,7 @@ public static class ModuleConditionEvaluator
         var right = term.Literal;
         // 光环数值比较把未命中视为 0；显式 null 比较仍能观察真实缺失状态。
         if (left is null && TryToDouble(right, out _) && IsAbsentAuraValue(state, comparisonField)) left = 0;
-        if (comparisonField is ShigureConditionFields.SoundRecognition or "state.声音识别")
+        if (comparisonField is BuiltinConditionFields.SoundRecognition or "state.声音识别")
         {
             if (op != "==")
             {
@@ -522,6 +522,8 @@ public static class ModuleConditionEvaluator
         }
 
         var key = SpellFieldKey.StripRoot(fieldName);
+        if (key.StartsWith("auras.", StringComparison.OrdinalIgnoreCase)
+            && PlayerDebuffLayout.TryDescribe(key["auras.".Length..], out _, out _)) return true;
         return Regex.IsMatch(key, @"(?:^|\.)auras\.\d+\.(?:value|apps)$", RegexOptions.IgnoreCase);
     }
 
@@ -655,6 +657,16 @@ public static class ModuleConditionEvaluator
             && dynamicValues.TryGetValue(key, out var dynamicValue))
         {
             return dynamicValue;
+        }
+
+        if (TraitsLayout.TryParseRankField(key, out var traitSpellId))
+        {
+            if (state.TraitRanks.TryGetValue(traitSpellId, out var rank))
+            {
+                return rank;
+            }
+
+            return state.Values.ContainsKey(TraitsLayout.CountField) ? 0 : null;
         }
 
         return state.GetValue(key);

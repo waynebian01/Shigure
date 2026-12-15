@@ -24,7 +24,7 @@ dotnet run --project .\Shigure.csproj -- --toggle XBUTTON2 --mode switch --logic
 
 ## 架构与数据流
 
-主循环在 [Runtime/ShigureRuntime.cs](Runtime/ShigureRuntime.cs) `RunAsync`（按 `--logic-ms`/`--render-ms` 节流，检测触发键边沿）：
+主循环在 [Runtime/AppRuntime.cs](Runtime/AppRuntime.cs) `RunAsync`（按 `--logic-ms`/`--render-ms` 节流，检测触发键边沿）：
 
 ```
 PixelScanner.ScanScreenData()           Runtime/Capture/PixelScanner.cs   截屏读像素 → RowData/BarData
@@ -39,13 +39,13 @@ LogicRegistry.Evaluate(classId, specId, ...) Modules/Execution/LogicRegistry.cs
 KeySender.Send(hotkey)                    Input/KeySender.cs (+ Input/NativeMethods.cs Win32 互操作)
 ```
 
-应用组合根在 [App/Program.cs](App/Program.cs)：统一创建 `ModuleStore`、Win32 触发键适配器、`ShigureRuntimeFactory` 与 `RuntimeSessionCoordinator`。后者串行管理运行时的启动/重启/停止，避免 UI 的并发设置事件互相清理会话。[UI/Shell/MainForm.cs](UI/Shell/MainForm.cs) 是无边框置顶浮动条，把运行意图和生命周期交给协调器，并展示 [UI/Shell/StatusForm.cs](UI/Shell/StatusForm.cs)（九页签设置窗口：通用/配置/宏/模块/状态/队伍/逻辑/日志/关于）。运行时通过 `SnapshotUpdated` 事件推送 `RenderSnapshot` 给 UI 刷新。
+应用组合根在 [App/Program.cs](App/Program.cs)：统一创建 `ModuleStore`、Win32 触发键适配器、`RuntimeFactory` 与 `RuntimeSessionCoordinator`。后者串行管理运行时的启动/重启/停止，避免 UI 的并发设置事件互相清理会话。[UI/Shell/MainForm.cs](UI/Shell/MainForm.cs) 是无边框置顶浮动条，把运行意图和生命周期交给协调器，并展示 [UI/Shell/StatusForm.cs](UI/Shell/StatusForm.cs)（九页签设置窗口：通用/配置/宏/模块/状态/队伍/逻辑/日志/关于）。运行时通过 `SnapshotUpdated` 事件推送 `RenderSnapshot` 给 UI 刷新。
 
 运行时优化约束：`ModuleStore` 的内容代次在保存、重载、删除和导入资格改变时失效；`FindRuntimeModule` 发布私有模块副本及 `ModuleExecutionPlan`，编辑器仍拿克隆，禁止修改发布副本。表达式缓存有界且只缓存语法；计时、分支可达性与声音事件必须逐次求值。`StateBuilder` 的解码布局绑定配置实例，配置变更通过原有重启流程替换实例。
 
 `RenderSnapshot` 发布前复制运行状态与嵌套集合，UI 的 `LatestValueDispatcher` 只合并显示刷新；日志变化检测独立传递，不能从合并快照推断实际发送次数。截图双缓冲的写入与解码必须共用同一把锁，禁止提前释放读取锁。
 
-`ShigureRuntime` 不创建具体 I/O 依赖；生产依赖由 `ShigureRuntimeFactory` 注入，窄端口定义在 [Runtime/RuntimeDependencies.cs](Runtime/RuntimeDependencies.cs)。外部启停请求先进入命令队列，只有 `RunAsync` 循环能修改运行状态。改动运行时依赖或生命周期时保留这两个约束。
+`AppRuntime` 不创建具体 I/O 依赖；生产依赖由 `RuntimeFactory` 注入，窄端口定义在 [Runtime/RuntimeDependencies.cs](Runtime/RuntimeDependencies.cs)。外部启停请求先进入命令队列，只有 `RunAsync` 循环能修改运行状态。改动运行时依赖或生命周期时保留这两个约束。
 
 ### 目录约定
 

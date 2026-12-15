@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 // 仅接收存储层发布的私有副本；编辑器永远拿不到该实例。
 internal sealed class ModuleExecutionPlan
@@ -42,7 +42,7 @@ internal sealed class ModuleExecutionPlan
         foreach (var expression in expressions) ModuleConditionEvaluator.Prepare(expression);
         foreach (var value in definition.ValueAdjustments.Where(value => value.Enabled && !string.IsNullOrWhiteSpace(value.Formula)))
             FormulaEvaluator.Prepare(value.Formula);
-        RequiresVolume = expressions.Any(expression => expression.Contains(ShigureConditionFields.VolumeRecognition, StringComparison.Ordinal));
+        RequiresVolume = expressions.Any(expression => expression.Contains(BuiltinConditionFields.VolumeRecognition, StringComparison.Ordinal));
         Sounds = SoundConditions.GetNames(expressions.Select(expression => new ModuleRule { Condition = expression }));
         foreach (var entry in Entries.Where(entry => ModuleApl.IsInvocation(entry.Rule)))
             _callErrors.TryAdd((entry.LogicId, entry.Rule.CallTargetId), ModuleApl.CallError(definition, entry.LogicId, entry.Rule.CallTargetId));

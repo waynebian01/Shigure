@@ -1,10 +1,10 @@
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>
-/// 编辑器分区标签：圆角 pill，选中为 AccentSoft 填充。
+/// Windows 11 Fluent 编辑器分区标签：柔和圆角底 + 居中圆角 Accent 底部指示条，支持自适应测宽。
 /// </summary>
 internal sealed class UiPillTab : Control
 {
@@ -26,7 +26,7 @@ internal sealed class UiPillTab : Control
         Cursor = Cursors.Hand;
         BackColor = Color.Transparent;
         ForeColor = UiTheme.Muted;
-        Margin = new Padding(3, 2, 3, 2);
+        Margin = new Padding(2, 2, 2, 2);
         TabStop = true;
         AccessibleRole = AccessibleRole.PageTab;
     }
@@ -46,6 +46,18 @@ internal sealed class UiPillTab : Control
             _selected = value;
             Invalidate();
         }
+    }
+
+    /// <summary>计算当前标签文本在当前 DPI 下的推荐显示宽度，用于按内容分配标签栏列宽。</summary>
+    public int ComputePreferredWidth(int minWidthLogical = 52)
+    {
+        using var bold = new Font(Font, FontStyle.Bold);
+        var textWidth = TextRenderer.MeasureText(
+            string.IsNullOrEmpty(Text) ? " " : Text,
+            bold,
+            new Size(int.MaxValue, int.MaxValue),
+            TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width;
+        return Math.Max(UiTheme.Scale(this, minWidthLogical), textWidth + UiTheme.Scale(this, 22));
     }
 
     protected override void OnMouseEnter(EventArgs e)
@@ -110,50 +122,81 @@ internal sealed class UiPillTab : Control
     {
         var graphics = e.Graphics;
         graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        graphics.Clear(UiTheme.ResolveEffectiveBackColor(Parent));
 
-        var bounds = new Rectangle(0, 0, Math.Max(1, Width - 1), Math.Max(1, Height - 1));
+        if (ClientSize.Width <= 2 || ClientSize.Height <= 2)
+        {
+            return;
+        }
+
+        var bounds = new Rectangle(0, 0, Width - 1, Height - 1);
+        var radius = UiTheme.Scale(this, UiTheme.ControlCornerRadius);
         var fill = _selected
-            ? UiTheme.AccentSoft
+            ? (_pressed ? Color.FromArgb(40, 44, 52) : _hovered ? Color.FromArgb(52, 56, 65) : Color.FromArgb(45, 48, 56))
             : _pressed
                 ? UiTheme.Pressed
                 : _hovered
-                    ? UiTheme.Hover
+                    ? Color.FromArgb(39, 41, 47)
                     : Color.Transparent;
 
         if (fill.A > 0)
         {
-            using var path = UiTheme.CreateRoundedRectanglePath(bounds, UiTheme.Scale(this, UiTheme.ControlCornerRadius));
+            using var path = UiTheme.CreateRoundedRectanglePath(bounds, radius);
             using var brush = new SolidBrush(fill);
             graphics.FillPath(brush, path);
             if (_selected)
             {
-                using var border = new Pen(Color.FromArgb(90, UiTheme.Accent));
+                using var border = new Pen(UiTheme.CardBorder, 1f);
                 graphics.DrawPath(border, path);
             }
         }
 
-        var textColor = _selected || _hovered ? UiTheme.Text : UiTheme.Muted;
         if (_selected)
         {
-            textColor = UiTheme.Accent;
+            var barH = Math.Max(2, UiTheme.Scale(this, 3));
+            var barW = Math.Clamp((int)Math.Round(Width * 0.42f), UiTheme.Scale(this, 16), UiTheme.Scale(this, 36));
+            var barRect = new Rectangle(
+                (Width - barW) / 2,
+                Math.Max(1, Height - barH - UiTheme.Scale(this, 2)),
+                barW,
+                barH);
+            using var barPath = UiTheme.CreateRoundedRectanglePath(barRect, Math.Max(1, barH / 2));
+            using var barBrush = new SolidBrush(UiTheme.Accent);
+            graphics.FillPath(barBrush, barPath);
         }
 
+        var textColor = _selected
+            ? UiTheme.Accent
+            : _hovered
+                ? UiTheme.Text
+                : UiTheme.Muted;
+        using var font = _selected
+            ? new Font(Font, FontStyle.Bold)
+            : new Font(Font, FontStyle.Regular);
+        var textBounds = new Rectangle(
+            UiTheme.Scale(this, 4),
+            0,
+            Math.Max(0, Width - UiTheme.Scale(this, 8)),
+            Math.Max(1, Height - (_selected ? UiTheme.Scale(this, 2) : 0)));
         TextRenderer.DrawText(
             graphics,
             Text,
-            Font,
-            ClientRectangle,
+            font,
+            textBounds,
             textColor,
             TextFormatFlags.HorizontalCenter
             | TextFormatFlags.VerticalCenter
             | TextFormatFlags.SingleLine
             | TextFormatFlags.EndEllipsis
+            | TextFormatFlags.NoPadding
             | TextFormatFlags.NoPrefix);
 
         if (Focused && ShowFocusCues)
         {
-            var focusBounds = Rectangle.Inflate(bounds, -4, -4);
-            ControlPaint.DrawFocusRectangle(graphics, focusBounds, UiTheme.Text, fill);
+            var focusBounds = Rectangle.Inflate(bounds, -1, -1);
+            using var focusPath = UiTheme.CreateRoundedRectanglePath(focusBounds, radius);
+            using var focusPen = new Pen(UiTheme.Accent, 1f);
+            graphics.DrawPath(focusPen, focusPath);
         }
     }
 }

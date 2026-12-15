@@ -4,7 +4,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
-namespace Shigure;
+namespace Core;
 
 internal static class UiTheme
 {
@@ -14,8 +14,8 @@ internal static class UiTheme
     public const int ActionButtonHeight = 36;
     public const int GridRowHeight = 40;
     public const int TabBarHeight = 42;
-    public const int CardCornerRadius = 12;
-    public const int ControlCornerRadius = 8;
+    public const int CardCornerRadius = 10;
+    public const int ControlCornerRadius = 6;
     public const int ResponsiveSplitBreakpoint = 900;
 
     /// <summary>配置/宏/模块页最小内容宽（1200 × 1.5）；外层可随窗口加宽。</summary>
@@ -64,36 +64,47 @@ internal static class UiTheme
     private const int DwmwaMicaEffect = 1029;
     private const int DwmwaSystemBackdropType = 38;
     private const int DwmwaWindowCornerPreference = 33;
+    private const int DwmwaBorderColor = 34;
     private const int DwmwcpRound = 2;
+    private const int DwmwcpRoundSmall = 3;
     private const int DwmsbtMainWindow = 2;
     private const int DwmsbtTransientWindow = 3;
     private const int WcaAccentPolicy = 19;
     private const int AccentEnableBlurBehind = 3;
     private const int AccentEnableAcrylicBlurBehind = 4;
 
-    // Cursor 风格 charcoal 层次；Accent 保留 Shigure 青蓝。
-    public static readonly Color Background = Color.FromArgb(20, 20, 20);       // #141414
-    public static readonly Color Surface = Color.FromArgb(24, 24, 24);          // #181818
-    /// <summary>设置窗口导航侧栏，比主内容底色亮约 20%。</summary>
-    public static readonly Color SettingsNavigation = Color.FromArgb(29, 29, 29); // #1D1D1D
-    public static readonly Color SettingsNavigationBorder = Color.FromArgb(43, 43, 43); // #2B2B2B
-    public static readonly Color SurfaceRaised = Color.FromArgb(37, 37, 37);    // #252525
-    public static readonly Color Field = Color.FromArgb(45, 45, 45);            // #2D2D2D
+    // Windows 11 Fluent Dark 层次；Accent 保留主题青蓝。
+    public static readonly Color Background = Color.FromArgb(25, 26, 28);       // #191A1C
+    public static readonly Color Surface = Color.FromArgb(32, 33, 36);          // #202124
+    /// <summary>设置窗口融合标题栏与导航侧栏底色（Fluent Canvas）。</summary>
+    public static readonly Color TitleBar = Color.FromArgb(25, 26, 28);         // #191A1C
+    public static readonly Color SettingsNavigation = Color.FromArgb(25, 26, 28); // #191A1C
+    public static readonly Color SettingsNavigationBorder = Color.FromArgb(46, 48, 54); // #2E3036
+    public static readonly Color SurfaceRaised = Color.FromArgb(39, 40, 44);    // #27282C
+    public static readonly Color CardBorder = Color.FromArgb(53, 55, 61);       // #35373D
+    public static readonly Color CardTopHighlight = Color.FromArgb(66, 69, 76); // #42454C
+    public static readonly Color Divider = Color.FromArgb(49, 51, 57);          // #313339
+    public static readonly Color Field = Color.FromArgb(47, 49, 54);            // #2F3136
     public static readonly Color ConditionOperandField = Color.FromArgb(66, 69, 74); // 条件左右值：略亮并带浅蓝
     private static readonly Color ConditionOperandHover = Color.FromArgb(76, 80, 86);
     private static readonly Color ConditionOperandPressed = Color.FromArgb(58, 62, 68);
-    public static readonly Color Hover = Color.FromArgb(55, 55, 55);            // #373737
-    public static readonly Color Pressed = Color.FromArgb(65, 65, 65);          // #414141
-    public static readonly Color Border = Color.FromArgb(58, 58, 58);           // #3A3A3A
-    public static readonly Color RowAlt = Color.FromArgb(33, 33, 33);           // #212121
-    public static readonly Color Text = Color.FromArgb(245, 245, 245);         // #F5F5F5
-    public static readonly Color Muted = Color.FromArgb(170, 170, 170);         // #AAAAAA
+    public static readonly Color Hover = Color.FromArgb(56, 59, 66);            // #383B42
+    public static readonly Color Pressed = Color.FromArgb(38, 40, 44);          // #26282C
+    public static readonly Color Border = Color.FromArgb(62, 65, 72);           // #3E4148
+    public static readonly Color RowAlt = Color.FromArgb(35, 36, 40);           // #232428
+    public static readonly Color Text = Color.FromArgb(245, 246, 248);          // #F5F6F8
+    public static readonly Color Muted = Color.FromArgb(166, 170, 178);         // #A6AAB2
     public static readonly Color Accent = Color.FromArgb(82, 224, 209);         // #52E0D1
-    public static readonly Color AccentSoft = Color.FromArgb(24, 63, 64);
+    public static readonly Color AccentSoft = Color.FromArgb(29, 59, 59);       // #1D3B3B
+    public static readonly Color Info = Color.FromArgb(108, 180, 255);          // #6CB4FF
+    public static readonly Color InfoSoft = Color.FromArgb(28, 44, 64);
     public static readonly Color Success = Color.FromArgb(103, 211, 145);
+    public static readonly Color SuccessSoft = Color.FromArgb(26, 52, 38);
     public static readonly Color Warning = Color.FromArgb(232, 196, 106);
+    public static readonly Color WarningSoft = Color.FromArgb(58, 48, 26);
     public static readonly Color Danger = Color.FromArgb(240, 122, 122);
     public static readonly Color DangerSoft = Color.FromArgb(64, 30, 35);
+    public static readonly Color CloseHover = Color.FromArgb(196, 43, 28);      // Win11 关闭按钮悬停红
     public static readonly Color CategoryConfig = Color.FromArgb(176, 148, 255);
     public static readonly Color CategoryFocus = Color.FromArgb(120, 168, 255);
     public static readonly Color CategoryMouseover = Color.FromArgb(240, 140, 200);
@@ -172,9 +183,12 @@ internal static class UiTheme
         int defaultClientHeight,
         int minimumClientHeight)
     {
-        form.FormBorderStyle = FormBorderStyle.Sizable;
-        form.MaximizeBox = false;
-        form.MinimizeBox = false;
+        if (form is not UiFluentDialogForm)
+        {
+            form.FormBorderStyle = FormBorderStyle.Sizable;
+            form.MaximizeBox = false;
+            form.MinimizeBox = false;
+        }
         form.ClientSize = new Size(clientWidth, defaultClientHeight);
         var outerWidth = form.Width;
         var chromeHeight = Math.Max(0, form.Height - form.ClientSize.Height);
@@ -192,9 +206,12 @@ internal static class UiTheme
         int minimumClientWidth,
         int minimumClientHeight)
     {
-        form.FormBorderStyle = FormBorderStyle.Sizable;
-        form.MaximizeBox = false;
-        form.MinimizeBox = false;
+        if (form is not UiFluentDialogForm)
+        {
+            form.FormBorderStyle = FormBorderStyle.Sizable;
+            form.MaximizeBox = false;
+            form.MinimizeBox = false;
+        }
         form.ClientSize = new Size(defaultClientWidth, defaultClientHeight);
         var chromeWidth = Math.Max(0, form.Width - form.ClientSize.Width);
         var chromeHeight = Math.Max(0, form.Height - form.ClientSize.Height);
@@ -285,11 +302,33 @@ internal static class UiTheme
         var preference = DwmwcpRound;
         if (DwmSetWindowAttribute(form.Handle, DwmwaWindowCornerPreference, ref preference, sizeof(int)) == 0)
         {
+            ApplyFluent2WindowBorderColor(form.Handle);
             return true;
         }
 
         ApplyFallbackRoundedCorners(form);
         return false;
+    }
+
+    /// <summary>为浮层/弹出菜单（ToolStripDropDown 等）启用 Win11 Fluent 2 小圆角。</summary>
+    public static void ApplyFlyoutRoundedCorners(nint handle)
+    {
+        if (handle == 0)
+        {
+            return;
+        }
+
+        var preference = DwmwcpRoundSmall;
+        _ = DwmSetWindowAttribute(handle, DwmwaWindowCornerPreference, ref preference, sizeof(int));
+        ApplyFluent2WindowBorderColor(handle);
+    }
+
+    private static void ApplyFluent2WindowBorderColor(nint handle)
+    {
+        // COLORREF 格式：0x00BBGGRR
+        var c = SettingsNavigationBorder;
+        var colorRef = (c.B << 16) | (c.G << 8) | c.R;
+        _ = DwmSetWindowAttribute(handle, DwmwaBorderColor, ref colorRef, sizeof(int));
     }
 
     public static void ApplyFallbackRoundedCorners(Form form)
@@ -459,13 +498,30 @@ internal static class UiTheme
         var bounds = new Rectangle(0, 0, button.ClientSize.Width - 1, button.ClientSize.Height - 1);
         using var path = CreateRoundedRectanglePath(bounds, Scale(button, ControlCornerRadius));
         using var backgroundBrush = new SolidBrush(fill);
-        // 卡片实际背景由 FillColor 绘制，BackColor 仅用于圆角外侧的底色。
-        e.Graphics.Clear(button.Parent is UiCardPanel card ? card.FillColor : button.Parent?.BackColor ?? Surface);
+        // 卡片实际背景由 FillColor 绘制，透明容器沿父链回溯真实底色避免圆角黑边。
+        e.Graphics.Clear(ResolveEffectiveBackColor(button.Parent));
         e.Graphics.FillPath(backgroundBrush, path);
         if (button.FlatAppearance.BorderSize > 0)
         {
-            using var borderPen = new Pen(button.FlatAppearance.BorderColor, button.FlatAppearance.BorderSize);
+            var borderColor = !button.Enabled
+                ? Divider
+                : hovered && button.FlatAppearance.BorderColor == Border
+                    ? CardTopHighlight
+                    : button.FlatAppearance.BorderColor;
+            using var borderPen = new Pen(borderColor, button.FlatAppearance.BorderSize);
             e.Graphics.DrawPath(borderPen, path);
+
+            // Fluent 2 Dark 控制项顶部柔和微高光（ControlElevationBorder 质感）
+            if (button.Enabled && !pressed && button.BackColor != Accent)
+            {
+                var r = Scale(button, ControlCornerRadius);
+                var inset = Math.Min(r, bounds.Width / 4);
+                if (bounds.Width > inset * 2 + 4)
+                {
+                    using var rimPen = new Pen(Color.FromArgb(hovered ? 42 : 28, Color.White), 1f);
+                    e.Graphics.DrawLine(rimPen, bounds.Left + inset, bounds.Top + 1, bounds.Right - inset, bounds.Top + 1);
+                }
+            }
         }
         if (button is UiButton { ShowExternalLinkIcon: true })
         {
@@ -524,6 +580,31 @@ internal static class UiTheme
 
     public static int Scale(Control control, int logicalPixels)
         => Math.Max(1, (int)Math.Round(logicalPixels * control.DeviceDpi / 96F));
+
+    /// <summary>沿控件父链解析真实不透明底色，供自绘圆角控件清除边角。</summary>
+    public static Color ResolveEffectiveBackColor(Control? control)
+    {
+        for (var current = control; current is not null; current = current.Parent)
+        {
+            if (current is UiCardPanel card)
+            {
+                return card.FillColor;
+            }
+
+            if (current.BackColor.A == 255)
+            {
+                return current.BackColor;
+            }
+        }
+
+        return Surface;
+    }
+
+    public static Font CreateUiFont(float sizePt, FontStyle style = FontStyle.Regular)
+        => new("Microsoft YaHei UI", sizePt, style, GraphicsUnit.Point);
+
+    public static Font CreateMonoFont(float sizePt, FontStyle style = FontStyle.Regular)
+        => new("Cascadia Mono", sizePt, style, GraphicsUnit.Point);
 
     /// <summary>双栏编辑区在窄宽度下改为上下排布；表格保留自身的横向滚动。</summary>
     public static void ConfigureResponsiveSplit(TableLayoutPanel split, float firstColumnPercent = 50F)
@@ -1020,19 +1101,99 @@ internal static class UiTheme
     public static void StyleCheckBox(CheckBox checkBox, Color? backColor = null)
     {
         checkBox.AutoSize = true;
+        checkBox.Padding = new Padding(0, 0, Scale(checkBox, 12), 0);
         checkBox.ForeColor = Text;
         checkBox.BackColor = backColor ?? Color.Transparent;
         checkBox.Cursor = Cursors.Hand;
         checkBox.FlatStyle = FlatStyle.Flat;
-        checkBox.FlatAppearance.BorderColor = Border;
-        checkBox.FlatAppearance.CheckedBackColor = AccentSoft;
-        checkBox.FlatAppearance.MouseOverBackColor = Hover;
+        checkBox.FlatAppearance.BorderSize = 0;
+        checkBox.FlatAppearance.CheckedBackColor = Color.Transparent;
+        checkBox.FlatAppearance.MouseOverBackColor = Color.Transparent;
+        checkBox.FlatAppearance.MouseDownBackColor = Color.Transparent;
         checkBox.UseVisualStyleBackColor = false;
+        var hovered = false;
+        checkBox.MouseEnter += (_, _) => { hovered = true; checkBox.Invalidate(); };
+        checkBox.MouseLeave += (_, _) => { hovered = false; checkBox.Invalidate(); };
         checkBox.EnabledChanged += (_, _) =>
         {
             checkBox.Cursor = checkBox.Enabled ? Cursors.Hand : Cursors.Default;
             checkBox.ForeColor = checkBox.Enabled ? Text : Muted;
+            checkBox.Invalidate();
         };
+        checkBox.Paint += (_, e) => PaintFluentCheckBox(checkBox, e, hovered);
+    }
+
+    private static void PaintFluentCheckBox(CheckBox checkBox, PaintEventArgs e, bool hovered)
+    {
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        var surface = checkBox.BackColor.A == 255 ? checkBox.BackColor : ResolveEffectiveBackColor(checkBox.Parent);
+        g.Clear(surface);
+
+        var boxSize = Scale(checkBox, 15);
+        var boxRect = new Rectangle(1, Math.Max(0, (checkBox.ClientSize.Height - boxSize) / 2), boxSize, boxSize);
+        DrawFluentCheckGlyph(g, checkBox, boxRect, checkBox.Checked, checkBox.Enabled, hovered);
+
+        if (!string.IsNullOrEmpty(checkBox.Text))
+        {
+            var textLeft = boxRect.Right + Scale(checkBox, 6);
+            var textRect = new Rectangle(textLeft, 0, Math.Max(0, checkBox.ClientSize.Width - textLeft), checkBox.ClientSize.Height);
+            TextRenderer.DrawText(
+                g,
+                checkBox.Text,
+                checkBox.Font,
+                textRect,
+                checkBox.Enabled ? checkBox.ForeColor : Muted,
+                TextFormatFlags.Left
+                | TextFormatFlags.VerticalCenter
+                | TextFormatFlags.SingleLine
+                | TextFormatFlags.EndEllipsis
+                | TextFormatFlags.NoPadding
+                | TextFormatFlags.NoPrefix);
+        }
+    }
+
+    internal static void DrawFluentCheckGlyph(
+        Graphics g,
+        Control owner,
+        Rectangle boxRect,
+        bool isChecked,
+        bool enabled,
+        bool hovered)
+    {
+        var radius = Scale(owner, 4);
+        using var path = CreateRoundedRectanglePath(boxRect, radius);
+        if (isChecked)
+        {
+            var fill = !enabled
+                ? AccentSoft
+                : hovered
+                    ? Color.FromArgb(106, 232, 219)
+                    : Accent;
+            using var fillBrush = new SolidBrush(fill);
+            g.FillPath(fillBrush, path);
+
+            var checkColor = enabled ? Color.FromArgb(11, 34, 34) : Muted;
+            using var pen = new Pen(checkColor, Math.Max(1.6f, owner.DeviceDpi / 96f * 1.7f))
+            {
+                StartCap = LineCap.Round,
+                EndCap = LineCap.Round,
+                LineJoin = LineJoin.Round
+            };
+            var p1 = new PointF(boxRect.Left + boxRect.Width * 0.24f, boxRect.Top + boxRect.Height * 0.52f);
+            var p2 = new PointF(boxRect.Left + boxRect.Width * 0.43f, boxRect.Top + boxRect.Height * 0.72f);
+            var p3 = new PointF(boxRect.Left + boxRect.Width * 0.78f, boxRect.Top + boxRect.Height * 0.30f);
+            g.DrawLines(pen, [p1, p2, p3]);
+        }
+        else
+        {
+            var fill = !enabled ? SurfaceRaised : hovered ? Hover : Field;
+            var border = !enabled ? Divider : hovered ? Text : Color.FromArgb(116, 121, 132);
+            using var fillBrush = new SolidBrush(fill);
+            using var borderPen = new Pen(border, 1.2f);
+            g.FillPath(fillBrush, path);
+            g.DrawPath(borderPen, path);
+        }
     }
 
     public static void StyleActionButton(Button button, int width = 110)
@@ -1105,25 +1266,46 @@ internal static class UiTheme
             }
 
             var selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
-            var backgroundColor = selected
-                ? Hover
-                : e.Index == hoveredIndex
-                    ? SurfaceRaised
-                : e.Index % 2 == 0
-                    ? listBox.BackColor
-                    : RowAlt;
-            using (var background = new SolidBrush(backgroundColor))
+            var hovered = e.Index == hoveredIndex;
+            using (var baseBg = new SolidBrush(listBox.BackColor))
             {
-                e.Graphics.FillRectangle(background, e.Bounds);
+                e.Graphics.FillRectangle(baseBg, e.Bounds);
             }
 
-            if (selected)
+            if (selected || hovered)
             {
-                using var accent = new SolidBrush(Accent);
-                e.Graphics.FillRectangle(accent, e.Bounds.Left, e.Bounds.Top + 5, 3, e.Bounds.Height - 10);
+                var pillBounds = new Rectangle(
+                    e.Bounds.Left + Scale(listBox, 2),
+                    e.Bounds.Top + Scale(listBox, 2),
+                    Math.Max(1, e.Bounds.Width - Scale(listBox, 4) - 1),
+                    Math.Max(1, e.Bounds.Height - Scale(listBox, 4) - 1));
+                var pillFill = selected ? Color.FromArgb(46, 50, 58) : Color.FromArgb(37, 40, 46);
+                var prevSmooth = e.Graphics.SmoothingMode;
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                using (var pillPath = CreateRoundedRectanglePath(pillBounds, Scale(listBox, 6)))
+                using (var pillBrush = new SolidBrush(pillFill))
+                {
+                    e.Graphics.FillPath(pillBrush, pillPath);
+                }
+
+                if (selected)
+                {
+                    var barW = Scale(listBox, 3);
+                    var barH = Math.Min(pillBounds.Height - Scale(listBox, 8), Scale(listBox, 16));
+                    var barRect = new Rectangle(
+                        pillBounds.Left + Scale(listBox, 2),
+                        pillBounds.Top + (pillBounds.Height - barH) / 2,
+                        barW,
+                        Math.Max(8, barH));
+                    using var barPath = CreateRoundedRectanglePath(barRect, Math.Max(1, barW / 2));
+                    using var accent = new SolidBrush(Accent);
+                    e.Graphics.FillPath(accent, barPath);
+                }
+
+                e.Graphics.SmoothingMode = prevSmooth;
             }
 
-            var textLeft = e.Bounds.Left + 10;
+            var textLeft = e.Bounds.Left + Scale(listBox, 12);
             if (moduleMatchSelector is not null)
             {
                 var (classId, specId) = moduleMatchSelector(e.Index);
@@ -1530,6 +1712,8 @@ internal static class UiTheme
                 or ClassStateCatalog.CategoryBoss3
                 or ClassStateCatalog.CategoryBoss4
                 or ClassStateCatalog.CategoryBoss5 => CategoryBoss,
+            "列队技能" or CurrentSpellLayout.Category => Info,
+            OverrideSpellLayout.Category => Warning,
             _ => Muted
         };
     }
@@ -1659,19 +1843,19 @@ internal static class UiTheme
         grid.Margin = new Padding(0);
         grid.BackgroundColor = Surface;
         grid.BorderStyle = BorderStyle.None;
-        grid.GridColor = Border;
+        grid.GridColor = Divider;
         grid.EnableHeadersVisualStyles = false;
         grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
         grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
         grid.ColumnHeadersHeight = Math.Max(38, grid.Font.Height + 16);
-        grid.ColumnHeadersDefaultCellStyle.BackColor = Field;
+        grid.ColumnHeadersDefaultCellStyle.BackColor = SurfaceRaised;
         grid.ColumnHeadersDefaultCellStyle.ForeColor = Muted;
-        grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Field;
+        grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = SurfaceRaised;
         grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = Muted;
         grid.ColumnHeadersDefaultCellStyle.Padding = new Padding(8, 0, 8, 0);
         grid.DefaultCellStyle.BackColor = Surface;
         grid.DefaultCellStyle.ForeColor = Text;
-        grid.DefaultCellStyle.SelectionBackColor = Hover;
+        grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(46, 50, 58);
         grid.DefaultCellStyle.SelectionForeColor = Text;
         grid.DefaultCellStyle.Padding = new Padding(8, 6, 8, 6);
         grid.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
@@ -1686,6 +1870,8 @@ internal static class UiTheme
         // 常规表格使用整行选中以便编辑/重排；禁用内置整行复制，改由下方处理器只复制当前单元格。
         grid.ClipboardCopyMode = DataGridViewClipboardCopyMode.Disable;
         grid.KeyDown += OnDataGridViewKeyDown;
+        AttachFluentButtonCellPainting(grid);
+        AttachFluentCheckBoxCellPainting(grid);
 
         void ApplyMetrics()
         {
@@ -1738,6 +1924,196 @@ internal static class UiTheme
         Clipboard.SetText(cell.FormattedValue?.ToString() ?? string.Empty);
         e.Handled = true;
         e.SuppressKeyPress = true;
+    }
+
+    /// <summary>
+    /// 为标准按钮列（如“×”删除、“添加至冷却”）统一绘制深色 Fluent 圆角按钮，消除默认亮白原生按钮割裂感。
+    /// 已使用 FlatStyle.Flat 并由调用方自绘 SVG 图标的列（如模块规则表）保持原样。
+    /// </summary>
+    private static void AttachFluentButtonCellPainting(DataGridView grid)
+    {
+        var hoveredRow = -1;
+        var hoveredCol = -1;
+        grid.CellMouseEnter += (_, e) =>
+        {
+            if (e.RowIndex >= 0 && e.ColumnIndex >= 0 && grid.Columns[e.ColumnIndex] is DataGridViewButtonColumn { FlatStyle: not FlatStyle.Flat })
+            {
+                hoveredRow = e.RowIndex;
+                hoveredCol = e.ColumnIndex;
+                grid.InvalidateCell(e.ColumnIndex, e.RowIndex);
+            }
+        };
+        grid.CellMouseLeave += (_, e) =>
+        {
+            if (hoveredRow >= 0 && hoveredCol >= 0)
+            {
+                var r = hoveredRow;
+                var c = hoveredCol;
+                hoveredRow = -1;
+                hoveredCol = -1;
+                if (r < grid.Rows.Count && c < grid.Columns.Count)
+                {
+                    grid.InvalidateCell(c, r);
+                }
+            }
+        };
+        grid.CellPainting += (_, e) =>
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0)
+            {
+                return;
+            }
+
+            if (grid.Columns[e.ColumnIndex] is not DataGridViewButtonColumn buttonCol || buttonCol.FlatStyle == FlatStyle.Flat)
+            {
+                return;
+            }
+
+            e.Paint(e.ClipBounds, DataGridViewPaintParts.Background | DataGridViewPaintParts.Border);
+
+            var isNewRow = e.RowIndex < grid.Rows.Count && grid.Rows[e.RowIndex].IsNewRow;
+            var text = e.FormattedValue?.ToString() ?? buttonCol.Text ?? string.Empty;
+            if (isNewRow || string.IsNullOrEmpty(text))
+            {
+                e.Handled = true;
+                return;
+            }
+
+            var isDelete = string.Equals(buttonCol.Name, "Delete", StringComparison.OrdinalIgnoreCase) || text == "×";
+            var isHovered = e.RowIndex == hoveredRow && e.ColumnIndex == hoveredCol;
+            var insetX = Scale(grid, isDelete ? 6 : 6);
+            var insetY = Scale(grid, 6);
+            var rect = new Rectangle(
+                e.CellBounds.X + insetX,
+                e.CellBounds.Y + insetY,
+                Math.Max(12, e.CellBounds.Width - insetX * 2 - 1),
+                Math.Max(12, e.CellBounds.Height - insetY * 2 - 1));
+
+            var fill = isDelete
+                ? (isHovered ? DangerSoft : Color.FromArgb(42, 44, 50))
+                : (isHovered ? Hover : Field);
+            var border = isDelete
+                ? (isHovered ? Danger : CardBorder)
+                : (isHovered ? CardTopHighlight : Border);
+            var fore = isDelete
+                ? (isHovered ? Danger : Muted)
+                : (isHovered ? Accent : Text);
+
+            var prevSmooth = e.Graphics!.SmoothingMode;
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var path = CreateRoundedRectanglePath(rect, Scale(grid, 5)))
+            using (var fillBrush = new SolidBrush(fill))
+            using (var borderPen = new Pen(border, 1f))
+            {
+                e.Graphics.FillPath(fillBrush, path);
+                e.Graphics.DrawPath(borderPen, path);
+            }
+            e.Graphics.SmoothingMode = prevSmooth;
+
+            TextRenderer.DrawText(
+                e.Graphics,
+                text,
+                grid.Font,
+                rect,
+                fore,
+                TextFormatFlags.HorizontalCenter
+                | TextFormatFlags.VerticalCenter
+                | TextFormatFlags.SingleLine
+                | TextFormatFlags.EndEllipsis
+                | TextFormatFlags.NoPadding
+                | TextFormatFlags.NoPrefix);
+            e.Handled = true;
+        };
+    }
+
+    /// <summary>
+    /// 将所有 DataGridViewCheckBoxColumn 单元格绘制为 Fluent 2 深色圆角复选框，消除原生白底方块。
+    /// </summary>
+    private static void AttachFluentCheckBoxCellPainting(DataGridView grid)
+    {
+        var hoveredRow = -1;
+        var hoveredCol = -1;
+        grid.CellMouseEnter += (_, e) =>
+        {
+            if (e.RowIndex >= 0 && e.ColumnIndex >= 0 && grid.Columns[e.ColumnIndex] is DataGridViewCheckBoxColumn)
+            {
+                hoveredRow = e.RowIndex;
+                hoveredCol = e.ColumnIndex;
+                grid.InvalidateCell(e.ColumnIndex, e.RowIndex);
+            }
+        };
+        grid.CellMouseLeave += (_, e) =>
+        {
+            if (hoveredRow >= 0 && hoveredCol >= 0)
+            {
+                var r = hoveredRow;
+                var c = hoveredCol;
+                hoveredRow = -1;
+                hoveredCol = -1;
+                if (r < grid.Rows.Count && c < grid.Columns.Count)
+                {
+                    grid.InvalidateCell(c, r);
+                }
+            }
+        };
+        grid.CurrentCellDirtyStateChanged += (_, _) =>
+        {
+            if (grid.CurrentCell is DataGridViewCheckBoxCell dirtyCell)
+            {
+                grid.InvalidateCell(dirtyCell);
+            }
+        };
+        grid.CellValueChanged += (_, e) =>
+        {
+            if (e.RowIndex >= 0 && e.ColumnIndex >= 0
+                && e.ColumnIndex < grid.Columns.Count
+                && grid.Columns[e.ColumnIndex] is DataGridViewCheckBoxColumn)
+            {
+                grid.InvalidateCell(e.ColumnIndex, e.RowIndex);
+            }
+        };
+        grid.CellPainting += (_, e) =>
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0 || e.Handled)
+            {
+                return;
+            }
+
+            if (grid.Columns[e.ColumnIndex] is not DataGridViewCheckBoxColumn)
+            {
+                return;
+            }
+
+            e.Paint(e.ClipBounds, DataGridViewPaintParts.Background | DataGridViewPaintParts.Border);
+
+            var isNewRow = e.RowIndex < grid.Rows.Count && grid.Rows[e.RowIndex].IsNewRow;
+            if (isNewRow)
+            {
+                e.Handled = true;
+                return;
+            }
+
+            var cell = e.RowIndex < grid.Rows.Count ? grid.Rows[e.RowIndex].Cells[e.ColumnIndex] : null;
+            var displayValue = cell is not null && grid.IsCurrentCellDirty && ReferenceEquals(grid.CurrentCell, cell)
+                ? cell.EditedFormattedValue
+                : (e.FormattedValue ?? e.Value);
+            var isChecked = displayValue is true or CheckState.Checked;
+            var cellReadOnly = grid.ReadOnly || !grid.Enabled || grid.Columns[e.ColumnIndex].ReadOnly
+                || (e.RowIndex < grid.Rows.Count && grid.Rows[e.RowIndex].Cells[e.ColumnIndex].ReadOnly);
+            var isHovered = !cellReadOnly && e.RowIndex == hoveredRow && e.ColumnIndex == hoveredCol;
+            var boxSize = Scale(grid, 16);
+            var boxRect = new Rectangle(
+                e.CellBounds.X + (e.CellBounds.Width - boxSize) / 2,
+                e.CellBounds.Y + (e.CellBounds.Height - boxSize) / 2,
+                boxSize,
+                boxSize);
+
+            var prevSmooth = e.Graphics!.SmoothingMode;
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            DrawFluentCheckGlyph(e.Graphics, grid, boxRect, isChecked, !cellReadOnly, isHovered);
+            e.Graphics.SmoothingMode = prevSmooth;
+            e.Handled = true;
+        };
     }
 
     // 避免 WinForms 按系统主题绘制高亮白色方块，统一成深色圆角按钮和青色箭头。

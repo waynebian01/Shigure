@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 姓名板像素布局：先 7 个单位映射格，再按槽位排列生命值/距离/战斗/光环；

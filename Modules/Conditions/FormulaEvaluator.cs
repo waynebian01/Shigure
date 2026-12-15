@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace Shigure;
+namespace Core;
 
 public static class FormulaEvaluator
 {

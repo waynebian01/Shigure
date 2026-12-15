@@ -3,17 +3,20 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Reflection;
 
-namespace Shigure;
+namespace Core;
 
 internal enum SettingsPage
 {
     General,
     Config,
-    Macros,
     Modules,
     Status,
+    Units,
     Auras,
     Cooldowns,
+    Skills,
+    EquippedItems,
+    Talents,
     DynamicUnits,
     Party,
     Nameplates,
@@ -45,20 +48,21 @@ public sealed partial class StatusForm : Form
     private const int AboutLogoSize = 220;
     private const float AboutLogoOpacity = 0.55F;
     private const int AboutScaleIconSize = 18;
-    private const int SidebarWidth = 244;
-    private const int CompactSidebarWidth = 84;
-    private const int MinExpandedSidebarWidth = 208;
-    private const int MaxSidebarWidth = 360;
-    private const int SidebarCompactThreshold = 136;
+    private const int SidebarWidth = 236;
+    private const int CompactSidebarWidth = 68;
+    private const int MinExpandedSidebarWidth = 200;
+    private const int MaxSidebarWidth = 340;
+    private const int SidebarCompactThreshold = 132;
     private const int SidebarSplitterWidth = 5;
-    private const int SidebarItemHeight = 40;
+    private const int SidebarItemHeight = 38;
     private const int NavItemDirtyReserve = 22;
+    private const int TitleBarHeight = 48;
 
-    private const string AboutDisclaimerText =
-        """
+    private static readonly string AboutDisclaimerText =
+        $"""
         1. 合规责任
 
-        Shigure 仅供技术研究、学习交流和个人实验使用。下载、安装、复制、修改、分发或使用本软件前，用户应自行确认相关行为符合所在地法律法规，以及目标软件、游戏平台或服务提供商的用户协议、服务条款和社区规则。
+        {AppInfo.AppName} 仅供技术研究、学习交流和个人实验使用。下载、安装、复制、修改、分发或使用本软件前，用户应自行确认相关行为符合所在地法律法规，以及目标软件、游戏平台或服务提供商的用户协议、服务条款和社区规则。
 
         2. 账号与处罚风险
 
@@ -136,21 +140,54 @@ public sealed partial class StatusForm : Form
         本软件的部分文件名与资源索引数据来自该项目。
         """;
 
-    private readonly List<(SettingsNavButton Button, Control View, SettingsPage Page)> _navItems = new();
+    private readonly List<(SettingsNavButton Button, Control View, SettingsPage Page, string GroupTitle)> _navItems = new();
     private readonly List<Label> _sidebarGroups = new();
     private readonly Dictionary<ListView, Label> _listCounts = new();
     private readonly HashSet<SettingsPage> _dirtyPages = new();
+    private readonly List<SettingsSearchEntry> _extraSearchEntries = new();
     private readonly ToolTip _toolTip = new();
     private RenderSnapshot? _lastSnapshot;
     private bool _hasKnownBounds;
     private bool _autoScrollLog = true;
+    private bool _usesDwmRoundedCorners = true;
     private SettingsPage _selectedPage = SettingsPage.General;
+    private BorderlessFormChrome.EdgeHitTransparentScope? _edgeHitScope;
+    private UiToastHost? _toastHost;
+
+    private Panel _titleBar = null!;
+    private Label _breadcrumbLabel = null!;
+    private UiSearchBox _searchBox = null!;
+    private UiStatusPill _runtimeContextPill = null!;
+    private UiStatusPill _editorContextPill = null!;
+    private WindowCaptionButton _maximizeButton = null!;
+    private Image? _titleBrandIcon;
 
     private ListView _stateList = null!;
-    private readonly UiDropDown _stateCategoryFilter = new();
+    private string _selectedStateFilter = string.Empty;
+    private ListView _unitStateList = null!;
+    private string _selectedUnitStateFilter = string.Empty;
+    private ListView _skillStateList = null!;
+    private string _selectedSkillStateFilter = string.Empty;
     private ListView _auraList = null!;
     private ListView _dynamicUnitList = null!;
     private ListView _spellList = null!;
+
+    private const string LiveSkillQueueCategory = "列队技能";
+    private static readonly string[] LiveUnitCategories =
+    [
+        ClassStateCatalog.CategoryTarget,
+        ClassStateCatalog.CategoryFocus,
+        ClassStateCatalog.CategoryMouseover,
+        ClassStateCatalog.CategoryPet,
+        ClassStateCatalog.CategoryBoss1,
+        ClassStateCatalog.CategoryBoss2,
+        ClassStateCatalog.CategoryBoss3,
+        ClassStateCatalog.CategoryBoss4,
+        ClassStateCatalog.CategoryBoss5
+    ];
+    private ListView _equippedItemsList = null!;
+    private ListView _talentList = null!;
+    private string _selectedTalentFilter = string.Empty;
     private ListView _partyList = null!;
     private ListView _nameplateList = null!;
     private ListView _timelineList = null!;
@@ -167,7 +204,6 @@ public sealed partial class StatusForm : Form
     private int _sidebarDragStartWidth;
     private Panel _settingsHost = null!;
     private Panel _configHost = null!;
-    private Panel _macrosHost = null!;
     private Panel _moduleHost = null!;
     private Panel _aboutHost = null!;
     private Label _aboutModulePathLabel = null!;
@@ -175,6 +211,8 @@ public sealed partial class StatusForm : Form
 
     internal bool ObservesVolume => Visible && _selectedPage == SettingsPage.Status;
     internal event EventHandler? ObservationChanged;
+    internal event Action? RuntimeBadgeClicked;
+    internal event Action? EditorBadgeClicked;
 
     internal string SelectedPageKey => _selectedPage.ToString();
     internal int SidebarExpandedWidth => _sidebarExpandedWidth;
@@ -185,8 +223,17 @@ public sealed partial class StatusForm : Form
     {
         _resolveProfile = resolveProfile;
         InitializeComponent();
+        _edgeHitScope = BorderlessFormChrome.InstallEdgeHitTransparent(this);
+        _toastHost = new UiToastHost(_contentHost);
+        RebuildSearchIndex();
         UiTheme.SetListViewSubItemIconResolver(_stateList, ResolveStatusListIcon);
         UiTheme.SetListViewRowAccentResolver(_stateList, ResolveStateListAccent);
+        UiTheme.SetListViewSubItemIconResolver(_unitStateList, ResolveStatusListIcon);
+        UiTheme.SetListViewRowAccentResolver(_unitStateList, ResolveStateListAccent);
+        UiTheme.SetListViewSubItemIconResolver(_skillStateList, ResolveStatusListIcon);
+        UiTheme.SetListViewRowAccentResolver(_skillStateList, ResolveStateListAccent);
+        UiTheme.SetListViewSubItemIconResolver(_talentList, ResolveStatusListIcon);
+        UiTheme.SetListViewRowAccentResolver(_talentList, ResolveStateListAccent);
         UiTheme.SetListViewSubItemIconResolver(_auraList, ResolveStatusListIcon);
         UiTheme.SetListViewSubItemIconResolver(_spellList, ResolveStatusListIcon);
         UiTheme.SetListViewRowAccentResolver(_spellList, ResolveSpellListAccent);
@@ -201,6 +248,9 @@ public sealed partial class StatusForm : Form
             foreach (var list in _listCounts.Keys.Where(list => !list.IsDisposed && list.VirtualMode).ToArray())
                 list.VirtualListSize = 0;
             SpellIconCatalog.CatalogChanged -= OnSpellIconCatalogChanged;
+            _toastHost?.Dispose();
+            _edgeHitScope?.Dispose();
+            _titleBrandIcon?.Dispose();
             _toolTip.Dispose();
         }
 
@@ -211,6 +261,163 @@ public sealed partial class StatusForm : Form
     {
         base.OnHandleCreated(e);
         UiTheme.ApplyDarkTitleBar(this);
+        _usesDwmRoundedCorners = UiTheme.ApplyRoundedCorners(this);
+        UpdateChromeForWindowState();
+    }
+
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        if (!IsDisposed && IsHandleCreated)
+        {
+            UpdateChromeForWindowState();
+            if (!_usesDwmRoundedCorners)
+            {
+                if (WindowState == FormWindowState.Maximized)
+                {
+                    var prev = Region;
+                    Region = null;
+                    prev?.Dispose();
+                }
+                else
+                {
+                    UiTheme.ApplyFallbackRoundedCorners(this);
+                }
+            }
+
+            Invalidate();
+        }
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        if (WindowState == FormWindowState.Normal && ClientSize.Width > 2 && ClientSize.Height > 2)
+        {
+            using var pen = new Pen(UiTheme.SettingsNavigationBorder, 1f);
+            e.Graphics.DrawRectangle(pen, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
+        }
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == BorderlessFormChrome.WmGetMinMaxInfo)
+        {
+            base.WndProc(ref m);
+            BorderlessFormChrome.TryHandleGetMinMaxInfo(this, ref m);
+            return;
+        }
+
+        if (m.Msg == BorderlessFormChrome.WmNcHitTest)
+        {
+            base.WndProc(ref m);
+            if (WindowState == FormWindowState.Normal)
+            {
+                BorderlessFormChrome.TryHandleNcHitTest(this, ref m);
+            }
+
+            return;
+        }
+
+        base.WndProc(ref m);
+    }
+
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (keyData == (Keys.Control | Keys.K))
+        {
+            _searchBox.FocusSearch();
+            return true;
+        }
+
+        if (keyData == Keys.Escape && _searchBox.IsPopupOpen)
+        {
+            _searchBox.ClosePopup();
+            return true;
+        }
+
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
+    internal void NavigateToPage(SettingsPage page) => SelectView(page);
+
+    internal void ShowToast(string message, UiToastKind kind = UiToastKind.Info, int durationMs = 3200)
+        => _toastHost?.Show(message, kind, durationMs);
+
+    internal void UpdateContextBadges(
+        string runtimeText,
+        StatusPillTone runtimeTone,
+        string runtimeTooltip,
+        string editorText,
+        StatusPillTone editorTone,
+        string editorTooltip)
+    {
+        if (IsDisposed || _runtimeContextPill is null || _editorContextPill is null)
+        {
+            return;
+        }
+
+        _runtimeContextPill.UpdateState(runtimeText, runtimeTone);
+        _toolTip.SetToolTip(_runtimeContextPill, runtimeTooltip);
+        _editorContextPill.UpdateState(editorText, editorTone);
+        _toolTip.SetToolTip(_editorContextPill, editorTooltip);
+        LayoutTitleBar();
+    }
+
+    internal void RegisterAdditionalSearchEntries(IEnumerable<SettingsSearchEntry> entries)
+    {
+        _extraSearchEntries.Clear();
+        _extraSearchEntries.AddRange(entries);
+        RebuildSearchIndex();
+    }
+
+    private void RebuildSearchIndex()
+    {
+        var entries = new List<SettingsSearchEntry>(_navItems.Count + _extraSearchEntries.Count);
+        foreach (var (button, _, page, groupTitle) in _navItems)
+        {
+            var targetPage = page;
+            entries.Add(new SettingsSearchEntry(
+                button.Text,
+                groupTitle,
+                $"{button.Text} {targetPage} {groupTitle}",
+                () => SelectView(targetPage)));
+        }
+
+        entries.AddRange(_extraSearchEntries);
+        _searchBox.SetEntries(entries);
+    }
+
+    private void UpdateChromeForWindowState()
+    {
+        var maximized = WindowState == FormWindowState.Maximized;
+        var targetPadding = maximized ? Padding.Empty : new Padding(1);
+        if (Padding != targetPadding)
+        {
+            Padding = targetPadding;
+        }
+
+        if (_maximizeButton is not null)
+        {
+            _maximizeButton.Kind = maximized
+                ? WindowCaptionButtonKind.Restore
+                : WindowCaptionButtonKind.Maximize;
+            _toolTip.SetToolTip(_maximizeButton, maximized ? "还原" : "最大化");
+        }
+    }
+
+    private void BeginWindowDrag()
+    {
+        NativeMethods.ReleaseCapture();
+        _ = NativeMethods.SendMessageW(Handle, NativeMethods.WmNcLButtonDown, NativeMethods.HtCaption, 0);
+    }
+
+    private void ToggleMaximizeWindow()
+    {
+        WindowState = WindowState == FormWindowState.Maximized
+            ? FormWindowState.Normal
+            : FormWindowState.Maximized;
+        UpdateChromeForWindowState();
     }
 
     protected override void OnLoad(EventArgs e)
@@ -252,6 +459,17 @@ public sealed partial class StatusForm : Form
             return null;
         }
 
+        if (TraitsLayout.TryParseRankField(item.Name, out var traitSpellId))
+        {
+            return Catalog.Get(traitSpellId);
+        }
+        if (item.Name.StartsWith("talent.", StringComparison.Ordinal)
+            && long.TryParse(item.Name[7..], System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out var talentSpellId))
+        {
+            return Catalog.Get(talentSpellId);
+        }
+
         return item.Tag switch
         {
             StatusListIcon { IsItem: true, Id: var itemId } when itemId > 0 => Catalog.GetItem(itemId),
@@ -288,6 +506,9 @@ public sealed partial class StatusForm : Form
         }
 
         _stateList.Invalidate();
+        _unitStateList.Invalidate();
+        _skillStateList.Invalidate();
+        _talentList.Invalidate();
         _auraList.Invalidate();
         _spellList.Invalidate();
         _dungeonSpellList?.Invalidate();
@@ -298,16 +519,16 @@ public sealed partial class StatusForm : Form
     {
         SuspendLayout();
 
-        Text = "Shigure";
-        using (var iconStream = typeof(StatusForm).Assembly.GetManifestResourceStream("Shigure.Assets.arasaka-icon.ico"))
+        Text = AppInfo.AppName;
+        using (var iconStream = typeof(StatusForm).Assembly.GetManifestResourceStream(GetEmbeddedResourceName("Assets.arasaka-icon.ico")))
         {
             if (iconStream is not null) Icon = new Icon(iconStream);
         }
         StartPosition = FormStartPosition.CenterScreen;
-        FormBorderStyle = FormBorderStyle.Sizable;
+        FormBorderStyle = FormBorderStyle.None;
         MinimumSize = new Size(1040, 640);
         Size = new Size(1280, 800);
-        BackColor = UiTheme.Surface;
+        BackColor = UiTheme.TitleBar;
         ForeColor = UiTheme.Text;
         ShowInTaskbar = true;
         TopMost = false;
@@ -317,19 +538,22 @@ public sealed partial class StatusForm : Form
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            BackColor = UiTheme.Surface,
+            BackColor = UiTheme.TitleBar,
             Padding = new Padding(0),
-            RowCount = 1,
+            RowCount = 2,
             ColumnCount = 1,
             Margin = new Padding(0)
         };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, TitleBarHeight));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         Controls.Add(root);
 
+        _titleBar = BuildTitleBar();
+        root.Controls.Add(_titleBar, 0, 0);
+
         _settingsHost = CreatePageHost();
         _configHost = CreatePageHost();
-        _macrosHost = CreatePageHost();
         _moduleHost = CreatePageHost();
         _aboutHost = CreatePageHost();
 
@@ -339,12 +563,22 @@ public sealed partial class StatusForm : Form
             new UiTheme.ListColumn("分类", 56, 2000, FixedWidth: true, RemainingWidthWeight: 1),
             new UiTheme.ListColumn("名称", 40, 2000, FillRemaining: true, RemainingWidthWeight: 2),
             new UiTheme.ListColumn("值", 64, 2000, FixedWidth: true, RemainingWidthWeight: 1));
-        _auraList = UiTheme.CreateListView(Font, "status-aura-v6",
+        _unitStateList = UiTheme.CreateListView(Font, "status-units-v1",
             new UiTheme.ListColumn("#", 28, 28, FixedWidth: true),
-            new UiTheme.ListColumn("名称", 70, 2000, FillRemaining: true, RemainingWidthWeight: 3),
-            new UiTheme.ListColumn("spellId", 64, 2000, FixedWidth: true, RemainingWidthWeight: 1),
-            new UiTheme.ListColumn("类型", 48, 2000, FixedWidth: true, RemainingWidthWeight: 1),
+            new UiTheme.ListColumn("分类", 56, 2000, FixedWidth: true, RemainingWidthWeight: 1),
+            new UiTheme.ListColumn("名称", 40, 2000, FillRemaining: true, RemainingWidthWeight: 2),
             new UiTheme.ListColumn("值", 64, 2000, FixedWidth: true, RemainingWidthWeight: 1));
+        _skillStateList = UiTheme.CreateListView(Font, "status-skills-v1",
+            new UiTheme.ListColumn("#", 28, 28, FixedWidth: true),
+            new UiTheme.ListColumn("分类", 64, 2000, FixedWidth: true, RemainingWidthWeight: 1),
+            new UiTheme.ListColumn("名称", 40, 2000, FillRemaining: true, RemainingWidthWeight: 2),
+            new UiTheme.ListColumn("值", 64, 2000, FixedWidth: true, RemainingWidthWeight: 1));
+        _auraList = UiTheme.CreateListView(Font, "status-aura-v8",
+            new UiTheme.ListColumn("#", 28, 28, FixedWidth: true),
+            new UiTheme.ListColumn("名称", 136, 2000, FixedWidth: true),
+            new UiTheme.ListColumn("spellId", 96, 2000, FillRemaining: true),
+            new UiTheme.ListColumn("时间", 60, 2000, FixedWidth: true),
+            new UiTheme.ListColumn("层数", 60, 2000, FixedWidth: true));
         // 名称原有的弹性宽度按 60% / 40% 分配，值列保留基础宽度；不套用旧固定列宽缓存。
         _dynamicUnitList = UiTheme.CreateListView(Font,
             new UiTheme.ListColumn("类型", 72, 72, FixedWidth: true),
@@ -358,9 +592,12 @@ public sealed partial class StatusForm : Form
             new UiTheme.ListColumn("值", 64, 2000, FixedWidth: true, RemainingWidthWeight: 1));
 
         // 基础信息列默认紧凑，允许拖动加宽并复用列宽缓存；光环占用剩余空间。
-        _partyList = UiTheme.CreateListView(Font, "status-party-v5",
+        _partyList = UiTheme.CreateListView(Font, "status-party-v6",
             new UiTheme.ListColumn("单位", 48, 2000, FixedWidth: true),
             new UiTheme.ListColumn("生命值", 48, 2000, FixedWidth: true),
+            new UiTheme.ListColumn("当前生命值", 68, 2000, FixedWidth: true),
+            new UiTheme.ListColumn("最大生命值", 68, 2000, FixedWidth: true),
+            new UiTheme.ListColumn("治疗预估", 64, 2000, FixedWidth: true),
             new UiTheme.ListColumn("治疗吸收", 64, 2000, FixedWidth: true),
             new UiTheme.ListColumn("职责", 40, 2000, FixedWidth: true),
             new UiTheme.ListColumn("职业", 64, 2000, FixedWidth: true),
@@ -386,6 +623,19 @@ public sealed partial class StatusForm : Form
             new UiTheme.ListColumn("事件", 64, 80, FixedWidth: true),
             new UiTheme.ListColumn("spellID", 120, 2000, FillRemaining: true),
             new UiTheme.ListColumn("剩余时间（秒）", 140, 180, FixedWidth: true));
+        _equippedItemsList = UiTheme.CreateListView(Font, "status-equipped-v2",
+            new UiTheme.ListColumn("部位", 104, 160),
+            new UiTheme.ListColumn("物品ID", 104, 180),
+            new UiTheme.ListColumn("冷却", 84, 140),
+            new UiTheme.ListColumn("类型", 96, 150),
+            new UiTheme.ListColumn("子类型", 116, 180),
+            new UiTheme.ListColumn("套装", 96, 160),
+            new UiTheme.ListColumn("临时附魔", 96, 600, FillRemaining: true));
+        _talentList = UiTheme.CreateListView(Font, "status-talents-v1",
+            new UiTheme.ListColumn("#", 28, 28, FixedWidth: true),
+            new UiTheme.ListColumn("分类", 64, 2000, FixedWidth: true, RemainingWidthWeight: 1),
+            new UiTheme.ListColumn("名称", 40, 2000, FillRemaining: true, RemainingWidthWeight: 2),
+            new UiTheme.ListColumn("值", 64, 2000, FixedWidth: true, RemainingWidthWeight: 1));
         _unitInfoList = UiTheme.CreateListView(Font, "status-unit-info",
             new UiTheme.ListColumn("名称", 180, 320),
             new UiTheme.ListColumn("值", 320, 1400, FillRemaining: true));
@@ -407,31 +657,34 @@ public sealed partial class StatusForm : Form
         {
             Dock = DockStyle.Fill,
             BackColor = UiTheme.Surface,
-            Padding = new Padding(20, 0, 20, 16),
+            Padding = new Padding(22, 14, 22, 16),
             Margin = new Padding(0)
         };
 
         AddSidebarGroup(nav, "设置");
-        AddNavItem(nav, SettingsPage.General, "通用", "General", _settingsHost);
-        AddNavItem(nav, SettingsPage.Config, "配置", "Config", _configHost);
-        AddNavItem(nav, SettingsPage.Macros, "宏", "Macros", _macrosHost);
-        AddNavItem(nav, SettingsPage.Modules, "模块", "Modules", _moduleHost);
+        AddNavItem(nav, SettingsPage.General, "通用", "General", _settingsHost, "设置");
+        AddNavItem(nav, SettingsPage.Config, "配置", "Config", _configHost, "设置");
+        AddNavItem(nav, SettingsPage.Modules, "模块", "Modules", _moduleHost, "设置");
         AddSidebarGroup(nav, "实时数据");
-        AddNavItem(nav, SettingsPage.Status, "状态", "Status", BuildStatePage());
-        AddNavItem(nav, SettingsPage.Auras, "光环", "capslock", BuildFixedWidthSectionPage("光环", _auraList, "时间与层数"));
-        AddNavItem(nav, SettingsPage.Cooldowns, "冷却", "book", BuildFixedWidthSectionPage("冷却", _spellList, "冷却、充能与次数"));
-        AddNavItem(nav, SettingsPage.DynamicUnits, "动态单位", "person-gear", BuildFixedWidthSectionPage("动态单位", _dynamicUnitList, "模块运行时计算值"));
-        AddNavItem(nav, SettingsPage.Party, "队伍", "Party", BuildFixedWidthSectionPage("队伍成员", _partyList, "实时队伍数据"));
-        AddNavItem(nav, SettingsPage.Nameplates, "姓名板", "Nameplates", BuildFixedWidthSectionPage("姓名板", _nameplateList, "实时姓名板数据"));
-        AddNavItem(nav, SettingsPage.Timeline, "时间轴", "Timeline", BuildFixedWidthSectionPage("时间轴", _timelineList, "按剩余时间排序 · 最多 5 个事件"));
-        AddNavItem(nav, SettingsPage.Logic, "逻辑", "Logic", BuildFixedWidthSectionPage("逻辑信息", _unitInfoList, "当前模块的决策输出"));
-        AddNavItem(nav, SettingsPage.Logs, "日志", "Logs", BuildLogPage());
+        AddNavItem(nav, SettingsPage.Status, "状态", "Status", BuildStatePage(), "实时数据");
+        AddNavItem(nav, SettingsPage.Units, "单位", "person-gear", BuildUnitsStatePage(), "实时数据");
+        AddNavItem(nav, SettingsPage.Auras, "光环", "capslock", BuildFixedWidthSectionPage("光环", _auraList, "时间与层数"), "实时数据");
+        AddNavItem(nav, SettingsPage.Cooldowns, "冷却", "book", BuildFixedWidthSectionPage("冷却", _spellList, "冷却、充能与次数"), "实时数据");
+        AddNavItem(nav, SettingsPage.Skills, "技能", "Macros", BuildSkillsStatePage(), "实时数据");
+        AddNavItem(nav, SettingsPage.EquippedItems, "装备", "EquippedItems", BuildFixedWidthSectionPage("装备", _equippedItemsList, "玩家当前装备槽位信息"), "实时数据");
+        AddNavItem(nav, SettingsPage.Talents, "天赋", "Talents", BuildTalentsStatePage(), "实时数据");
+        AddNavItem(nav, SettingsPage.DynamicUnits, "动态单位", "person-gear", BuildFixedWidthSectionPage("动态单位", _dynamicUnitList, "模块运行时计算值"), "实时数据");
+        AddNavItem(nav, SettingsPage.Party, "队伍", "Party", BuildFixedWidthSectionPage("队伍成员", _partyList, "实时队伍数据"), "实时数据");
+        AddNavItem(nav, SettingsPage.Nameplates, "姓名板", "Nameplates", BuildFixedWidthSectionPage("姓名板", _nameplateList, "实时姓名板数据"), "实时数据");
+        AddNavItem(nav, SettingsPage.Timeline, "时间轴", "Timeline", BuildFixedWidthSectionPage("时间轴", _timelineList, "按剩余时间排序 · 最多 5 个事件"), "实时数据");
+        AddNavItem(nav, SettingsPage.Logic, "逻辑", "Logic", BuildFixedWidthSectionPage("逻辑信息", _unitInfoList, "当前模块的决策输出"), "实时数据");
+        AddNavItem(nav, SettingsPage.Logs, "日志", "Logs", BuildLogPage(), "实时数据");
         AddSidebarGroup(nav, "参考");
-        AddNavItem(nav, SettingsPage.BossNumbers, "首领", "BossNumbers", CreateLazyBossNumbersPage());
-        AddNavItem(nav, SettingsPage.DungeonSpells, "副本技能", "book", CreateLazyDungeonSpellsPage());
-        AddNavItem(nav, SettingsPage.CommonFields, "字段", "CommonFields", CreateLazyCommonFieldsPage());
+        AddNavItem(nav, SettingsPage.BossNumbers, "首领", "BossNumbers", CreateLazyBossNumbersPage(), "参考");
+        AddNavItem(nav, SettingsPage.DungeonSpells, "副本技能", "book", CreateLazyDungeonSpellsPage(), "参考");
+        AddNavItem(nav, SettingsPage.CommonFields, "字段", "CommonFields", CreateLazyCommonFieldsPage(), "参考");
         AddSidebarGroup(nav, "其他");
-        AddNavItem(nav, SettingsPage.About, "关于", "About", _aboutHost);
+        AddNavItem(nav, SettingsPage.About, "关于", "About", _aboutHost, "其他");
         _aboutHost.Controls.Add(BuildAboutPanel());
 
         _bodyLayout = new TableLayoutPanel
@@ -450,67 +703,235 @@ public sealed partial class StatusForm : Form
         _bodyLayout.Controls.Add(sidebar, 0, 0);
         _bodyLayout.Controls.Add(BuildSidebarSplitter(), 1, 0);
         _bodyLayout.Controls.Add(_contentHost, 2, 0);
-        root.Controls.Add(_bodyLayout, 0, 0);
+        root.Controls.Add(_bodyLayout, 0, 1);
 
         InitializeEmptyLists();
         ResumeLayout(false);
         UpdateTimelineList(null);
+        UpdateEquippedItemsList(null);
+        UpdateTalentList(null);
         SelectView(SettingsPage.General);
+    }
+
+    private Panel BuildTitleBar()
+    {
+        var bar = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = UiTheme.TitleBar,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
+        };
+        bar.Paint += (_, e) =>
+        {
+            if (bar.ClientSize.Width <= 0 || bar.ClientSize.Height <= 0)
+            {
+                return;
+            }
+
+            using var divider = new Pen(UiTheme.SettingsNavigationBorder, 1f);
+            e.Graphics.DrawLine(divider, 0, bar.ClientSize.Height - 1, bar.ClientSize.Width, bar.ClientSize.Height - 1);
+        };
+        AttachTitleBarDrag(bar);
+
+        using (var brandStream = typeof(StatusForm).Assembly.GetManifestResourceStream(GetEmbeddedResourceName(AboutLogoResourcePath)))
+        {
+            if (brandStream is not null)
+            {
+                using var loaded = Image.FromStream(brandStream);
+                _titleBrandIcon = new Bitmap(loaded);
+            }
+        }
+
+        var brandIcon = new PictureBox
+        {
+            Size = new Size(20, 20),
+            SizeMode = PictureBoxSizeMode.Zoom,
+            BackColor = Color.Transparent,
+            Image = _titleBrandIcon,
+            Margin = Padding.Empty
+        };
+        AttachTitleBarDrag(brandIcon);
+
+        var brandLabel = new Label
+        {
+            Text = AppInfo.AppName,
+            AutoSize = true,
+            ForeColor = UiTheme.Text,
+            BackColor = Color.Transparent,
+            Font = UiTheme.CreateUiFont(10F, FontStyle.Bold),
+            Margin = Padding.Empty
+        };
+        AttachTitleBarDrag(brandLabel);
+
+        _breadcrumbLabel = new Label
+        {
+            Text = "设置  ›  通用",
+            AutoSize = true,
+            ForeColor = UiTheme.Muted,
+            BackColor = Color.Transparent,
+            Font = UiTheme.CreateUiFont(9F),
+            Margin = Padding.Empty
+        };
+        AttachTitleBarDrag(_breadcrumbLabel);
+
+        _searchBox = new UiSearchBox
+        {
+            Size = new Size(300, 26)
+        };
+
+        _runtimeContextPill = new UiStatusPill
+        {
+            AutoSize = true,
+            Interactive = true
+        };
+        _runtimeContextPill.UpdateState("等待游戏", StatusPillTone.Neutral);
+        _runtimeContextPill.Click += (_, _) => RuntimeBadgeClicked?.Invoke();
+
+        _editorContextPill = new UiStatusPill
+        {
+            AutoSize = true,
+            Interactive = true
+        };
+        _editorContextPill.UpdateState("编辑 · 自动", StatusPillTone.Info);
+        _editorContextPill.Click += (_, _) => EditorBadgeClicked?.Invoke();
+
+        var minimizeButton = new WindowCaptionButton(WindowCaptionButtonKind.Minimize);
+        minimizeButton.Click += (_, _) => WindowState = FormWindowState.Minimized;
+        _toolTip.SetToolTip(minimizeButton, "最小化");
+
+        _maximizeButton = new WindowCaptionButton(WindowCaptionButtonKind.Maximize);
+        _maximizeButton.Click += (_, _) => ToggleMaximizeWindow();
+        _toolTip.SetToolTip(_maximizeButton, "最大化");
+
+        var closeButton = new WindowCaptionButton(WindowCaptionButtonKind.Close);
+        closeButton.Click += (_, _) => Close();
+        _toolTip.SetToolTip(closeButton, "关闭设置窗口");
+
+        bar.Controls.Add(brandIcon);
+        bar.Controls.Add(brandLabel);
+        bar.Controls.Add(_breadcrumbLabel);
+        bar.Controls.Add(_searchBox);
+        bar.Controls.Add(_runtimeContextPill);
+        bar.Controls.Add(_editorContextPill);
+        bar.Controls.Add(minimizeButton);
+        bar.Controls.Add(_maximizeButton);
+        bar.Controls.Add(closeButton);
+
+        bar.Tag = (brandIcon, brandLabel, minimizeButton, closeButton);
+        bar.Resize += (_, _) => LayoutTitleBar();
+        LayoutTitleBar();
+        return bar;
+    }
+
+    private void LayoutTitleBar()
+    {
+        if (_titleBar is null || _titleBar.IsDisposed || _titleBar.Tag is not ValueTuple<PictureBox, Label, WindowCaptionButton, WindowCaptionButton> parts)
+        {
+            return;
+        }
+
+        var (brandIcon, brandLabel, minimizeButton, closeButton) = parts;
+        var w = _titleBar.ClientSize.Width;
+        var h = _titleBar.ClientSize.Height;
+        if (w <= 0 || h <= 0)
+        {
+            return;
+        }
+
+        var captionW = UiTheme.Scale(this, 44);
+        var captionH = Math.Max(1, h - 1);
+        closeButton.SetBounds(w - captionW, 0, captionW, captionH);
+        _maximizeButton.SetBounds(w - captionW * 2, 0, captionW, captionH);
+        minimizeButton.SetBounds(w - captionW * 3, 0, captionW, captionH);
+
+        var rightEdge = minimizeButton.Left - UiTheme.Scale(this, 12);
+        var pillGap = UiTheme.Scale(this, 8);
+        var editorLeft = rightEdge - _editorContextPill.Width;
+        _editorContextPill.Location = new Point(editorLeft, (h - _editorContextPill.Height) / 2);
+
+        var runtimeLeft = editorLeft - pillGap - _runtimeContextPill.Width;
+        _runtimeContextPill.Location = new Point(runtimeLeft, (h - _runtimeContextPill.Height) / 2);
+
+        var leftPad = UiTheme.Scale(this, 16);
+        var iconSide = UiTheme.Scale(this, 18);
+        brandIcon.SetBounds(leftPad, (h - iconSide) / 2, iconSide, iconSide);
+        var brandLeft = brandIcon.Right + UiTheme.Scale(this, 8);
+        brandLabel.Location = new Point(brandLeft, (h - brandLabel.Height) / 2);
+
+        var crumbLeft = brandLabel.Right + UiTheme.Scale(this, 12);
+        _breadcrumbLabel.Location = new Point(crumbLeft, (h - _breadcrumbLabel.Height) / 2);
+
+        var searchMinLeft = _breadcrumbLabel.Right + UiTheme.Scale(this, 16);
+        var searchMaxRight = runtimeLeft - UiTheme.Scale(this, 16);
+        var availableSearch = searchMaxRight - searchMinLeft;
+        var showSearch = availableSearch >= UiTheme.Scale(this, 150);
+        _searchBox.Visible = showSearch;
+        if (showSearch)
+        {
+            var desiredSearchW = Math.Clamp(availableSearch, UiTheme.Scale(this, 150), UiTheme.Scale(this, 320));
+            var centeredLeft = (w - desiredSearchW) / 2;
+            var searchLeft = Math.Clamp(centeredLeft, searchMinLeft, Math.Max(searchMinLeft, searchMaxRight - desiredSearchW));
+            var searchH = Math.Min(UiTheme.Scale(this, 26), Math.Max(26, h - 16));
+            _searchBox.SetBounds(searchLeft, (h - searchH) / 2, desiredSearchW, searchH);
+        }
+    }
+
+    private void AttachTitleBarDrag(Control control)
+    {
+        control.MouseDown += (_, e) =>
+        {
+            if (e.Button != MouseButtons.Left)
+            {
+                return;
+            }
+
+            if (e.Clicks == 2)
+            {
+                ToggleMaximizeWindow();
+                return;
+            }
+
+            BeginWindowDrag();
+        };
     }
 
     private void InitializeEmptyLists()
     {
         ReplaceItems(_stateList, [new StatusRow(["-", "-", "状态", "等待游戏状态"])]);
-        ReplaceItems(_auraList, [new StatusRow(["-", "光环", "-", "-", "无数据"])]);
+        ReplaceItems(_unitStateList, [new StatusRow(["-", "-", "单位", "等待游戏状态"])]);
+        ReplaceItems(_skillStateList, [new StatusRow(["-", "-", "技能", "等待游戏状态"])]);
+        ReplaceItems(_auraList, [new StatusRow(["-", "光环", "-", "无数据", "-"])]);
         ReplaceItems(_spellList, [new StatusRow(["-", "冷却", "-", "-", "无数据"])]);
         ReplaceItems(_dynamicUnitList, [new StatusRow(["-", "动态单位", "等待游戏状态"])]);
         ReplaceItems(_partyList, [CreateUnitStatusRow(_partyList, "队伍", null, false, "无队伍数据")]);
         ReplaceItems(_nameplateList, Enumerable.Range(1, NameplateStateLayout.SlotCount)
             .Select(slot => CreateUnitStatusRow(_nameplateList, $"nameplate{slot}", null, true)).ToArray());
         UpdateTimelineList(null);
+        UpdateEquippedItemsList(null);
+        UpdateTalentList(null);
         ReplaceItems(_unitInfoList, [new StatusRow(["逻辑信息", "无推荐目标"])]);
     }
 
     private Control BuildSidebar(out FlowLayoutPanel nav)
     {
-        var cardHost = new Panel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = UiTheme.Surface,
-            Padding = new Padding(8),
-            Margin = Padding.Empty
-        };
+        // Fluent NavigationView 侧栏：与标题栏共用柔和画布底色，右侧以精致 1px 分隔线过渡到内容区。
         var sidebar = new Panel
         {
             Dock = DockStyle.Fill,
             BackColor = UiTheme.SettingsNavigation,
-            Padding = new Padding(1),
+            Padding = new Padding(0, 0, 1, 0),
             Margin = Padding.Empty
         };
-        cardHost.Controls.Add(sidebar);
-        sidebar.Resize += (_, _) =>
+        sidebar.Paint += (_, e) =>
         {
             if (sidebar.ClientSize.Width <= 0 || sidebar.ClientSize.Height <= 0)
             {
                 return;
             }
 
-            using var shape = UiTheme.CreateRoundedRectanglePath(
-                sidebar.ClientRectangle, UiTheme.Scale(sidebar, UiTheme.CardCornerRadius));
-            var previous = sidebar.Region;
-            sidebar.Region = new Region(shape);
-            previous?.Dispose();
-        };
-        sidebar.Paint += (_, e) =>
-        {
-            var bounds = new Rectangle(0, 0,
-                Math.Max(1, sidebar.ClientSize.Width - 1),
-                Math.Max(1, sidebar.ClientSize.Height - 1));
-            using var shape = UiTheme.CreateRoundedRectanglePath(
-                bounds, UiTheme.Scale(sidebar, UiTheme.CardCornerRadius));
-            using var border = new Pen(UiTheme.SettingsNavigationBorder);
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            e.Graphics.DrawPath(border, shape);
+            using var divider = new Pen(UiTheme.SettingsNavigationBorder, 1f);
+            e.Graphics.DrawLine(divider, sidebar.ClientSize.Width - 1, 0, sidebar.ClientSize.Width - 1, sidebar.ClientSize.Height);
         };
 
         var viewport = new Panel
@@ -527,7 +948,7 @@ public sealed partial class StatusForm : Form
             AutoScroll = true,
             BackColor = UiTheme.SettingsNavigation,
             Margin = Padding.Empty,
-            Padding = new Padding(12, 10, 12, 14)
+            Padding = new Padding(10, 6, 10, 14)
         };
         _sidebarNav = nav;
         var navPanel = nav;
@@ -554,13 +975,13 @@ public sealed partial class StatusForm : Form
         var header = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 44,
+            Height = 42,
             BackColor = UiTheme.SettingsNavigation,
             Margin = Padding.Empty
         };
         _sidebarToggle = new UiButton
         {
-            Size = new Size(40, 40),
+            Size = new Size(34, 34),
             Text = string.Empty,
             AccessibleName = "收起侧栏",
             Cursor = Cursors.Hand,
@@ -587,13 +1008,21 @@ public sealed partial class StatusForm : Form
         _sidebarToggle.MouseUp += (_, _) => { togglePressed = false; _sidebarToggle.Invalidate(); };
         _sidebarToggle.Paint += (_, e) =>
         {
-            e.Graphics.Clear(togglePressed ? UiTheme.Pressed
-                : toggleHovered ? UiTheme.Hover : UiTheme.SettingsNavigation);
-            var iconSize = Math.Max(18, (int)Math.Round(18 * DeviceDpi / 96.0));
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            e.Graphics.Clear(UiTheme.SettingsNavigation);
+            if (toggleHovered || togglePressed)
+            {
+                var bgRect = new Rectangle(0, 0, _sidebarToggle.Width - 1, _sidebarToggle.Height - 1);
+                using var bgPath = UiTheme.CreateRoundedRectanglePath(bgRect, UiTheme.Scale(_sidebarToggle, 6));
+                using var bgBrush = new SolidBrush(togglePressed ? UiTheme.Pressed : UiTheme.Field);
+                e.Graphics.FillPath(bgBrush, bgPath);
+            }
+
+            var iconSize = Math.Max(16, (int)Math.Round(17 * DeviceDpi / 96.0));
             UiIconCatalog.Draw(e.Graphics, "window-sidebar",
                 new Rectangle((_sidebarToggle.Width - iconSize) / 2,
                     (_sidebarToggle.Height - iconSize) / 2, iconSize, iconSize),
-                UiTheme.Muted);
+                toggleHovered ? UiTheme.Text : UiTheme.Muted);
         };
         _sidebarToggle.Click += (_, _) =>
         {
@@ -607,7 +1036,7 @@ public sealed partial class StatusForm : Form
         sidebar.Controls.Add(header);
         PositionSidebarToggle();
 
-        return cardHost;
+        return sidebar;
     }
 
     private Control BuildSidebarSplitter()
@@ -694,14 +1123,14 @@ public sealed partial class StatusForm : Form
         }
 
         _sidebarNav.Padding = collapsed
-            ? new Padding(8, 10, 8, 14)
-            : new Padding(12, 10, 12, 14);
+            ? new Padding(8, 6, 8, 14)
+            : new Padding(10, 6, 10, 14);
         foreach (var group in _sidebarGroups)
         {
             group.Visible = !collapsed;
         }
 
-        foreach (var (button, _, _) in _navItems)
+        foreach (var (button, _, _, _) in _navItems)
         {
             button.IsCompact = collapsed;
         }
@@ -788,6 +1217,7 @@ public sealed partial class StatusForm : Form
                 Dock = DockStyle.Fill,
                 ForeColor = UiTheme.Accent,
                 BackColor = UiTheme.AccentSoft,
+                Font = UiTheme.CreateMonoFont(8.5F, FontStyle.Bold),
                 TextAlign = ContentAlignment.MiddleCenter,
                 Margin = new Padding(4, 2, 0, 2)
             };
@@ -893,53 +1323,261 @@ public sealed partial class StatusForm : Form
             BackColor = Color.Transparent,
             ColumnCount = 1,
             RowCount = 2,
-            Margin = new Padding(0)
+            Margin = Padding.Empty
         };
         content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        content.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+        content.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
         content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-        var toolbar = new FlowLayoutPanel
+        var categories = ClassStateCatalog.TopCategories
+            .Where(c => !IsLiveUnitCategory(c))
+            .Select(ClassStateCatalog.GetCategoryDisplayName)
+            .Concat(new[] { "模块", NameplateStateLayout.MappingClassification })
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        var filterEntries = new (string Filter, string Title, float Weight)[1 + categories.Length];
+        filterEntries[0] = (string.Empty, "全部", 2.4F);
+        for (var i = 0; i < categories.Length; i++)
+        {
+            var title = categories[i];
+            filterEntries[i + 1] = (title, title, title.Length >= 4 ? 4.0F : title.Length >= 3 ? 3.2F : 2.4F);
+        }
+
+        var totalWeight = filterEntries.Sum(entry => entry.Weight);
+        var filterBar = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             BackColor = Color.Transparent,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Margin = new Padding(0)
+            ColumnCount = filterEntries.Length,
+            RowCount = 1,
+            Margin = new Padding(0, 0, 0, 8),
+            Padding = Padding.Empty
         };
-        toolbar.Controls.Add(new Label
+        filterBar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var tabs = new UiPillTab[filterEntries.Length];
+        void SelectStateFilter(string filter)
         {
-            Text = "分类",
-            Size = new Size(52, 36),
-            ForeColor = UiTheme.Muted,
-            BackColor = Color.Transparent,
-            TextAlign = ContentAlignment.MiddleLeft,
-            Margin = new Padding(0, 4, 8, 4)
-        });
-        _stateCategoryFilter.Size = new Size(220, 36);
-        _stateCategoryFilter.DropDownWidth = 220;
-        _stateCategoryFilter.Margin = new Padding(0, 4, 0, 4);
-        UiTheme.StyleComboBox(_stateCategoryFilter);
-        _stateCategoryFilter.Items.Add("全部");
-        foreach (var category in ClassStateCatalog.TopCategories
-                     .Select(ClassStateCatalog.GetCategoryDisplayName)
-                     .Concat(new[] { "模块", NameplateStateLayout.MappingClassification, OverrideSpellLayout.Category, "天赋" })
-                     .Distinct(StringComparer.Ordinal))
-        {
-            _stateCategoryFilter.Items.Add(category);
-        }
-        _stateCategoryFilter.SelectedIndex = 0;
-        _stateCategoryFilter.SelectedIndexChanged += (_, _) =>
-        {
+            _selectedStateFilter = filter;
+            for (var i = 0; i < tabs.Length; i++)
+            {
+                tabs[i].Selected = string.Equals(filterEntries[i].Filter, filter, StringComparison.Ordinal);
+            }
+
             if (Visible && _selectedPage == SettingsPage.Status && _lastSnapshot is { } snapshot)
             {
                 UpdateStateList(snapshot);
             }
-        };
-        toolbar.Controls.Add(_stateCategoryFilter);
-        content.Controls.Add(toolbar, 0, 0);
+        }
+
+        for (var i = 0; i < filterEntries.Length; i++)
+        {
+            var entry = filterEntries[i];
+            filterBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, entry.Weight * 100F / totalWeight));
+            var tab = new UiPillTab(entry.Title) { Margin = new Padding(2, 0, 2, 0) };
+            tab.Click += (_, _) => SelectStateFilter(entry.Filter);
+            tabs[i] = tab;
+            filterBar.Controls.Add(tab, i, 0);
+        }
+
+        SelectStateFilter(string.Empty);
+        content.Controls.Add(filterBar, 0, 0);
         content.Controls.Add(_stateList, 0, 1);
         return BuildFixedWidthSectionPage("状态", content, "基础字段与当前模块", _stateList);
+    }
+
+    private Control BuildUnitsStatePage()
+    {
+        var content = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Color.Transparent,
+            ColumnCount = 1,
+            RowCount = 2,
+            Margin = Padding.Empty
+        };
+        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        content.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var filterEntries = new (string Filter, string Title, float Weight)[1 + LiveUnitCategories.Length];
+        filterEntries[0] = (string.Empty, "全部", 2.4F);
+        for (var i = 0; i < LiveUnitCategories.Length; i++)
+        {
+            var category = LiveUnitCategories[i];
+            var title = ClassStateCatalog.GetCategoryDisplayName(category);
+            filterEntries[i + 1] = (category, title, title.Length >= 3 ? 3.0F : 2.4F);
+        }
+
+        var totalWeight = filterEntries.Sum(entry => entry.Weight);
+        var filterBar = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Color.Transparent,
+            ColumnCount = filterEntries.Length,
+            RowCount = 1,
+            Margin = new Padding(0, 0, 0, 8),
+            Padding = Padding.Empty
+        };
+        filterBar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var tabs = new UiPillTab[filterEntries.Length];
+        void SelectUnitFilter(string filter)
+        {
+            _selectedUnitStateFilter = filter;
+            for (var i = 0; i < tabs.Length; i++)
+            {
+                tabs[i].Selected = string.Equals(filterEntries[i].Filter, filter, StringComparison.Ordinal);
+            }
+
+            if (_lastSnapshot is { } snapshot)
+            {
+                UpdateUnitStateList(snapshot);
+            }
+        }
+
+        for (var i = 0; i < filterEntries.Length; i++)
+        {
+            var entry = filterEntries[i];
+            filterBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, entry.Weight * 100F / totalWeight));
+            var tab = new UiPillTab(entry.Title) { Margin = new Padding(2, 0, 2, 0) };
+            tab.Click += (_, _) => SelectUnitFilter(entry.Filter);
+            tabs[i] = tab;
+            filterBar.Controls.Add(tab, i, 0);
+        }
+
+        SelectUnitFilter(string.Empty);
+        content.Controls.Add(filterBar, 0, 0);
+        content.Controls.Add(_unitStateList, 0, 1);
+        return BuildFixedWidthSectionPage("单位", content, "目标、焦点、鼠标、宠物与首领 1–5 实时状态", _unitStateList);
+    }
+
+    private Control BuildSkillsStatePage()
+    {
+        var content = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Color.Transparent,
+            ColumnCount = 1,
+            RowCount = 2,
+            Margin = Padding.Empty
+        };
+        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        content.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var filterEntries = new (string Filter, string Title, int Width)[]
+        {
+            (string.Empty, "全部", 88),
+            (LiveSkillQueueCategory, LiveSkillQueueCategory, 112),
+            (OverrideSpellLayout.Category, OverrideSpellLayout.Category, 96)
+        };
+
+        var filterBar = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Color.Transparent,
+            ColumnCount = filterEntries.Length + 1,
+            RowCount = 1,
+            Margin = new Padding(0, 0, 0, 8),
+            Padding = Padding.Empty
+        };
+        filterBar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var tabs = new UiPillTab[filterEntries.Length];
+        void SelectSkillFilter(string filter)
+        {
+            _selectedSkillStateFilter = filter;
+            for (var i = 0; i < tabs.Length; i++)
+            {
+                tabs[i].Selected = string.Equals(filterEntries[i].Filter, filter, StringComparison.Ordinal);
+            }
+
+            if (_lastSnapshot is { } snapshot)
+            {
+                UpdateSkillStateList(snapshot);
+            }
+        }
+
+        for (var i = 0; i < filterEntries.Length; i++)
+        {
+            var entry = filterEntries[i];
+            filterBar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, entry.Width));
+            var tab = new UiPillTab(entry.Title) { Margin = new Padding(0, 0, 6, 0) };
+            tab.Click += (_, _) => SelectSkillFilter(entry.Filter);
+            tabs[i] = tab;
+            filterBar.Controls.Add(tab, i, 0);
+        }
+        filterBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+
+        SelectSkillFilter(string.Empty);
+        content.Controls.Add(filterBar, 0, 0);
+        content.Controls.Add(_skillStateList, 0, 1);
+        return BuildFixedWidthSectionPage("技能", content, "列队技能与替换技实时状态", _skillStateList);
+    }
+
+    private Control BuildTalentsStatePage()
+    {
+        var content = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Color.Transparent,
+            ColumnCount = 1,
+            RowCount = 2,
+            Margin = Padding.Empty
+        };
+        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        content.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var filterEntries = new (string Filter, string Title, int Width)[]
+        {
+            (string.Empty, "全部", 88),
+            ("已点", "已点", 88),
+            ("天赋树", "天赋树", 96)
+        };
+
+        var filterBar = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Color.Transparent,
+            ColumnCount = filterEntries.Length + 1,
+            RowCount = 1,
+            Margin = new Padding(0, 0, 0, 8),
+            Padding = Padding.Empty
+        };
+        filterBar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var tabs = new UiPillTab[filterEntries.Length];
+        void SelectTalentFilter(string filter)
+        {
+            _selectedTalentFilter = filter;
+            for (var i = 0; i < tabs.Length; i++)
+            {
+                tabs[i].Selected = string.Equals(filterEntries[i].Filter, filter, StringComparison.Ordinal);
+            }
+
+            if (_lastSnapshot is { } snapshot)
+            {
+                UpdateTalentList(snapshot);
+            }
+        }
+
+        for (var i = 0; i < filterEntries.Length; i++)
+        {
+            var entry = filterEntries[i];
+            filterBar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, entry.Width));
+            var tab = new UiPillTab(entry.Title) { Margin = new Padding(0, 0, 6, 0) };
+            tab.Click += (_, _) => SelectTalentFilter(entry.Filter);
+            tabs[i] = tab;
+            filterBar.Controls.Add(tab, i, 0);
+        }
+        filterBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+
+        SelectTalentFilter(string.Empty);
+        content.Controls.Add(filterBar, 0, 0);
+        content.Controls.Add(_talentList, 0, 1);
+        return BuildFixedWidthSectionPage("天赋", content, "天赋树花费与各天赋点数", _talentList);
     }
 
     private Control BuildLogPage()
@@ -974,26 +1612,35 @@ public sealed partial class StatusForm : Form
             Margin = new Padding(0)
         };
         var copyButton = UiTheme.CreateButton("复制全部", UiTheme.ButtonKind.Secondary);
-        UiTheme.StyleActionButton(copyButton, 112);
+        UiTheme.StyleActionButton(copyButton, 108);
         copyButton.Margin = new Padding(0, 0, 8, 6);
         copyButton.Click += (_, _) =>
         {
             if (!string.IsNullOrEmpty(_logTextBox.Text))
             {
                 Clipboard.SetText(_logTextBox.Text);
+                ShowToast("已复制全部日志到剪贴板", UiToastKind.Success);
+            }
+            else
+            {
+                ShowToast("当前没有可复制的日志", UiToastKind.Info);
             }
         };
         var clearButton = UiTheme.CreateButton("清空显示", UiTheme.ButtonKind.Danger);
-        UiTheme.StyleActionButton(clearButton, 112);
-        clearButton.Margin = new Padding(0, 0, 16, 6);
-        clearButton.Click += (_, _) => _logTextBox.Clear();
-        var autoScroll = new CheckBox
+        UiTheme.StyleActionButton(clearButton, 108);
+        clearButton.Margin = new Padding(0, 0, 18, 6);
+        clearButton.Click += (_, _) =>
+        {
+            _logTextBox.Clear();
+            ShowToast("已清空日志显示", UiToastKind.Info);
+        };
+        var autoScroll = new UiToggleSwitch
         {
             Text = "自动滚动",
             Checked = true,
-            Margin = new Padding(0, 8, 0, 0)
+            Margin = new Padding(0, 2, 0, 0)
         };
-        UiTheme.StyleCheckBox(autoScroll, UiTheme.SurfaceRaised);
+        autoScroll.SizeToFit();
         autoScroll.CheckedChanged += (_, _) => _autoScrollLog = autoScroll.Checked;
         toolbar.Controls.Add(copyButton);
         toolbar.Controls.Add(clearButton);
@@ -1027,12 +1674,6 @@ public sealed partial class StatusForm : Form
     {
         panel.Dock = DockStyle.Fill;
         _configHost.Controls.Add(panel);
-    }
-
-    public void AttachMacrosEditor(Control panel)
-    {
-        panel.Dock = DockStyle.Fill;
-        _macrosHost.Controls.Add(panel);
     }
 
     public void AttachModuleEditor(Control panel)
@@ -1083,8 +1724,10 @@ public sealed partial class StatusForm : Form
 
     internal void ApplyCachedPage(string? pageKey)
     {
-        var page = Enum.TryParse<SettingsPage>(pageKey, ignoreCase: true, out var cachedPage)
-            && _navItems.Any(item => item.Page == cachedPage)
+        var page = string.Equals(pageKey, "Macros", StringComparison.OrdinalIgnoreCase)
+            ? SettingsPage.Config
+            : Enum.TryParse<SettingsPage>(pageKey, ignoreCase: true, out var cachedPage)
+              && _navItems.Any(item => item.Page == cachedPage)
                 ? cachedPage
                 : SettingsPage.General;
         SelectView(page);
@@ -1111,10 +1754,11 @@ public sealed partial class StatusForm : Form
             _dirtyPages.Remove(page);
         }
 
-        var navItem = _navItems.FirstOrDefault(item => item.Page == page).Button;
-        if (navItem is not null)
+        var navEntry = _navItems.FirstOrDefault(item => item.Page == page);
+        if (navEntry.Button is not null)
         {
-            navItem.IsDirty = dirty;
+            navEntry.Button.IsDirty = dirty;
+            _toolTip.SetToolTip(navEntry.Button, dirty ? $"{navEntry.Button.Text}（有未保存修改）" : navEntry.Button.Text);
         }
     }
 
@@ -1124,19 +1768,19 @@ public sealed partial class StatusForm : Form
         {
             Text = title,
             AutoSize = false,
-            Size = new Size(SidebarWidth - 24, 32),
-            Margin = new Padding(10, nav.Controls.Count == 0 ? 6 : 16, 0, 2),
+            Size = new Size(SidebarWidth - 20, 28),
+            Margin = new Padding(10, nav.Controls.Count == 0 ? 4 : 14, 0, 2),
             Padding = Padding.Empty,
-            ForeColor = UiTheme.Muted,
+            ForeColor = Color.FromArgb(136, 141, 150),
             BackColor = Color.Transparent,
-            Font = new Font(Font.FontFamily, 8.5F, FontStyle.Bold),
+            Font = new Font(Font.FontFamily, 8F, FontStyle.Bold),
             TextAlign = ContentAlignment.BottomLeft
         };
         _sidebarGroups.Add(group);
         nav.Controls.Add(group);
     }
 
-    private void AddNavItem(FlowLayoutPanel nav, SettingsPage page, string text, string iconName, Control view)
+    private void AddNavItem(FlowLayoutPanel nav, SettingsPage page, string text, string iconName, Control view, string groupTitle)
     {
         view.Dock = DockStyle.Fill;
         view.Visible = false;
@@ -1147,9 +1791,9 @@ public sealed partial class StatusForm : Form
             Text = text,
             IconName = iconName,
             AutoSize = false,
-            Size = new Size(SidebarWidth - 24, SidebarItemHeight),
-            Font = new Font(Font.FontFamily, 9.5F, FontStyle.Regular),
-            Margin = new Padding(0, 2, 0, 2),
+            Size = new Size(SidebarWidth - 20, SidebarItemHeight),
+            Font = new Font(Font.FontFamily, 9.25F, FontStyle.Regular),
+            Margin = new Padding(0, 1, 0, 1),
             Cursor = Cursors.Hand,
             TabStop = true,
             AccessibleRole = AccessibleRole.PageTab,
@@ -1158,7 +1802,7 @@ public sealed partial class StatusForm : Form
 
         button.Click += (_, _) => SelectView(page);
         _toolTip.SetToolTip(button, text);
-        _navItems.Add((button, view, page));
+        _navItems.Add((button, view, page, groupTitle));
         nav.Controls.Add(button);
     }
 
@@ -1173,16 +1817,21 @@ public sealed partial class StatusForm : Form
             UpdateAboutPath(_aboutConfigPathLabel,
                 ConfigService.ResolveConfigPath(profile.RuntimeDirectory));
         }
+
+        string? activeGroup = null;
+        string? activeTitle = null;
         _contentHost.SuspendLayout();
         try
         {
-            foreach (var (button, view, itemPage) in _navItems)
+            foreach (var (button, view, itemPage, groupTitle) in _navItems)
             {
                 var selected = itemPage == page;
                 button.IsSelected = selected;
                 SetPageVisible(view, selected);
                 if (selected)
                 {
+                    activeGroup = groupTitle;
+                    activeTitle = button.Text;
                     view.BringToFront();
                 }
             }
@@ -1191,6 +1840,14 @@ public sealed partial class StatusForm : Form
         {
             _contentHost.ResumeLayout(true);
         }
+
+        if (_breadcrumbLabel is not null && activeTitle is not null)
+        {
+            _breadcrumbLabel.Text = $"{activeGroup}  ›  {activeTitle}";
+            LayoutTitleBar();
+        }
+
+        _toastHost?.BringToFront();
 
         if (Visible && _lastSnapshot is { } snapshot)
         {
@@ -1374,7 +2031,7 @@ public sealed partial class StatusForm : Form
         heading.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         heading.Controls.Add(new Label
         {
-            Text = "Shigure",
+            Text = AppInfo.AppName,
             AutoSize = true,
             ForeColor = UiTheme.Text,
             BackColor = Color.Transparent,
@@ -1410,7 +2067,7 @@ public sealed partial class StatusForm : Form
         details.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
         details.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
-        AddAboutRow(details, "产品", "Shigure");
+        AddAboutRow(details, "产品", AppInfo.AppName);
         AddAboutRow(details, "公司", company);
         AddAboutRow(details, "版本", version);
         AddAboutRow(details, "类型", "冲锋枪");
@@ -2054,11 +2711,23 @@ public sealed partial class StatusForm : Form
             case SettingsPage.Status:
                 UpdateStateList(snapshot);
                 break;
+            case SettingsPage.Units:
+                UpdateUnitStateList(snapshot);
+                break;
             case SettingsPage.Auras:
                 UpdateAuraList(snapshot);
                 break;
             case SettingsPage.Cooldowns:
                 UpdateSpellList(snapshot);
+                break;
+            case SettingsPage.Skills:
+                UpdateSkillStateList(snapshot);
+                break;
+            case SettingsPage.EquippedItems:
+                UpdateEquippedItemsList(snapshot);
+                break;
+            case SettingsPage.Talents:
+                UpdateTalentList(snapshot);
                 break;
             case SettingsPage.DynamicUnits:
                 UpdateDynamicUnitList(snapshot);
@@ -2210,21 +2879,29 @@ public sealed partial class StatusForm : Form
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
 
             var backgroundColor = _isSelected
-                ? UiTheme.AccentSoft
+                ? (_pressed ? Color.FromArgb(39, 42, 48) : _hovered ? Color.FromArgb(48, 52, 60) : Color.FromArgb(41, 44, 51))
                 : _pressed
                     ? UiTheme.Pressed
                     : _hovered
-                        ? UiTheme.Hover
+                        ? Color.FromArgb(35, 37, 42)
                         : UiTheme.SettingsNavigation;
-            using (var path = UiTheme.CreateRoundedRectanglePath(bounds, Math.Max(6, (int)Math.Round(8 * scale))))
+            using (var path = UiTheme.CreateRoundedRectanglePath(bounds, Math.Max(6, (int)Math.Round(6 * scale))))
             using (var background = new SolidBrush(backgroundColor))
             {
                 graphics.FillPath(background, path);
                 if (_isSelected)
                 {
+                    // WinUI 3 标志性短圆角垂直指示条
+                    var barW = Math.Max(3, (int)Math.Round(3 * scale));
+                    var barH = Math.Max(14, (int)Math.Round(16 * scale));
+                    var barRect = new Rectangle(
+                        Math.Max(1, (int)Math.Round(2 * scale)),
+                        (Height - barH) / 2,
+                        barW,
+                        barH);
+                    using var barPath = UiTheme.CreateRoundedRectanglePath(barRect, Math.Max(1, barW / 2));
                     using var indicator = new SolidBrush(UiTheme.Accent);
-                    graphics.FillRectangle(indicator, 0, Math.Max(5, Height / 4),
-                        Math.Max(3, (int)Math.Round(3 * scale)), Math.Max(1, Height / 2));
+                    graphics.FillPath(indicator, barPath);
                 }
             }
 
@@ -2279,8 +2956,132 @@ public sealed partial class StatusForm : Form
 
             if (Focused && ShowFocusCues)
             {
-                var focusBounds = Rectangle.Inflate(bounds, -(int)Math.Round(3 * scale), -(int)Math.Round(3 * scale));
-                ControlPaint.DrawFocusRectangle(graphics, focusBounds, UiTheme.Text, backgroundColor);
+                var focusBounds = Rectangle.Inflate(bounds, -(int)Math.Round(2 * scale), -(int)Math.Round(2 * scale));
+                using var focusPath = UiTheme.CreateRoundedRectanglePath(focusBounds, Math.Max(5, (int)Math.Round(6 * scale)));
+                using var focusPen = new Pen(UiTheme.Accent, 1f);
+                graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                graphics.DrawPath(focusPen, focusPath);
+            }
+        }
+    }
+
+    private enum WindowCaptionButtonKind
+    {
+        Minimize,
+        Maximize,
+        Restore,
+        Close
+    }
+
+    private sealed class WindowCaptionButton : Control
+    {
+        private WindowCaptionButtonKind _kind;
+        private bool _hovered;
+        private bool _pressed;
+
+        public WindowCaptionButton(WindowCaptionButtonKind kind)
+        {
+            _kind = kind;
+            SetStyle(
+                ControlStyles.AllPaintingInWmPaint
+                | ControlStyles.OptimizedDoubleBuffer
+                | ControlStyles.ResizeRedraw
+                | ControlStyles.UserPaint,
+                true);
+            BackColor = UiTheme.TitleBar;
+            Cursor = Cursors.Hand;
+            TabStop = false;
+        }
+
+        [System.ComponentModel.Browsable(false)]
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+        public WindowCaptionButtonKind Kind
+        {
+            get => _kind;
+            set
+            {
+                if (_kind == value)
+                {
+                    return;
+                }
+
+                _kind = value;
+                Invalidate();
+            }
+        }
+
+        protected override void OnMouseEnter(EventArgs e)
+        {
+            base.OnMouseEnter(e);
+            _hovered = true;
+            Invalidate();
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            base.OnMouseLeave(e);
+            _hovered = false;
+            _pressed = false;
+            Invalidate();
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (e.Button == MouseButtons.Left)
+            {
+                _pressed = true;
+                Invalidate();
+            }
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            _pressed = false;
+            Invalidate();
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            var bg = _kind == WindowCaptionButtonKind.Close
+                ? (_pressed ? Color.FromArgb(168, 36, 24) : _hovered ? UiTheme.CloseHover : UiTheme.TitleBar)
+                : (_pressed ? UiTheme.Pressed : _hovered ? UiTheme.Hover : UiTheme.TitleBar);
+            g.Clear(bg);
+
+            var fg = _kind == WindowCaptionButtonKind.Close && (_hovered || _pressed)
+                ? Color.White
+                : _hovered
+                    ? UiTheme.Text
+                    : UiTheme.Muted;
+            var cx = ClientSize.Width / 2;
+            var cy = ClientSize.Height / 2;
+            var s = UiTheme.Scale(this, 10);
+            var half = s / 2;
+            using var pen = new Pen(fg, 1.2f);
+            switch (_kind)
+            {
+                case WindowCaptionButtonKind.Minimize:
+                    g.DrawLine(pen, cx - half, cy, cx + half, cy);
+                    break;
+                case WindowCaptionButtonKind.Maximize:
+                    g.DrawRectangle(pen, cx - half, cy - half, s, s);
+                    break;
+                case WindowCaptionButtonKind.Restore:
+                {
+                    var offset = UiTheme.Scale(this, 2);
+                    var box = s - offset;
+                    g.DrawRectangle(pen, cx - half, cy - half + offset, box, box);
+                    g.DrawLine(pen, cx - half + offset, cy - half, cx - half + offset + box, cy - half);
+                    g.DrawLine(pen, cx - half + offset + box, cy - half, cx - half + offset + box, cy - half + box);
+                    break;
+                }
+                case WindowCaptionButtonKind.Close:
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.DrawLine(pen, cx - half, cy - half, cx + half, cy + half);
+                    g.DrawLine(pen, cx + half, cy - half, cx - half, cy + half);
+                    break;
             }
         }
     }

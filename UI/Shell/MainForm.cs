@@ -1,6 +1,6 @@
 using System.Drawing;
 
-namespace Shigure;
+namespace Core;
 
 public sealed class MainForm : Form, IMessageFilter
 {
@@ -51,34 +51,8 @@ public sealed class MainForm : Form, IMessageFilter
         [13] = ColorTranslator.FromHtml("#33937F")
     };
 
-    private Button _toggleKeyButton = null!;
-    private UiDropDown _modeComboBox = null!;
-    private UiDropDown _captureMethodComboBox = null!;
-    private UiSlider _scanIntervalSlider = null!;
-    private UiSlider _logicIntervalSlider = null!;
-    private UiDropDown _moduleComboBox = null!;
-    private Label _moduleFilterLabel = null!;
-    private Label _moduleCountLabel = null!;
-    private UiDropDown _defaultClassComboBox = null!;
-    private UiDropDown _defaultSpecComboBox = null!;
-    private UiDropDown _defaultHeroTalentComboBox = null!;
-    private UiDropDown _defaultPartyTypeComboBox = null!;
-    private UiDropDown _defaultModuleComboBox = null!;
-    private Button _setDefaultModuleButton = null!;
-    private Label _configSourceLabel = null!;
-    private Button _updateConfigButton = null!;
-    private Label _profileStatusLabel = null!;
-    private Label _retailGamePathLabel = null!;
-    private Label _foreverGamePathLabel = null!;
-    private Button _automaticProfileButton = null!;
-    private readonly List<(string AddonName, Button Button)> _profileButtons = [];
-    private Label _spellIconPackageStatusLabel = null!;
-    private Button _downloadSpellIconPackageButton = null!;
+    private GeneralSettingsView _generalSettings = null!;
     private readonly ToolTip _settingsToolTip = new();
-    private Button _horizontalLayoutButton = null!;
-    private Button _verticalLayoutButton = null!;
-    private Button _minimizeToTrayButton = null!;
-    private Button _exitOnCloseButton = null!;
     private NotifyIcon _trayIcon = null!;
     private ContextMenuStrip _trayMenu = null!;
     private ToolStripMenuItem _trayToggleMenuItem = null!;
@@ -219,34 +193,98 @@ public sealed class MainForm : Form, IMessageFilter
         InitializeComponent();
         TryApplyApplicationIcon();
         InitializeTrayIcon();
-        _statusForm.AttachSettingsPanel(BuildSettingsPanel());
+        _generalSettings = BuildSettingsPanel();
+        _statusForm.AttachSettingsPanel(_generalSettings);
+        _statusForm.RegisterAdditionalSearchEntries(_generalSettings.BuildSearchEntries(key =>
+        {
+            _statusForm.NavigateToPage(SettingsPage.General);
+            _generalSettings.ScrollToAndHighlight(key);
+        }));
+        _statusForm.RuntimeBadgeClicked += () =>
+        {
+            if (_executableBindings.ConflictError is not null || _lastFrontmostGame is null)
+            {
+                _statusForm.NavigateToPage(SettingsPage.General);
+                _generalSettings.ScrollToAndHighlight("version");
+            }
+            else
+            {
+                _statusForm.NavigateToPage(SettingsPage.Status);
+            }
+        };
+        _statusForm.EditorBadgeClicked += () =>
+        {
+            _statusForm.NavigateToPage(SettingsPage.General);
+            _generalSettings.ScrollToAndHighlight("version");
+        };
         _moduleEditor = new ModuleEditorControl(
             Workspace(_editorProfile).Modules,
             RestartRuntimeFromEditorAsync,
             module => Workspace(_editorProfile).Dependencies.Capture(module),
             ReloadModulesWithDependenciesAsync,
             () => _editorProfile);
+        _moduleEditor.ToastRequested += (message, kind) => _statusForm.ShowToast(message, kind);
         _statusForm.AttachModuleEditor(_moduleEditor);
         _classConfigEditor = new ClassConfigEditorControl(
             () => Path.Combine(_editorProfile.AddonRoot, "class"),
             UpdateClassConfigAfterSaveAsync,
             () => _editorProfile.Version);
+        _classConfigEditor.ToastRequested += (message, kind) => _statusForm.ShowToast(message, kind);
         _statusForm.AttachConfigEditor(_classConfigEditor);
-        _classConfigEditor.DirtyStateChanged += dirty =>
-        {
-            _statusForm.SetPageDirty(SettingsPage.Config, dirty);
-            if (!dirty) ScheduleDeferredImport(_editorProfile);
-        };
         _classMacrosEditor = new ClassMacrosEditorControl(
             () => Path.Combine(_editorProfile.AddonRoot, "core", "classmacros.lua"),
             UpdateClassConfigAfterSaveAsync,
-            () => _editorProfile.Version);
-        _statusForm.AttachMacrosEditor(_classMacrosEditor);
-        _classMacrosEditor.DirtyStateChanged += dirty =>
+            () => _editorProfile.Version,
+            embeddedInConfig: true);
+        _classMacrosEditor.ToastRequested += (message, kind) => _statusForm.ShowToast(message, kind);
+        _classConfigEditor.AttachMacrosEditor(_classMacrosEditor);
+        void SyncConfigPageDirty()
+            => _statusForm.SetPageDirty(
+                SettingsPage.Config,
+                _classConfigEditor.HasUnsavedChanges || _classMacrosEditor.HasUnsavedChanges);
+        _classConfigEditor.DirtyStateChanged += dirty =>
         {
-            _statusForm.SetPageDirty(SettingsPage.Macros, dirty);
+            SyncConfigPageDirty();
             if (!dirty) ScheduleDeferredImport(_editorProfile);
         };
+        _classMacrosEditor.DirtyStateChanged += dirty =>
+        {
+            SyncConfigPageDirty();
+            if (!dirty) ScheduleDeferredImport(_editorProfile);
+        };
+        _statusForm.RegisterAdditionalSearchEntries(
+        [
+            new SettingsSearchEntry("宏 · 动态宏", "配置", "宏 动态宏 classmacros dynamicSpells macro", () =>
+            {
+                _statusForm.NavigateToPage(SettingsPage.Config);
+                _classConfigEditor.SelectTreeNode("macro:0");
+            }),
+            new SettingsSearchEntry("宏 · 静态宏", "配置", "宏 静态宏 classmacros staticSpells macro", () =>
+            {
+                _statusForm.NavigateToPage(SettingsPage.Config);
+                _classConfigEditor.SelectTreeNode("macro:1");
+            }),
+            new SettingsSearchEntry("宏 · 特殊宏", "配置", "宏 特殊宏 classmacros specialSpells macro", () =>
+            {
+                _statusForm.NavigateToPage(SettingsPage.Config);
+                _classConfigEditor.SelectTreeNode("macro:2");
+            }),
+            new SettingsSearchEntry("技能冷却", "配置", "冷却 技能冷却 spells cooldown", () =>
+            {
+                _statusForm.NavigateToPage(SettingsPage.Config);
+                _classConfigEditor.SelectTreeNode("page:2");
+            }),
+            new SettingsSearchEntry("物品冷却", "配置", "冷却 物品冷却 items cooldown", () =>
+            {
+                _statusForm.NavigateToPage(SettingsPage.Config);
+                _classConfigEditor.SelectTreeNode("page:3");
+            }),
+            new SettingsSearchEntry("技能列队", "配置", "列队 技能列队 current queue", () =>
+            {
+                _statusForm.NavigateToPage(SettingsPage.Config);
+                _classConfigEditor.SelectTreeNode("page:7");
+            })
+        ]);
         _statusForm.FormClosing += (_, _) =>
         {
             CancelToggleKeyCapture();
@@ -278,7 +316,7 @@ public sealed class MainForm : Form, IMessageFilter
         if (_executableBindings.ConflictError is { } conflict)
         {
             AppendLog(conflict);
-            MessageBox.Show(this, conflict, "游戏程序路径冲突", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show(this, conflict, "游戏程序路径冲突", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         if (ReadCaptureMethod() == CaptureMethod.WindowsGraphicsCapture)
         {
@@ -371,7 +409,7 @@ public sealed class MainForm : Form, IMessageFilter
             workspace.NeedsImport = true;
             if (showFeedback)
             {
-                MessageBox.Show(
+                UiContentDialog.Show(
                     "配置、宏或模块页面存在未保存修改。请先保存或放弃修改，再刷新模块。",
                     "模块依赖未导入",
                     MessageBoxButtons.OK,
@@ -405,7 +443,7 @@ public sealed class MainForm : Form, IMessageFilter
             AppendLog($"模块依赖导入失败: {ex.Message}");
             if (showFeedback)
             {
-                MessageBox.Show(ex.Message, "模块依赖导入失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                UiContentDialog.Show(ex.Message, "模块依赖导入失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             return false;
         }
@@ -464,6 +502,7 @@ public sealed class MainForm : Form, IMessageFilter
             {
                 _classConfigEditor.ReloadFromAddon();
                 _classMacrosEditor.ReloadFromAddon();
+                _classConfigEditor.SyncMacrosClass();
             }
             try
             {
@@ -510,7 +549,7 @@ public sealed class MainForm : Form, IMessageFilter
                 lines.Add($"本地依赖已写入，但 config/keymap 或游戏同步更新失败：{postUpdateError}");
             }
             var hasWarning = result.Rejected.Count > 0 || cleanupErrors.Count > 0 || postUpdateError is not null;
-            MessageBox.Show(
+            UiContentDialog.Show(
                 string.Join(Environment.NewLine, lines),
                 pixelCapacityExceeded && !result.HasChanges ? "模块合并失败"
                     : hasWarning ? "模块导入完成（有警告）" : "模块导入完成",
@@ -681,7 +720,8 @@ public sealed class MainForm : Form, IMessageFilter
         if (_shutdownStarted || _switchingProfile) return Task.CompletedTask;
         if (!SameAddon(requestedProfile, _editorProfile) && HasUnsavedProfileEdits())
         {
-            MessageBox.Show("配置、宏或模块页面存在未保存修改。请先保存或放弃修改，再切换界面版本。",
+            UpdateProfileButtons();
+            UiContentDialog.Show("配置、宏或模块页面存在未保存修改。请先保存或放弃修改，再切换界面版本。",
                 "无法切换版本", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return Task.CompletedTask;
         }
@@ -689,6 +729,7 @@ public sealed class MainForm : Form, IMessageFilter
         _uiCache.SelectedAddonName = _manualAddonName;
         SaveUiCache();
         SwitchEditorProfile(requestedProfile);
+        _statusForm.ShowToast($"编辑界面已切换至 {requestedProfile.Version} · {requestedProfile.AddonName}", UiToastKind.Info);
         return Task.CompletedTask;
     }
 
@@ -697,7 +738,8 @@ public sealed class MainForm : Form, IMessageFilter
         if (_shutdownStarted || _switchingProfile) return Task.CompletedTask;
         if (!SameAddon(_activeProfile.Current, _editorProfile) && HasUnsavedProfileEdits())
         {
-            MessageBox.Show("配置、宏或模块页面存在未保存修改。请先保存或放弃修改，再切换界面版本。",
+            UpdateProfileButtons();
+            UiContentDialog.Show("配置、宏或模块页面存在未保存修改。请先保存或放弃修改，再切换界面版本。",
                 "无法切换版本", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return Task.CompletedTask;
         }
@@ -705,6 +747,7 @@ public sealed class MainForm : Form, IMessageFilter
         _uiCache.SelectedAddonName = null;
         SaveUiCache();
         SwitchEditorProfile(_activeProfile.Current);
+        _statusForm.ShowToast("编辑界面已设为自动跟随运行游戏", UiToastKind.Info);
         return Task.CompletedTask;
     }
 
@@ -716,6 +759,7 @@ public sealed class MainForm : Form, IMessageFilter
             _moduleEditor.UseModuleStore(Workspace(profile).Modules);
             _classConfigEditor.ReloadFromAddon();
             _classMacrosEditor.ReloadFromAddon();
+            _classConfigEditor.SyncMacrosClass();
         }
         UpdateProfileButtons();
         UpdateForeverWordmark();
@@ -750,26 +794,61 @@ public sealed class MainForm : Form, IMessageFilter
 
     private void UpdateProfileButtons()
     {
-        if (_profileStatusLabel is null || _automaticProfileButton is null)
+        if (_generalSettings is null)
         {
             return;
         }
+
         var runtime = _activeProfile.Current;
-        var runtimeText = _lastFrontmostGame is null
-            ? "等待所选游戏程序"
-            : $"{runtime.Version} / {runtime.AddonName}";
-        if (_executableBindings.ConflictError is not null) runtimeText = "等待修正游戏路径冲突";
-        _profileStatusLabel.Text = $"运行：{runtimeText}；" +
-            $"界面：{_editorProfile.Version} / {_editorProfile.AddonName}（" +
-            (_manualAddonName is null ? "自动跟随" : "手动查看") + "）";
-        _automaticProfileButton.Enabled = !_switchingProfile;
-        StyleLayoutButton(_automaticProfileButton, _manualAddonName is null);
-        foreach (var (addonName, button) in _profileButtons)
+        var hasConflict = _executableBindings.ConflictError is not null;
+        var hasGame = _lastFrontmostGame is not null;
+
+        string runtimeShort;
+        string runtimeDetail;
+        StatusPillTone runtimeTone;
+        if (hasConflict)
         {
-            button.Enabled = !_switchingProfile;
-            StyleLayoutButton(button,
-                string.Equals(addonName, _manualAddonName, StringComparison.OrdinalIgnoreCase));
+            runtimeShort = "路径冲突";
+            runtimeDetail = "运行：等待修正游戏路径冲突";
+            runtimeTone = StatusPillTone.Warning;
         }
+        else if (!hasGame)
+        {
+            runtimeShort = "等待游戏";
+            runtimeDetail = "运行：等待所选游戏程序";
+            runtimeTone = StatusPillTone.Neutral;
+        }
+        else
+        {
+            var enabled = _lastSnapshot?.Enabled == true;
+            runtimeShort = enabled
+                ? $"运行中 · {runtime.Version}"
+                : $"已连接 · {runtime.Version}";
+            runtimeDetail = $"运行：{runtime.Version} / {runtime.AddonName}";
+            runtimeTone = enabled ? StatusPillTone.Success : StatusPillTone.Accent;
+        }
+
+        var followMode = _manualAddonName is null ? "自动跟随" : "手动查看";
+        var editorShort = $"编辑 · {_editorProfile.Version}";
+        var editorDetail = $"编辑：{_editorProfile.Version} / {_editorProfile.AddonName}（{followMode}）";
+        var editorTone = _manualAddonName is null ? StatusPillTone.Info : StatusPillTone.Accent;
+
+        _generalSettings.UpdateProfileContext(
+            runtimeDetail,
+            runtimeTone,
+            editorDetail,
+            editorTone,
+            _manualAddonName,
+            _switchingProfile);
+        _statusForm.UpdateContextBadges(
+            runtimeShort,
+            runtimeTone,
+            hasGame && !hasConflict
+                ? $"{runtimeDetail}（点击查看实时状态）"
+                : $"{runtimeDetail}（点击前往游戏版本设置）",
+            editorShort,
+            editorTone,
+            $"{editorDetail}（点击切换编辑版本）");
     }
 
     private string? SelectedGameExecutablePath(string version)
@@ -779,35 +858,87 @@ public sealed class MainForm : Form, IMessageFilter
 
     private void UpdateGamePathLabels()
     {
-        UpdateGamePathLabel(_retailGamePathLabel, _uiCache.RetailGameExecutablePath);
-        UpdateGamePathLabel(_foreverGamePathLabel, _uiCache.ForeverGameExecutablePath);
+        if (_generalSettings is null)
+        {
+            return;
+        }
+
+        UpdateGamePathEntry("Retail", _uiCache.RetailGameExecutablePath);
+        UpdateGamePathEntry("Forever", _uiCache.ForeverGameExecutablePath);
     }
 
-    private void UpdateGamePathLabel(Label label, string? selectedPath)
+    private void UpdateGamePathEntry(string version, string? selectedPath)
     {
         if (_executableBindings.ConflictError is not null)
         {
-            label.Text = $"{selectedPath}（两个版本路径相同，请重新选择）";
-            label.ForeColor = UiTheme.Warning;
+            _generalSettings.UpdateGamePath(
+                version,
+                $"{selectedPath}（两个版本路径相同，请重新选择）",
+                UiTheme.Warning,
+                "路径冲突",
+                StatusPillTone.Warning,
+                canOpenAddons: false);
         }
         else if (string.IsNullOrWhiteSpace(selectedPath))
         {
-            label.Text = "未选择；请选择游戏程序以识别版本并部署插件";
-            label.ForeColor = UiTheme.Muted;
+            _generalSettings.UpdateGamePath(
+                version,
+                "未选择；请选择游戏程序以识别版本并部署插件",
+                UiTheme.Muted,
+                "未选择",
+                StatusPillTone.Neutral,
+                canOpenAddons: false);
         }
-        else if (GameExecutablePath.TryValidate(selectedPath,
-                     out var fullPath, out var error))
+        else if (GameExecutablePath.TryValidate(selectedPath, out var fullPath, out var error))
         {
-            label.Text = fullPath;
-            label.ForeColor = UiTheme.Muted;
+            _generalSettings.UpdateGamePath(
+                version,
+                fullPath,
+                UiTheme.Text,
+                "已就绪",
+                StatusPillTone.Success,
+                canOpenAddons: true);
         }
         else
         {
-            label.Text = $"{selectedPath}（{error}）";
-            label.ForeColor = UiTheme.Warning;
+            _generalSettings.UpdateGamePath(
+                version,
+                $"{selectedPath}（{error}）",
+                UiTheme.Warning,
+                "路径无效",
+                StatusPillTone.Danger,
+                canOpenAddons: false);
+        }
+    }
+
+    private void OpenGameAddonFolder(string version)
+    {
+        var selectedPath = SelectedGameExecutablePath(version);
+        if (!GameExecutablePath.TryValidate(selectedPath, out var fullPath, out _))
+        {
+            _statusForm.ShowToast($"请先选择有效的 {version} 游戏程序路径", UiToastKind.Warning);
+            return;
         }
 
-        _settingsToolTip.SetToolTip(label, label.Text);
+        var addonsPath = WowAddonLocator.FindAddOnsDirectoryFromProcessPath(fullPath);
+        if (string.IsNullOrWhiteSpace(addonsPath))
+        {
+            _statusForm.ShowToast("无法解析游戏插件目录", UiToastKind.Warning);
+            return;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(addonsPath);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(addonsPath)
+            {
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            _statusForm.ShowToast($"打开插件目录失败：{ex.Message}", UiToastKind.Error);
+        }
     }
 
     private async Task SelectGameExecutablePathAsync(string version)
@@ -834,7 +965,7 @@ public sealed class MainForm : Form, IMessageFilter
         if (!GameExecutablePath.TryValidate(dialog.FileName,
                 out var fullPath, out var error))
         {
-            MessageBox.Show(_statusForm, error, "无法选择游戏程序",
+            UiContentDialog.Show(_statusForm, error, "无法选择游戏程序",
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
@@ -842,7 +973,7 @@ public sealed class MainForm : Form, IMessageFilter
         var otherVersion = version.Equals("Retail", StringComparison.OrdinalIgnoreCase) ? "Forever" : "Retail";
         if (GameExecutablePath.Equals(fullPath, SelectedGameExecutablePath(otherVersion)))
         {
-            MessageBox.Show(_statusForm, "此游戏程序已分配给另一个版本，请选择不同路径。", "游戏程序路径冲突",
+            UiContentDialog.Show(_statusForm, "此游戏程序已分配给另一个版本，请选择不同路径。", "游戏程序路径冲突",
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
@@ -854,6 +985,7 @@ public sealed class MainForm : Form, IMessageFilter
         _executableBindings.Update(_uiCache.RetailGameExecutablePath, _uiCache.ForeverGameExecutablePath);
         SaveUiCache();
         UpdateGamePathLabels();
+        _statusForm.ShowToast($"已保存 {version} 游戏程序路径", UiToastKind.Success);
         await RefreshRuntimeProfileAsync();
         // 新路径尚未运行时也替换当前版本的绑定，旧会话通过协调器完整收尾。
         if (!_shutdownStarted && !_switchingProfile
@@ -885,7 +1017,7 @@ public sealed class MainForm : Form, IMessageFilter
 
     private FuyutsuiAddonSyncService CreateAddonSyncService(GameProfile profile)
         => new(profile.AddonRoot, _executableBindings.GetSelectedPath(profile),
-            deployInterfaceIcons: profile.Version.Equals("Retail", StringComparison.OrdinalIgnoreCase),
+            deployInterfaceIcons: true,
             selectionError: _executableBindings.ConflictError);
 
     private GameWorkspace Workspace(GameProfile profile) => _workspaces[profile.AddonName];
@@ -971,7 +1103,7 @@ public sealed class MainForm : Form, IMessageFilter
     {
         SuspendLayout();
 
-        Text = "Shigure";
+        Text = AppInfo.AppName;
 
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.None;
@@ -1048,7 +1180,7 @@ public sealed class MainForm : Form, IMessageFilter
         var headerIcon = CreateHeaderIcon();
         var titleLabel = new Label
         {
-            Text = "Shigure",
+            Text = AppInfo.AppName,
             AutoSize = true,
             Anchor = AnchorStyles.Left,
             Font = new Font(Font.FontFamily, 13F, FontStyle.Bold),
@@ -1115,10 +1247,10 @@ public sealed class MainForm : Form, IMessageFilter
         var titleFont = new Font(Font.FontFamily, 13F, FontStyle.Bold);
         // 旋转后由 GDI+ 绘制文字，保留 GDI 的默认字形外延并额外留出少量边距，
         // 避免末尾字符因两套文字测量方式的差异被裁掉。
-        var titleSize = TextRenderer.MeasureText("Shigure", titleFont);
+        var titleSize = TextRenderer.MeasureText(AppInfo.AppName, titleFont);
         var titleLabel = new RotatableLabel
         {
-            Text = "Shigure",
+            Text = AppInfo.AppName,
             AutoSize = false,
             Size = new Size(titleSize.Width + 4, 32),
             Anchor = AnchorStyles.Top,
@@ -1323,680 +1455,76 @@ public sealed class MainForm : Form, IMessageFilter
         return bitmap;
     }
 
-    private Control BuildSettingsPanel()
+    private GeneralSettingsView BuildSettingsPanel()
     {
-        const int settingsContentWidth = 1200;
-        const int settingsActionButtonHeight = UiTheme.ActionButtonHeight;
-        const int primaryControlWidth = 200;
-        var settingRows = new List<(TableLayoutPanel Row, Control Actions)>();
-        var settingCards = new List<UiCardPanel>();
+        var view = new GeneralSettingsView(_profiles.DistinctAddons);
+        _generalSettings = view;
 
-        var scrollHost = new UiThemedPanel
+        view.ProfileSelectionChanged += async addonName =>
         {
-            Dock = DockStyle.Fill,
-            BackColor = UiTheme.Surface,
-            AutoScroll = true,
-            Margin = new Padding(0)
-        };
-        var stack = new FlowLayoutPanel
-        {
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            BackColor = UiTheme.Surface,
-            Margin = new Padding(0),
-            Padding = new Padding(0),
-            Width = settingsContentWidth
-        };
-
-        Label CreateRowTitle(string text) => new()
-        {
-            Text = text,
-            AutoSize = true,
-            ForeColor = UiTheme.Text,
-            BackColor = Color.Transparent,
-            Font = new Font(Font.FontFamily, 10F, FontStyle.Bold),
-            Margin = new Padding(0, 0, 0, 2)
-        };
-
-        Label CreateRowDescription(string text) => new()
-        {
-            Text = text,
-            AutoSize = true,
-            MaximumSize = new Size(580, 0),
-            ForeColor = UiTheme.Muted,
-            BackColor = Color.Transparent,
-            Margin = new Padding(0)
-        };
-
-        // Cursor 风格：分类用较小字重的 Muted 标题，不再加粗。
-        Label CreateSectionHeader(string text, bool first = false) => new()
-        {
-            Text = text,
-            AutoSize = true,
-            Font = new Font(Font.FontFamily, 11F, FontStyle.Regular),
-            ForeColor = UiTheme.Muted,
-            BackColor = Color.Transparent,
-            Margin = new Padding(2, first ? 0 : 20, 0, 8)
-        };
-
-        Panel CreateRowDivider() => new()
-        {
-            Height = 1,
-            Dock = DockStyle.Fill,
-            BackColor = UiTheme.Border,
-            Margin = new Padding(UiTheme.CardPadding, 0, UiTheme.CardPadding, 0),
-            Padding = new Padding(0)
-        };
-
-        FlowLayoutPanel CreateActionsHost() => new()
-        {
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            BackColor = Color.Transparent,
-            Margin = new Padding(0),
-            Padding = new Padding(0)
-        };
-
-        void SizeActionControl(Control control, int width, int rightGap = 0)
-        {
-            control.AutoSize = false;
-            control.Dock = DockStyle.None;
-            control.Size = new Size(width, settingsActionButtonHeight);
-            control.Margin = new Padding(0, 0, rightGap, 0);
-        }
-
-        UiSlider CreateIntervalSlider(string toolTip)
-        {
-            var slider = new UiSlider
+            if (string.IsNullOrWhiteSpace(addonName))
             {
-                Minimum = 50,
-                Maximum = 150,
-                Value = 100
-            };
-            SizeActionControl(slider, 280, rightGap: 12);
-            _settingsToolTip.SetToolTip(slider, toolTip);
-            return slider;
-        }
-
-        FlowLayoutPanel CreateIntervalActions(UiSlider slider)
-        {
-            var valueLabel = new Label
-            {
-                AutoSize = true,
-                ForeColor = UiTheme.Text,
-                BackColor = Color.Transparent,
-                Margin = new Padding(0, 8, 0, 0),
-                Text = $"{slider.Value} 毫秒"
-            };
-            slider.ValueChanged += (_, _) => valueLabel.Text = $"{slider.Value} 毫秒";
-            var actions = CreateActionsHost();
-            actions.Controls.Add(slider);
-            actions.Controls.Add(valueLabel);
-            return actions;
-        }
-
-        // 行内「左文右控」布局；不再单独套卡片，由 CreateSettingsGroup 统一包一张大卡。
-        TableLayoutPanel CreateSettingRow(string title, Control description, Control actions)
-        {
-            var row = new TableLayoutPanel
-            {
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                ColumnCount = 2,
-                RowCount = 1,
-                Dock = DockStyle.Fill,
-                BackColor = Color.Transparent,
-                Padding = new Padding(UiTheme.CardPadding, 14, UiTheme.CardPadding, 14),
-                Margin = new Padding(0)
-            };
-            row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            row.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            row.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-
-            var text = new FlowLayoutPanel
-            {
-                AutoSize = true,
-                Dock = DockStyle.Fill,
-                FlowDirection = FlowDirection.TopDown,
-                WrapContents = false,
-                BackColor = Color.Transparent,
-                Margin = new Padding(0),
-                Padding = new Padding(0)
-            };
-            text.Controls.Add(CreateRowTitle(title));
-            text.Controls.Add(description);
-
-            actions.Margin = new Padding(24, 0, 0, 0);
-            // Anchor.None：在自动增高的行里垂直居中，并落在右侧 AutoSize 列。
-            actions.Anchor = AnchorStyles.None;
-            row.Controls.Add(text, 0, 0);
-            row.Controls.Add(actions, 1, 0);
-            settingRows.Add((row, actions));
-            return row;
-        }
-
-        // 分类标题 + 一张大卡；行间 1px Border 分割线。
-        void AddSettingsGroup(string title, bool first, params Control[] rows)
-        {
-            stack.Controls.Add(CreateSectionHeader(title, first));
-            if (rows.Length == 0)
-            {
+                await SelectAutomaticProfileAsync();
                 return;
             }
 
-            var card = new UiCardPanel
+            if (_profiles.FindByAddon(addonName) is { } profile)
             {
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                ColumnCount = 1,
-                Width = settingsContentWidth,
-                MinimumSize = new Size(settingsContentWidth, 0),
-                MaximumSize = new Size(settingsContentWidth, 0),
-                Padding = new Padding(0),
-                Margin = new Padding(0, 0, 0, UiTheme.PageGap)
-            };
-            card.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            card.RowStyles.Clear();
-            card.RowCount = 0;
-
-            for (var i = 0; i < rows.Length; i++)
-            {
-                if (i > 0)
-                {
-                    card.RowCount++;
-                    card.RowStyles.Add(new RowStyle(SizeType.Absolute, 1));
-                    card.Controls.Add(CreateRowDivider(), 0, card.RowCount - 1);
-                }
-
-                card.RowCount++;
-                card.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-                rows[i].Dock = DockStyle.Fill;
-                rows[i].Margin = new Padding(0);
-                card.Controls.Add(rows[i], 0, card.RowCount - 1);
+                await SelectManualProfileAsync(profile);
             }
-
-            stack.Controls.Add(card);
-            settingCards.Add(card);
-        }
-
-        _profileStatusLabel = CreateRowDescription(string.Empty);
-        var profileActions = CreateActionsHost();
-        _automaticProfileButton = UiTheme.CreateButton("自动", UiTheme.ButtonKind.Secondary);
-        SizeActionControl(_automaticProfileButton, 88, rightGap: 8);
-        _automaticProfileButton.Click += async (_, _) => await SelectAutomaticProfileAsync();
-        profileActions.Controls.Add(_automaticProfileButton);
-        foreach (var profile in _profiles.DistinctAddons)
-        {
-            var buttonText = profile.AddonName.Equals("Fuyutsui", StringComparison.OrdinalIgnoreCase)
-                ? "Retail × Fuyutsui"
-                : profile.AddonName.Equals("Shingen", StringComparison.OrdinalIgnoreCase)
-                    ? "Forever × Shingen"
-                    : $"{profile.Version} · {profile.AddonName}";
-            var button = UiTheme.CreateButton(
-                buttonText,
-                UiTheme.ButtonKind.Secondary);
-            SizeActionControl(button, 184, rightGap: 8);
-            button.Click += async (_, _) => await SelectManualProfileAsync(profile);
-            profileActions.Controls.Add(button);
-            _profileButtons.Add((profile.AddonName, button));
-        }
-        FlowLayoutPanel CreateGamePathActions(string version)
-        {
-            var actions = CreateActionsHost();
-            var button = UiTheme.CreateButton("选择程序", UiTheme.ButtonKind.Secondary);
-            SizeActionControl(button, primaryControlWidth);
-            button.Click += async (_, _) => await SelectGameExecutablePathAsync(version);
-            actions.Controls.Add(button);
-            return actions;
-        }
-
-        AddSettingsGroup(
-            "游戏版本",
-            first: true,
-            CreateSettingRow(
-                "运行与编辑版本",
-                _profileStatusLabel,
-                profileActions),
-            CreateSettingRow(
-                "魔兽世界-正式服",
-                _retailGamePathLabel = CreateRowDescription("未选择"),
-                CreateGamePathActions("Retail")),
-            CreateSettingRow(
-                "魔兽世界-无限服",
-                _foreverGamePathLabel = CreateRowDescription("未选择"),
-                CreateGamePathActions("Forever")));
-        _retailGamePathLabel.UseMnemonic = false;
-        _foreverGamePathLabel.UseMnemonic = false;
-        UpdateGamePathLabels();
-        UpdateProfileButtons();
-
-        _toggleKeyButton = UiTheme.CreateButton("XBUTTON2", UiTheme.ButtonKind.Secondary);
-        SizeActionControl(_toggleKeyButton, primaryControlWidth);
-        _toggleKeyButton.TextAlign = ContentAlignment.MiddleCenter;
-        _toggleKeyButton.Click += (_, _) => BeginCaptureToggleKey();
-        _settingsToolTip.SetToolTip(_toggleKeyButton, "点击后按下新的键盘键或鼠标侧键");
-        var toggleActions = CreateActionsHost();
-        toggleActions.Controls.Add(_toggleKeyButton);
-
-        _modeComboBox = new UiDropDown();
-        UiTheme.StyleComboBox(_modeComboBox);
-        _modeComboBox.Items.AddRange(new object[] { "开关", "单击", "按住" });
-        _modeComboBox.SelectedIndex = 0;
-        SizeActionControl(_modeComboBox, primaryControlWidth);
-        _settingsToolTip.SetToolTip(_modeComboBox, "开关：按一次切换；单击：每次触发发送一次；按住：持续按下时运行");
-        var modeActions = CreateActionsHost();
-        modeActions.Controls.Add(_modeComboBox);
-
-        _captureMethodComboBox = new UiDropDown();
-        UiTheme.StyleComboBox(_captureMethodComboBox);
-        _captureMethodComboBox.Items.AddRange(new object[]
-        {
-            "Windows 图形捕获",
-            "屏幕截图"
-        });
-        _captureMethodComboBox.SelectedIndex = 0;
-        SizeActionControl(_captureMethodComboBox, 260);
-        _settingsToolTip.SetToolTip(
-            _captureMethodComboBox,
-            "WGC 可在游戏窗口被遮挡时继续读取；原版读取显示器实际画面，会受遮挡影响");
-        var captureActions = CreateActionsHost();
-        captureActions.Controls.Add(_captureMethodComboBox);
-
-        AddSettingsGroup(
-            "输入与运行",
-            first: false,
-            CreateSettingRow(
-                "触发键",
-                CreateRowDescription("点击后按下新的键盘键或鼠标侧键；修改后运行循环会自动重启"),
-                toggleActions),
-            CreateSettingRow(
-                "发送模式",
-                CreateRowDescription("开关：按一次切换；单击：每次触发发送一次；按住：持续按下时运行"),
-                modeActions),
-            CreateSettingRow(
-                "画面捕获",
-                CreateRowDescription("WGC 支持窗口被遮挡；窗口最小化或捕获停止时会暂停扫描"),
-                captureActions));
-
-        _scanIntervalSlider = CreateIntervalSlider("扫描间隔，范围 50–150 毫秒");
-        _logicIntervalSlider = CreateIntervalSlider("计算间隔，范围 50–150 毫秒");
-        AddSettingsGroup(
-            "性能",
-            first: false,
-            CreateSettingRow(
-                "扫描频率",
-                CreateRowDescription("两次读取游戏画面之间的间隔；数值越小，状态更新越及时，资源占用越高"),
-                CreateIntervalActions(_scanIntervalSlider)),
-            CreateSettingRow(
-                "计算频率",
-                CreateRowDescription("两次模块规则计算之间的间隔；计算使用最近一次扫描到的状态"),
-                CreateIntervalActions(_logicIntervalSlider)));
-
-        _configSourceLabel = CreateRowDescription("项目目录是唯一配置源；尚未执行手动更新");
-        _settingsToolTip.SetToolTip(_configSourceLabel, _configSourceLabel.Text);
-        _updateConfigButton = UiTheme.CreateButton("更新配置", UiTheme.ButtonKind.Secondary);
-        SizeActionControl(_updateConfigButton, primaryControlWidth);
-        _updateConfigButton.Click += async (_, _) => await UpdateConfigFromProjectWithFeedbackAsync();
-        var configActions = CreateActionsHost();
-        configActions.Controls.Add(_updateConfigButton);
-        AddSettingsGroup(
-            "配置同步",
-            first: false,
-            CreateSettingRow("更新配置", _configSourceLabel, configActions));
-
-        var moduleDescription = new FlowLayoutPanel
-        {
-            AutoSize = true,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            BackColor = Color.Transparent,
-            Margin = new Padding(0),
-            Padding = new Padding(0)
         };
-        moduleDescription.Controls.Add(CreateRowDescription("按实时职业与专精自动匹配，或手动指定模块"));
-        _moduleFilterLabel = CreateInfoLabel("筛选: 等待游戏状态");
-        _moduleCountLabel = CreateInfoLabel("可选模块: 0");
-        moduleDescription.Controls.Add(_moduleFilterLabel);
-        moduleDescription.Controls.Add(_moduleCountLabel);
-
-        _moduleComboBox = new UiDropDown();
-        UiTheme.StyleComboBox(_moduleComboBox);
-        SizeActionControl(_moduleComboBox, 260, rightGap: 10);
-        _settingsToolTip.SetToolTip(_moduleComboBox, "列表会根据当前游戏状态筛选可用模块");
-        var refreshModulesButton = UiTheme.CreateButton("刷新模块", UiTheme.ButtonKind.Secondary);
-        SizeActionControl(refreshModulesButton, primaryControlWidth);
-        refreshModulesButton.Click += async (_, _) =>
+        view.SelectGamePathRequested += async version => await SelectGameExecutablePathAsync(version);
+        view.OpenAddonFolderRequested += OpenGameAddonFolder;
+        view.ToggleKeyCaptureRequested += BeginCaptureToggleKey;
+        view.UpdateConfigRequested += async () => await UpdateConfigFromProjectWithFeedbackAsync();
+        view.RefreshModulesRequested += async () =>
         {
             await ReloadModulesWithDependenciesAsync();
             RefreshModuleSelector(_lastSnapshot, forceRefresh: false);
             RefreshDefaultModuleSelector();
+            _statusForm.ShowToast("模块列表已刷新", UiToastKind.Info);
         };
-        var moduleActions = CreateActionsHost();
-        moduleActions.Controls.Add(_moduleComboBox);
-        moduleActions.Controls.Add(refreshModulesButton);
-
-        _defaultClassComboBox = CreateDefaultFilterComboBox();
-        _defaultSpecComboBox = CreateDefaultFilterComboBox();
-        _defaultHeroTalentComboBox = CreateDefaultFilterComboBox();
-        _defaultPartyTypeComboBox = CreateDefaultFilterComboBox();
-        var defaultFilters = new[]
+        view.DefaultClassChanged += () =>
         {
-            _defaultClassComboBox,
-            _defaultSpecComboBox,
-            _defaultHeroTalentComboBox,
-            _defaultPartyTypeComboBox
+            var classId = ReadDefaultFilterValue(view.DefaultClassComboBox);
+            ResetDefaultSpecOptions(classId);
+            ResetDefaultHeroTalentOptions(classId, ReadDefaultFilterValue(view.DefaultSpecComboBox));
+            RefreshDefaultModuleSelector();
         };
-        for (var i = 0; i < defaultFilters.Length; i++)
+        view.DefaultSpecChanged += () =>
         {
-            var filter = defaultFilters[i];
-            filter.AutoSize = false;
-            filter.Dock = DockStyle.None;
-            filter.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-            filter.Height = settingsActionButtonHeight;
-            // 筛选项之间加大间距，缓解四列拥挤。
-            filter.Margin = new Padding(i == 0 ? 0 : 10, 0, i == defaultFilters.Length - 1 ? 0 : 10, 0);
-        }
-
-        _settingsToolTip.SetToolTip(_defaultClassComboBox, "职业");
-        _settingsToolTip.SetToolTip(_defaultSpecComboBox, "专精");
-        _settingsToolTip.SetToolTip(_defaultHeroTalentComboBox, "英雄天赋");
-        _settingsToolTip.SetToolTip(_defaultPartyTypeComboBox, "队伍类型");
-
-        _defaultModuleComboBox = new UiDropDown();
-        UiTheme.StyleComboBox(_defaultModuleComboBox);
-        SizeActionControl(_defaultModuleComboBox, 200, rightGap: 10);
-        _defaultModuleComboBox.Anchor = AnchorStyles.Left;
-        _settingsToolTip.SetToolTip(_defaultModuleComboBox, "列表按上方条件筛选；已保存的模块会标记为“当前默认”");
-        _setDefaultModuleButton = UiTheme.CreateButton("设为默认", UiTheme.ButtonKind.Secondary);
-        SizeActionControl(_setDefaultModuleButton, primaryControlWidth);
-        _setDefaultModuleButton.Click += HandleSetDefaultModuleClick;
-
-        // 默认模块多行块并入「模块」大卡，不再单独一张散卡。
-        var defaultModuleBlock = new TableLayoutPanel
-        {
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            ColumnCount = 1,
-            RowCount = 3,
-            Dock = DockStyle.Fill,
-            BackColor = Color.Transparent,
-            Padding = new Padding(UiTheme.CardPadding, 14, UiTheme.CardPadding, 14),
-            Margin = new Padding(0)
+            ResetDefaultHeroTalentOptions(
+                ReadDefaultFilterValue(view.DefaultClassComboBox),
+                ReadDefaultFilterValue(view.DefaultSpecComboBox));
+            RefreshDefaultModuleSelector();
         };
-        defaultModuleBlock.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        defaultModuleBlock.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        defaultModuleBlock.RowStyles.Add(new RowStyle(SizeType.Absolute, settingsActionButtonHeight + 20));
-        defaultModuleBlock.RowStyles.Add(new RowStyle(SizeType.Absolute, settingsActionButtonHeight + 12));
-
-        var defaultModuleHeader = new FlowLayoutPanel
+        view.DefaultFilterChanged += RefreshDefaultModuleSelector;
+        view.SetDefaultModuleRequested += () => HandleSetDefaultModuleClick(this, EventArgs.Empty);
+        view.OpenModuleWebsiteRequested += OpenModuleWebsite;
+        view.OpenModuleDirectoryRequested += OpenModuleDirectory;
+        view.LayoutChanged += isVertical =>
         {
-            AutoSize = true,
-            Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            BackColor = Color.Transparent,
-            Margin = new Padding(0, 0, 0, 14),
-            Padding = new Padding(0)
+            SetMainWindowLayout(isVertical ? MainWindowLayout.Vertical : MainWindowLayout.Horizontal);
+            _statusForm.ShowToast(isVertical ? "已切换为纵向浮动条布局" : "已切换为横向浮动条布局", UiToastKind.Info);
         };
-        defaultModuleHeader.Controls.Add(CreateRowTitle("默认模块"));
-        defaultModuleHeader.Controls.Add(
-            CreateRowDescription("为指定环境设置自动选择时优先使用的模块，并将选中项保存为默认"));
-        defaultModuleBlock.Controls.Add(defaultModuleHeader, 0, 0);
-
-        var defaultFilterRow = new TableLayoutPanel
+        view.CloseBehaviorChanged += exitOnClose =>
         {
-            Dock = DockStyle.Fill,
-            ColumnCount = 4,
-            RowCount = 1,
-            BackColor = Color.Transparent,
-            Margin = new Padding(0),
-            Padding = new Padding(0)
+            SetCloseButtonBehavior(exitOnClose ? CloseButtonBehavior.Exit : CloseButtonBehavior.MinimizeToTray);
+            _statusForm.ShowToast(exitOnClose ? $"关闭主条将完全退出 {AppInfo.AppName}" : "关闭主条将最小化到系统托盘", UiToastKind.Info);
         };
-        for (var i = 0; i < 4; i++)
-        {
-            defaultFilterRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
-        }
-
-        defaultFilterRow.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        for (var i = 0; i < defaultFilters.Length; i++)
-        {
-            defaultFilterRow.Controls.Add(defaultFilters[i], i, 0);
-        }
-
-        defaultModuleBlock.Controls.Add(defaultFilterRow, 0, 1);
-
-        var defaultModuleRow = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 1,
-            BackColor = Color.Transparent,
-            Margin = new Padding(0),
-            Padding = new Padding(0)
-        };
-        defaultModuleRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        defaultModuleRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        defaultModuleRow.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        _defaultModuleComboBox.Anchor = AnchorStyles.Left;
-        defaultModuleRow.Controls.Add(_defaultModuleComboBox, 0, 0);
-        _setDefaultModuleButton.Anchor = AnchorStyles.Right;
-        defaultModuleRow.Controls.Add(_setDefaultModuleButton, 1, 0);
-        defaultModuleBlock.Controls.Add(defaultModuleRow, 0, 2);
+        view.DownloadSpellIconPackageRequested += StartSpellIconPackageDownload;
 
         ResetDefaultClassOptions();
         ResetDefaultSpecOptions(null);
         ResetDefaultHeroTalentOptions(null, null);
         ResetDefaultPartyTypeOptions();
-        _defaultClassComboBox.SelectedIndexChanged += (_, _) =>
-        {
-            var classId = ReadDefaultFilterValue(_defaultClassComboBox);
-            ResetDefaultSpecOptions(classId);
-            ResetDefaultHeroTalentOptions(classId, ReadDefaultFilterValue(_defaultSpecComboBox));
-            RefreshDefaultModuleSelector();
-        };
-        _defaultSpecComboBox.SelectedIndexChanged += (_, _) =>
-        {
-            ResetDefaultHeroTalentOptions(
-                ReadDefaultFilterValue(_defaultClassComboBox),
-                ReadDefaultFilterValue(_defaultSpecComboBox));
-            RefreshDefaultModuleSelector();
-        };
-        _defaultHeroTalentComboBox.SelectedIndexChanged += (_, _) => RefreshDefaultModuleSelector();
-        _defaultPartyTypeComboBox.SelectedIndexChanged += (_, _) => RefreshDefaultModuleSelector();
-
-        var moduleWebsiteLabel = CreateRowDescription(ModuleWebsiteUrl);
-        moduleWebsiteLabel.ForeColor = UiTheme.Accent;
-        moduleWebsiteLabel.Cursor = Cursors.Hand;
-        moduleWebsiteLabel.Click += (_, _) => OpenModuleWebsite();
-        _settingsToolTip.SetToolTip(moduleWebsiteLabel, $"在默认浏览器中打开 {ModuleWebsiteUrl}");
-
-        var moduleWebsiteButtonColor = Color.FromArgb(252, 238, 10);
-        var openModuleWebsiteButton = UiTheme.CreateExternalLinkButton("获取模块", moduleWebsiteButtonColor, Color.Black);
-        SizeActionControl(openModuleWebsiteButton, primaryControlWidth, rightGap: 10);
-        openModuleWebsiteButton.FlatAppearance.BorderColor = moduleWebsiteButtonColor;
-        openModuleWebsiteButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(255, 244, 64);
-        openModuleWebsiteButton.FlatAppearance.MouseDownBackColor = Color.FromArgb(220, 207, 8);
-        openModuleWebsiteButton.Click += (_, _) => OpenModuleWebsite();
-
-        var openModuleDirectoryButton = UiTheme.CreateButton("打开模块目录", UiTheme.ButtonKind.Secondary);
-        SizeActionControl(openModuleDirectoryButton, primaryControlWidth);
-        openModuleDirectoryButton.Click += (_, _) => OpenModuleDirectory();
-        _settingsToolTip.SetToolTip(openModuleDirectoryButton, "在资源管理器中打开本地模块目录");
-
-        var getModuleActions = CreateActionsHost();
-        getModuleActions.Controls.Add(openModuleWebsiteButton);
-        getModuleActions.Controls.Add(openModuleDirectoryButton);
-
-        AddSettingsGroup(
-            "模块",
-            first: false,
-            CreateSettingRow("模块选择", moduleDescription, moduleActions),
-            defaultModuleBlock,
-            CreateSettingRow("获取模块", moduleWebsiteLabel, getModuleActions));
-
-        _horizontalLayoutButton = UiTheme.CreateButton("横向布局", UiTheme.ButtonKind.Secondary);
-        SizeActionControl(_horizontalLayoutButton, primaryControlWidth, rightGap: 10);
-        _horizontalLayoutButton.Click += (_, _) => SetMainWindowLayout(MainWindowLayout.Horizontal);
-        _verticalLayoutButton = UiTheme.CreateButton("纵向布局", UiTheme.ButtonKind.Secondary);
-        SizeActionControl(_verticalLayoutButton, primaryControlWidth);
-        _verticalLayoutButton.Click += (_, _) => SetMainWindowLayout(MainWindowLayout.Vertical);
-        var layoutActions = CreateActionsHost();
-        layoutActions.Controls.Add(_horizontalLayoutButton);
-        layoutActions.Controls.Add(_verticalLayoutButton);
-
-        _minimizeToTrayButton = UiTheme.CreateButton("最小化到系统栏", UiTheme.ButtonKind.Secondary);
-        SizeActionControl(_minimizeToTrayButton, primaryControlWidth, rightGap: 10);
-        _minimizeToTrayButton.Click += (_, _) => SetCloseButtonBehavior(CloseButtonBehavior.MinimizeToTray);
-        _exitOnCloseButton = UiTheme.CreateButton("完全退出Shigure", UiTheme.ButtonKind.Secondary);
-        SizeActionControl(_exitOnCloseButton, primaryControlWidth);
-        _exitOnCloseButton.Click += (_, _) => SetCloseButtonBehavior(CloseButtonBehavior.Exit);
-        var closeBehaviorActions = CreateActionsHost();
-        closeBehaviorActions.Controls.Add(_minimizeToTrayButton);
-        closeBehaviorActions.Controls.Add(_exitOnCloseButton);
-
-        AddSettingsGroup(
-            "界面",
-            first: false,
-            CreateSettingRow(
-                "界面布局",
-                CreateRowDescription("选择主界面浮动条的排列方向；切换时会交换宽高"),
-                layoutActions),
-            CreateSettingRow(
-                "点击 X 时",
-                CreateRowDescription("最小化后可通过系统栏图标重新打开；完全退出会停止运行"),
-                closeBehaviorActions));
-
-        _spellIconPackageStatusLabel = CreateRowDescription(
-            "从 GitHub Release 下载或更新技能/物品图标数据包");
-        _downloadSpellIconPackageButton = UiTheme.CreateButton("下载数据包", UiTheme.ButtonKind.Secondary);
-        SizeActionControl(_downloadSpellIconPackageButton, primaryControlWidth);
-        _downloadSpellIconPackageButton.Click += (_, _) => StartSpellIconPackageDownload();
-        var spellIconActions = CreateActionsHost();
-        spellIconActions.Controls.Add(_downloadSpellIconPackageButton);
-        AddSettingsGroup(
-            "资源",
-            first: false,
-            CreateSettingRow(
-                "下载数据包",
-                _spellIconPackageStatusLabel,
-                spellIconActions));
-
+        UpdateGamePathLabels();
+        UpdateProfileButtons();
         UpdateLayoutButtons();
         UpdateCloseBehaviorButtons();
         UpdateSpellIconPackageCard();
         RefreshDefaultModuleSelector();
-
-        var syncingContentLayout = false;
-        void SyncContentLayout()
-        {
-            if (syncingContentLayout || scrollHost.IsDisposed)
-            {
-                return;
-            }
-
-            syncingContentLayout = true;
-            // 先批量调整行和卡片宽度，再由内向外布局，避免每次修改都重算整页。
-            scrollHost.SuspendLayout();
-            stack.SuspendLayout();
-            foreach (var card in settingCards)
-            {
-                card.SuspendLayout();
-            }
-            try
-            {
-                var viewWidth = Math.Max(1, scrollHost.ClientSize.Width);
-                var contentWidth = Math.Min(settingsContentWidth, viewWidth);
-                var narrow = contentWidth < 920;
-                foreach (var (row, actions) in settingRows)
-                {
-                    var desiredColumns = narrow ? 1 : 2;
-                    if (row.ColumnCount == desiredColumns)
-                    {
-                        continue;
-                    }
-
-                    row.SuspendLayout();
-                    row.ColumnCount = desiredColumns;
-                    row.RowCount = narrow ? 2 : 1;
-                    row.ColumnStyles.Clear();
-                    row.RowStyles.Clear();
-                    if (narrow)
-                    {
-                        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-                        row.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-                        row.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-                        row.SetCellPosition(actions, new TableLayoutPanelCellPosition(0, 1));
-                        actions.Margin = new Padding(0, 12, 0, 0);
-                        actions.Anchor = AnchorStyles.Left;
-                    }
-                    else
-                    {
-                        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-                        row.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-                        row.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-                        row.SetCellPosition(actions, new TableLayoutPanelCellPosition(1, 0));
-                        actions.Margin = new Padding(24, 0, 0, 0);
-                        actions.Anchor = AnchorStyles.None;
-                    }
-                    row.ResumeLayout(true);
-                }
-
-                foreach (var card in settingCards)
-                {
-                    if (card.MinimumSize.Width != contentWidth || card.MaximumSize.Width != contentWidth)
-                    {
-                        card.MaximumSize = Size.Empty;
-                        card.MinimumSize = new Size(contentWidth, 0);
-                        card.MaximumSize = new Size(contentWidth, 0);
-                    }
-                    if (card.Width != contentWidth)
-                    {
-                        card.Width = contentWidth;
-                    }
-                }
-
-                if (stack.Width != contentWidth)
-                {
-                    stack.Width = contentWidth;
-                }
-                var left = Math.Max(0, (viewWidth - contentWidth) / 2);
-                if (stack.Left != left || stack.Top != 0)
-                {
-                    stack.Location = new Point(left, 0);
-                }
-                if (scrollHost.AutoScrollMinSize != Size.Empty)
-                {
-                    scrollHost.AutoScrollMinSize = Size.Empty;
-                }
-            }
-            finally
-            {
-                try
-                {
-                    foreach (var card in settingCards)
-                    {
-                        card.ResumeLayout(true);
-                    }
-                    stack.ResumeLayout(true);
-                    scrollHost.ResumeLayout(true);
-                }
-                finally
-                {
-                    syncingContentLayout = false;
-                }
-            }
-        }
-
-        scrollHost.Controls.Add(stack);
-        scrollHost.Resize += (_, _) => SyncContentLayout();
-        scrollHost.HandleCreated += (_, _) => BeginInvoke(SyncContentLayout);
-        stack.SizeChanged += (_, _) => SyncContentLayout();
-        SyncContentLayout();
-        return scrollHost;
+        return view;
     }
 
     private void StartSpellIconPackageDownload()
@@ -2014,19 +1542,18 @@ public sealed class MainForm : Form, IMessageFilter
 
     private async Task DownloadSpellIconPackageWithFeedbackAsync(CancellationToken cancellationToken)
     {
-        _downloadSpellIconPackageButton.Enabled = false;
+        _generalSettings.UpdateSpellIconPackageStatus("正在检查 GitHub 数据包版本…", buttonText: "正在检查…", enabled: false);
         var progress = new Progress<SpellIconDownloadProgress>(value =>
         {
-            if (_shutdownStarted || _spellIconPackageStatusLabel.IsDisposed)
+            if (_shutdownStarted || _generalSettings.IsDisposed)
             {
                 return;
             }
 
-            _spellIconPackageStatusLabel.Text = value.Message;
-            _settingsToolTip.SetToolTip(_spellIconPackageStatusLabel, value.Message);
-            _downloadSpellIconPackageButton.Text = value.Percentage is { } percentage
-                ? $"正在下载 {percentage}%"
-                : "正在检查……";
+            _generalSettings.UpdateSpellIconPackageStatus(
+                value.Message,
+                buttonText: value.Percentage is { } percentage ? $"正在下载 {percentage}%" : "正在检查…",
+                enabled: false);
         });
 
         AppendLog("开始检查 GitHub 技能/物品图标数据包");
@@ -2041,24 +1568,24 @@ public sealed class MainForm : Form, IMessageFilter
             var sizeText = $"{result.Size / 1024d / 1024d:F2} MiB";
             var hashText = result.Sha256[..Math.Min(12, result.Sha256.Length)];
             var kind = SpellIconCatalog.HasForever ? "两版数据包" : "Retail 旧包";
-            if (result.UpToDate)
-            {
-                _spellIconPackageStatusLabel.Text = $"已是最新（{kind}）：{sizeText}，SHA-256 {hashText}…";
-                AppendLog("技能/物品图标数据包已是最新，本地文件未修改");
-            }
-            else
-            {
-                _spellIconPackageStatusLabel.Text = $"安装完成（{kind}）：{sizeText}，SHA-256 {hashText}…";
-                AppendLog("技能/物品图标数据包已下载、校验并热加载");
-            }
-            _spellIconPackageStatusLabel.Text += Environment.NewLine + DescribeDataCatalog("Retail")
+            var summary = result.UpToDate
+                ? $"已是最新（{kind}）：{sizeText}，SHA-256 {hashText}…"
+                : $"安装完成（{kind}）：{sizeText}，SHA-256 {hashText}…";
+            summary += Environment.NewLine + DescribeDataCatalog("Retail")
                 + Environment.NewLine + DescribeDataCatalog("Forever");
+            _generalSettings.UpdateSpellIconPackageStatus(summary);
+            AppendLog(result.UpToDate
+                ? "技能/物品图标数据包已是最新，本地文件未修改"
+                : "技能/物品图标数据包已下载、校验并热加载");
+            _statusForm.ShowToast(
+                result.UpToDate ? "技能/物品图标数据包已是最新" : "图标数据包已下载并热加载完成",
+                result.UpToDate ? UiToastKind.Info : UiToastKind.Success);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             if (!_shutdownStarted)
             {
-                _spellIconPackageStatusLabel.Text = "下载已取消；原数据包未修改。";
+                _generalSettings.UpdateSpellIconPackageStatus("下载已取消；原数据包未修改。");
                 AppendLog("技能/物品图标数据包下载已取消");
             }
         }
@@ -2068,12 +1595,11 @@ public sealed class MainForm : Form, IMessageFilter
             {
                 var releaseUrl = SpellIconPackageDownloadService.ReleasesPageUrl;
                 var status = $"下载失败，请到 {releaseUrl} 手动下载 SpellIcons.shgpack。";
-                _spellIconPackageStatusLabel.Text = status;
-                _settingsToolTip.SetToolTip(
-                    _spellIconPackageStatusLabel,
-                    status + Environment.NewLine + Environment.NewLine + ex);
+                _generalSettings.UpdateSpellIconPackageStatus(
+                    status,
+                    tooltip: status + Environment.NewLine + Environment.NewLine + ex);
                 AppendLog($"技能/物品图标数据包下载失败: {ex.Message}");
-                var openPage = MessageBox.Show(
+                var openPage = UiContentDialog.Show(
                     this,
                     "自动下载失败。请到以下页面手动下载 SpellIcons.shgpack，放到程序目录的 data 文件夹："
                     + Environment.NewLine
@@ -2099,10 +1625,10 @@ public sealed class MainForm : Form, IMessageFilter
         }
         finally
         {
-            if (!_shutdownStarted && !_downloadSpellIconPackageButton.IsDisposed)
+            if (!_shutdownStarted && !_generalSettings.IsDisposed)
             {
-                _downloadSpellIconPackageButton.Enabled = true;
-                _downloadSpellIconPackageButton.Text = SpellIconCatalog.IsPackageAvailable
+                _generalSettings.DownloadSpellIconPackageButton.Enabled = true;
+                _generalSettings.DownloadSpellIconPackageButton.Text = SpellIconCatalog.IsPackageAvailable
                     ? "检查更新"
                     : "下载数据包";
             }
@@ -2116,26 +1642,25 @@ public sealed class MainForm : Form, IMessageFilter
         {
             var length = new FileInfo(packagePath).Length;
             var sizeText = $"{length / 1024d / 1024d:F2} MiB";
-            _spellIconPackageStatusLabel.Text = $"已安装：{sizeText}。点击检查 GitHub 更新。"
+            var text = $"已安装：{sizeText}。点击检查 GitHub 更新。"
                 + Environment.NewLine + DescribeDataCatalog("Retail")
                 + Environment.NewLine + DescribeDataCatalog("Forever");
-            _downloadSpellIconPackageButton.Text = "检查更新";
+            _generalSettings.UpdateSpellIconPackageStatus(text, buttonText: "检查更新", enabled: true);
         }
         else if (File.Exists(packagePath))
         {
-            _spellIconPackageStatusLabel.Text = "本地数据包损坏或格式不受支持；技能/物品图标与添加联想不可用。";
-            _downloadSpellIconPackageButton.Text = "重新下载";
+            _generalSettings.UpdateSpellIconPackageStatus(
+                "本地数据包损坏或格式不受支持；技能/物品图标与添加联想不可用。",
+                buttonText: "重新下载",
+                enabled: true);
         }
         else
         {
-            _spellIconPackageStatusLabel.Text = "未安装；技能/物品图标与添加技能、物品联想不可用。";
-            _downloadSpellIconPackageButton.Text = "下载数据包";
+            _generalSettings.UpdateSpellIconPackageStatus(
+                "未安装；技能/物品图标与添加技能、物品联想不可用。",
+                buttonText: "下载数据包",
+                enabled: true);
         }
-
-        _downloadSpellIconPackageButton.Enabled = true;
-        _settingsToolTip.SetToolTip(
-            _spellIconPackageStatusLabel,
-            _spellIconPackageStatusLabel.Text);
     }
 
     private static string DescribeDataCatalog(string version)
@@ -2157,10 +1682,10 @@ public sealed class MainForm : Form, IMessageFilter
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
+            UiContentDialog.Show(
                 this,
                 $"无法打开模块网站：{ex.Message}",
-                "Shigure",
+                AppInfo.AppName,
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);
         }
@@ -2178,13 +1703,13 @@ public sealed class MainForm : Form, IMessageFilter
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
+            UiContentDialog.Show(
                 this,
                 $"无法打开下载页面：{ex.Message}"
                 + Environment.NewLine
                 + Environment.NewLine
                 + releaseUrl,
-                "Shigure",
+                AppInfo.AppName,
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);
         }
@@ -2205,10 +1730,10 @@ public sealed class MainForm : Form, IMessageFilter
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
+            UiContentDialog.Show(
                 this,
                 $"无法打开模块目录：{ex.Message}",
-                "Shigure",
+                AppInfo.AppName,
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);
         }
@@ -2218,27 +1743,27 @@ public sealed class MainForm : Form, IMessageFilter
     {
         var profile = _editorProfile;
         _editorSaveInProgress++;
-        _updateConfigButton.Enabled = false;
-        _updateConfigButton.Text = "更新中…";
-        _configSourceLabel.ForeColor = UiTheme.Warning;
-        _configSourceLabel.Text = "正在生成配置并同步游戏插件…";
+        _generalSettings.UpdateConfigButton.Enabled = false;
+        _generalSettings.UpdateConfigButton.Text = "更新中…";
+        _generalSettings.UpdateConfigSyncStatus("正在生成配置并同步游戏插件…", UiTheme.Warning);
         try
         {
             var updated = await UpdateConfigFromProjectAsync(profile);
-            if (SameAddon(profile, _editorProfile))
-                _configSourceLabel.ForeColor = updated ? UiTheme.Success : UiTheme.Danger;
+            if (!updated && SameAddon(profile, _editorProfile))
+            {
+                _generalSettings.UpdateConfigSyncStatus("配置更新失败，详情请查看日志", UiTheme.Danger);
+            }
         }
         catch
         {
-            _configSourceLabel.ForeColor = UiTheme.Danger;
+            _generalSettings.UpdateConfigSyncStatus("配置更新异常，详情请查看日志", UiTheme.Danger);
             throw;
         }
         finally
         {
             _editorSaveInProgress--;
-            _updateConfigButton.Text = "更新配置";
-            _updateConfigButton.Enabled = true;
-            _settingsToolTip.SetToolTip(_configSourceLabel, _configSourceLabel.Text);
+            _generalSettings.UpdateConfigButton.Text = "更新配置";
+            _generalSettings.UpdateConfigButton.Enabled = true;
         }
     }
 
@@ -2275,9 +1800,9 @@ public sealed class MainForm : Form, IMessageFilter
             }
 
             AppendLog($"更新配置失败: {ex.Message}");
-            MessageBox.Show(ex.Message, "更新配置失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            UiContentDialog.Show(ex.Message, "更新配置失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
             if (SameAddon(profile, _editorProfile))
-                _configSourceLabel.Text = $"更新失败：{ex.Message}";
+                _generalSettings.UpdateConfigSyncStatus($"更新失败：{ex.Message}", UiTheme.Danger);
             return false;
         }
     }
@@ -2403,9 +1928,9 @@ public sealed class MainForm : Form, IMessageFilter
         }
 
         if (SameAddon(profile, _editorProfile))
-            _configSourceLabel.Text = File.Exists(classMacrosPath)
+            _generalSettings.UpdateConfigSyncStatus(File.Exists(classMacrosPath)
                 ? $"项目 {profile.AddonName}: {classDirectory} + classmacros.lua"
-                : $"项目 {profile.AddonName} class: {classDirectory}";
+                : $"项目 {profile.AddonName} class: {classDirectory}");
         var configDirectory = Path.Combine(profile.RuntimeDirectory, ConfigService.ConfigDirectoryName);
         var keymapDirectory = Path.Combine(profile.RuntimeDirectory, "keymap");
         Directory.CreateDirectory(keymapDirectory);
@@ -2496,22 +2021,27 @@ public sealed class MainForm : Form, IMessageFilter
 
         if (SameAddon(result.Profile, _editorProfile))
         {
-            _configSourceLabel.Text = syncIssue is null && warningCount == 0
+            var statusText = syncIssue is null && warningCount == 0
                 ? $"已更新 {result.Config.UpdatedFiles.Count} 个配置文件，并完成游戏同步"
                 : $"配置已更新；{syncIssue ?? $"存在 {warningCount} 条转换警告"}";
-            _configSourceLabel.ForeColor = syncIssue is null && warningCount == 0
-                ? UiTheme.Success
-                : UiTheme.Warning;
-            _settingsToolTip.SetToolTip(_configSourceLabel, _configSourceLabel.Text);
+            _generalSettings.UpdateConfigSyncStatus(
+                statusText,
+                syncIssue is null && warningCount == 0 ? UiTheme.Success : UiTheme.Warning);
         }
 
         if (syncIssue is not null || warningCount > 0)
         {
-            MessageBox.Show(
+            UiContentDialog.Show(
                 $"已从项目 {result.Profile.AddonName} 更新 {result.Config.UpdatedFiles.Count} 个职业配置。{keymapText}{syncText}{warningText}",
                 "更新配置",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);
+        }
+        else
+        {
+            _statusForm.ShowToast(
+                $"已更新 {result.Profile.AddonName} 配置（{result.Config.UpdatedFiles.Count} 个文件）并同步插件",
+                UiToastKind.Success);
         }
     }
 
@@ -2579,42 +2109,47 @@ public sealed class MainForm : Form, IMessageFilter
             ? null
             : _uiCache.SelectedModuleId.Trim();
         SetToggleKeyButtonText();
-        _modeComboBox.SelectedIndex = _initialOptions.Mode switch
+        _generalSettings.SelectedSendModeIndex = _initialOptions.Mode switch
         {
             SendMode.Click => 1,
             SendMode.Hold => 2,
             _ => 0
         };
-        _captureMethodComboBox.SelectedIndex = ParseCaptureMethod(_uiCache.CaptureMethod) switch
+        _generalSettings.SelectedCaptureMethodIndex = ParseCaptureMethod(_uiCache.CaptureMethod) switch
         {
             CaptureMethod.ScreenCopy => 1,
             _ => 0
         };
-        _scanIntervalSlider.Value = ReadCachedInterval(
+        _generalSettings.ScanIntervalSlider.Value = ReadCachedInterval(
             _uiCache.ScanIntervalMs,
             _initialOptions.ScanInterval,
-            _scanIntervalSlider);
-        _logicIntervalSlider.Value = ReadCachedInterval(
+            _generalSettings.ScanIntervalSlider);
+        _generalSettings.LogicIntervalSlider.Value = ReadCachedInterval(
             _uiCache.LogicIntervalMs,
             _initialOptions.LogicInterval,
-            _logicIntervalSlider);
+            _generalSettings.LogicIntervalSlider);
         RefreshModuleSelector(_lastSnapshot, forceRefresh: false);
     }
 
     private void WireSettingEvents()
     {
-        _modeComboBox.SelectedIndexChanged += HandleSettingCommitted;
-        _captureMethodComboBox.SelectedIndexChanged += HandleCaptureMethodChanged;
-        _scanIntervalSlider.ValueChanged += HandlePerformanceSettingChanged;
-        _logicIntervalSlider.ValueChanged += HandlePerformanceSettingChanged;
-        _moduleComboBox.SelectedIndexChanged += HandleModuleSelectionChanged;
+        _generalSettings.SendModeChanged += index =>
+        {
+            _statusForm.ShowToast($"发送模式已切换为「{ModeLabel(ReadMode())}」", UiToastKind.Info);
+            HandleSettingCommitted(this, EventArgs.Empty);
+        };
+        _generalSettings.CaptureMethodChanged += _ => HandleCaptureMethodChanged(this, EventArgs.Empty);
+        _generalSettings.PerformanceIntervalChanged += () => HandlePerformanceSettingChanged(this, EventArgs.Empty);
+        _generalSettings.ModuleComboBox.SelectedIndexChanged += HandleModuleSelectionChanged;
     }
 
     private async void HandleCaptureMethodChanged(object? sender, EventArgs e)
     {
-        _uiCache.CaptureMethod = ReadCaptureMethod().ToString();
+        var method = ReadCaptureMethod();
+        _uiCache.CaptureMethod = method.ToString();
         SaveUiCache();
-        if (ReadCaptureMethod() == CaptureMethod.WindowsGraphicsCapture)
+        _statusForm.ShowToast($"画面捕获已切换为「{CaptureMethodLabel(method)}」", UiToastKind.Info);
+        if (method == CaptureMethod.WindowsGraphicsCapture)
         {
             await EnsureBorderlessCaptureAccessAsync();
         }
@@ -2700,7 +2235,7 @@ public sealed class MainForm : Form, IMessageFilter
             }
 
             var operation = restart ? "重启" : "启动";
-            MessageBox.Show(ex.Message, $"{operation}失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            UiContentDialog.Show(ex.Message, $"{operation}失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
             AppendLog($"{operation}失败: {ex.Message}");
             SetRuntimeControls(running: _runtimeSession.IsRunning);
             return false;
@@ -2732,13 +2267,13 @@ public sealed class MainForm : Form, IMessageFilter
     {
         if (IsUnsupportedToggleKey(options.ToggleKey))
         {
-            MessageBox.Show("触发键不支持 ALT，请选择其他按键。", "Shigure", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show("触发键不支持 ALT，请选择其他按键。", AppInfo.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
 
         if (_triggerKeyState.ResolveVirtualKey(options.ToggleKey) is null)
         {
-            MessageBox.Show($"无法识别触发键: {options.ToggleKey}", "Shigure", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show($"无法识别触发键: {options.ToggleKey}", AppInfo.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
 
@@ -2787,14 +2322,14 @@ public sealed class MainForm : Form, IMessageFilter
             Mode = ReadMode(),
             ModuleId = _selectedModuleId,
             CaptureMethod = ReadCaptureMethod(),
-            ScanInterval = ReadInterval(_scanIntervalSlider),
-            LogicInterval = ReadInterval(_logicIntervalSlider)
+            ScanInterval = ReadInterval(_generalSettings.ScanIntervalSlider),
+            LogicInterval = ReadInterval(_generalSettings.LogicIntervalSlider)
         };
     }
 
     private SendMode ReadMode()
     {
-        return _modeComboBox.SelectedIndex switch
+        return _generalSettings.SelectedSendModeIndex switch
         {
             1 => SendMode.Click,
             2 => SendMode.Hold,
@@ -2852,6 +2387,7 @@ public sealed class MainForm : Form, IMessageFilter
         if (previous?.Enabled != snapshot.Enabled)
         {
             UpdateLogicStatusLabel(snapshot.Enabled);
+            UpdateProfileButtons();
             foreach (var enableButton in _enableButtons)
             {
                 enableButton.IconName = snapshot.Enabled ? "stop-fill" : "play-fill";
@@ -2866,11 +2402,12 @@ public sealed class MainForm : Form, IMessageFilter
 
     private void RefreshModuleSelector(RenderSnapshot? snapshot, bool forceRefresh)
     {
-        if (_moduleComboBox is null)
+        if (_generalSettings is null)
         {
             return;
         }
 
+        var moduleCombo = _generalSettings.ModuleComboBox;
         var hasValidState = snapshot?.State?.GetBool("有效性") == true;
         var (classId, specId, partyType, heroTalent, filterText) = GetModuleFilter(snapshot, hasValidState);
         var signature = $"{_activeProfile.Current.AddonName}:{_moduleStore.Generation}:{hasValidState}:{classId}:{specId}:{partyType}:{heroTalent}:{_selectedModuleId}";
@@ -2883,23 +2420,23 @@ public sealed class MainForm : Form, IMessageFilter
         _suppressModuleSelectionChanged = true;
         try
         {
-            _moduleComboBox.BeginUpdate();
+            moduleCombo.BeginUpdate();
             try
             {
-                _moduleComboBox.Items.Clear();
-                _moduleComboBox.Items.Add(ModuleSelectionOption.Auto);
+                moduleCombo.Items.Clear();
+                moduleCombo.Items.Add(ModuleSelectionOption.Auto);
                 foreach (var module in modules)
                 {
-                    _moduleComboBox.Items.Add(new ModuleSelectionOption(module.Id, ModuleDisplay.FormatListItem(module)));
+                    moduleCombo.Items.Add(new ModuleSelectionOption(module.Id, ModuleDisplay.FormatListItem(module)));
                 }
 
                 var selectedIndex = 0;
                 var selectedModuleVisible = string.IsNullOrWhiteSpace(_selectedModuleId);
                 if (!string.IsNullOrWhiteSpace(_selectedModuleId))
                 {
-                    for (var i = 1; i < _moduleComboBox.Items.Count; i++)
+                    for (var i = 1; i < moduleCombo.Items.Count; i++)
                     {
-                        if (_moduleComboBox.Items[i] is ModuleSelectionOption option
+                        if (moduleCombo.Items[i] is ModuleSelectionOption option
                             && string.Equals(option.ModuleId, _selectedModuleId, StringComparison.OrdinalIgnoreCase))
                         {
                             selectedIndex = i;
@@ -2909,22 +2446,21 @@ public sealed class MainForm : Form, IMessageFilter
                     }
                 }
 
-                _moduleComboBox.SelectedIndex = selectedIndex;
-                _moduleCountLabel.Text = selectedModuleVisible
-                    ? $"可选模块: {modules.Count}"
-                    : $"可选模块: {modules.Count}，已选模块不符合当前筛选";
+                moduleCombo.SelectedIndex = selectedIndex;
+                var countText = selectedModuleVisible
+                    ? $"可选 {modules.Count} 个"
+                    : $"可选 {modules.Count} 个 · 已选不匹配";
+                _generalSettings.UpdateModuleStatus(filterText, countText, hasValidState, !selectedModuleVisible);
             }
             finally
             {
-                _moduleComboBox.EndUpdate();
+                moduleCombo.EndUpdate();
             }
         }
         finally
         {
             _suppressModuleSelectionChanged = false;
         }
-
-        _moduleFilterLabel.Text = filterText;
     }
 
     private static (int? ClassId, int? SpecId, int? PartyType, int? HeroTalent, string Text) GetModuleFilter(
@@ -2953,7 +2489,7 @@ public sealed class MainForm : Form, IMessageFilter
             return;
         }
 
-        var option = _moduleComboBox.SelectedItem as ModuleSelectionOption ?? ModuleSelectionOption.Auto;
+        var option = _generalSettings.ModuleComboBox.SelectedItem as ModuleSelectionOption ?? ModuleSelectionOption.Auto;
         await SelectModuleAsync(option.ModuleId, option.Text, refreshSelector: false);
     }
 
@@ -2972,95 +2508,94 @@ public sealed class MainForm : Form, IMessageFilter
         }
 
         AppendLog($"模块选择: {displayText}");
+        _statusForm.ShowToast($"当前模块：{displayText}", UiToastKind.Info);
         await RestartRuntimeAfterSettingChangeAsync();
-    }
-
-    private UiDropDown CreateDefaultFilterComboBox()
-    {
-        var comboBox = new UiDropDown();
-        UiTheme.StyleComboBox(comboBox);
-        comboBox.Height = UiTheme.ActionButtonHeight;
-        comboBox.Margin = new Padding(0);
-        return comboBox;
     }
 
     private void ResetDefaultClassOptions()
     {
-        _defaultClassComboBox.Items.Clear();
-        _defaultClassComboBox.Items.Add(new DefaultFilterOption("职业：任意", null));
+        var classCombo = _generalSettings.DefaultClassComboBox;
+        classCombo.Items.Clear();
+        classCombo.Items.Add(new DefaultFilterOption("职业：任意", null));
         foreach (var item in ClassNames.GetClasses())
         {
             if (!File.Exists(Path.Combine(_activeProfile.Current.AddonRoot, "class",
                     ClassNames.GetConfigFileName(item.Id) + ".lua"))) continue;
-            _defaultClassComboBox.Items.Add(new DefaultFilterOption($"职业：{item.Name}", item.Id));
+            classCombo.Items.Add(new DefaultFilterOption($"职业：{item.Name}", item.Id));
         }
 
-        _defaultClassComboBox.SelectedIndex = 0;
+        classCombo.SelectedIndex = 0;
     }
 
     private void ResetDefaultSpecOptions(int? classId)
     {
-        _defaultSpecComboBox.Items.Clear();
+        var specCombo = _generalSettings.DefaultSpecComboBox;
+        var heroCombo = _generalSettings.DefaultHeroTalentComboBox;
+        specCombo.Items.Clear();
         if (_activeProfile.Current.AddonName.Equals("Shingen", StringComparison.OrdinalIgnoreCase))
         {
-            _defaultSpecComboBox.Items.Add(new DefaultFilterOption("职业配置", null));
-            _defaultSpecComboBox.SelectedIndex = 0;
-            _defaultSpecComboBox.Visible = false;
-            _defaultHeroTalentComboBox.Visible = false;
+            specCombo.Items.Add(new DefaultFilterOption("职业配置", null));
+            specCombo.SelectedIndex = 0;
+            specCombo.Visible = false;
+            heroCombo.Visible = false;
             return;
         }
-        _defaultSpecComboBox.Visible = true;
-        _defaultHeroTalentComboBox.Visible = true;
-        _defaultSpecComboBox.Items.Add(new DefaultFilterOption("专精：任意", null));
+        specCombo.Visible = true;
+        heroCombo.Visible = true;
+        specCombo.Items.Add(new DefaultFilterOption("专精：任意", null));
         if (classId is not null)
         {
             foreach (var item in ClassNames.GetSpecs(classId.Value))
             {
-                _defaultSpecComboBox.Items.Add(new DefaultFilterOption($"专精：{item.Name}", item.Id));
+                specCombo.Items.Add(new DefaultFilterOption($"专精：{item.Name}", item.Id));
             }
         }
 
-        _defaultSpecComboBox.SelectedIndex = 0;
+        specCombo.SelectedIndex = 0;
     }
 
     private void ResetDefaultHeroTalentOptions(int? classId, int? specId)
     {
-        _defaultHeroTalentComboBox.Items.Clear();
-        _defaultHeroTalentComboBox.Items.Add(new DefaultFilterOption("英雄天赋：任意", null));
+        var heroCombo = _generalSettings.DefaultHeroTalentComboBox;
+        heroCombo.Items.Clear();
+        heroCombo.Items.Add(new DefaultFilterOption("英雄天赋：任意", null));
         if (classId is not null && specId is not null)
         {
             foreach (var item in ClassNames.GetHeroTalents(classId.Value, specId.Value))
             {
-                _defaultHeroTalentComboBox.Items.Add(new DefaultFilterOption($"英雄天赋：{item.Name}", item.Id));
+                heroCombo.Items.Add(new DefaultFilterOption($"英雄天赋：{item.Name}", item.Id));
             }
         }
 
-        _defaultHeroTalentComboBox.SelectedIndex = 0;
+        heroCombo.SelectedIndex = 0;
     }
 
     private void ResetDefaultPartyTypeOptions()
     {
-        _defaultPartyTypeComboBox.Items.Clear();
-        _defaultPartyTypeComboBox.Items.AddRange(
+        var partyCombo = _generalSettings.DefaultPartyTypeComboBox;
+        partyCombo.Items.Clear();
+        partyCombo.Items.AddRange(
         [
             new DefaultPartyTypeOption("队伍类型：任意", null),
             new DefaultPartyTypeOption("队伍类型：单人", "0"),
             new DefaultPartyTypeOption("队伍类型：团队", "1-40"),
             new DefaultPartyTypeOption("队伍类型：队伍", "46")
         ]);
-        _defaultPartyTypeComboBox.SelectedIndex = 0;
+        partyCombo.SelectedIndex = 0;
     }
 
     private void RefreshDefaultModuleSelector()
     {
-        if (_defaultModuleComboBox is null)
+        if (_generalSettings is null)
         {
             return;
         }
 
-        var classId = ReadDefaultFilterValue(_defaultClassComboBox);
-        var specId = ReadDefaultFilterValue(_defaultSpecComboBox);
-        var heroTalent = ReadDefaultFilterValue(_defaultHeroTalentComboBox);
+        var moduleCombo = _generalSettings.DefaultModuleComboBox;
+        var setButton = _generalSettings.SetDefaultModuleButton;
+        var classId = ReadDefaultFilterValue(_generalSettings.DefaultClassComboBox);
+        var specId = ReadDefaultFilterValue(_generalSettings.DefaultSpecComboBox);
+        var heroTalent = ReadDefaultFilterValue(_generalSettings.DefaultHeroTalentComboBox);
         var partyType = ReadDefaultPartyTypeValue();
         var currentDefault = (_uiCache.DefaultModules ?? [])
             .LastOrDefault(selection => selection.HasSameFilter(classId, specId, partyType, heroTalent));
@@ -3068,10 +2603,10 @@ public sealed class MainForm : Form, IMessageFilter
             .Where(module => ModuleMatchesDefaultFilter(module.Match, classId, specId, partyType, heroTalent))
             .ToList();
 
-        _defaultModuleComboBox.BeginUpdate();
+        moduleCombo.BeginUpdate();
         try
         {
-            _defaultModuleComboBox.Items.Clear();
+            moduleCombo.Items.Clear();
             foreach (var module in modules)
             {
                 var isCurrentDefault = string.Equals(
@@ -3080,23 +2615,23 @@ public sealed class MainForm : Form, IMessageFilter
                     StringComparison.OrdinalIgnoreCase);
                 var text = ModuleDisplay.FormatListItem(module)
                     + (isCurrentDefault ? "（当前默认）" : string.Empty);
-                _defaultModuleComboBox.Items.Add(new DefaultModuleOption(module.Id, text));
+                moduleCombo.Items.Add(new DefaultModuleOption(module.Id, text));
             }
 
-            if (_defaultModuleComboBox.Items.Count == 0)
+            if (moduleCombo.Items.Count == 0)
             {
-                _defaultModuleComboBox.Items.Add(DefaultModuleOption.Empty);
-                _defaultModuleComboBox.SelectedIndex = 0;
-                _setDefaultModuleButton.Enabled = false;
+                moduleCombo.Items.Add(DefaultModuleOption.Empty);
+                moduleCombo.SelectedIndex = 0;
+                setButton.Enabled = false;
                 return;
             }
 
             var selectedIndex = 0;
             if (currentDefault is not null)
             {
-                for (var i = 0; i < _defaultModuleComboBox.Items.Count; i++)
+                for (var i = 0; i < moduleCombo.Items.Count; i++)
                 {
-                    if (_defaultModuleComboBox.Items[i] is DefaultModuleOption option
+                    if (moduleCombo.Items[i] is DefaultModuleOption option
                         && string.Equals(option.ModuleId, currentDefault.ModuleId, StringComparison.OrdinalIgnoreCase))
                     {
                         selectedIndex = i;
@@ -3105,12 +2640,12 @@ public sealed class MainForm : Form, IMessageFilter
                 }
             }
 
-            _defaultModuleComboBox.SelectedIndex = selectedIndex;
-            _setDefaultModuleButton.Enabled = true;
+            moduleCombo.SelectedIndex = selectedIndex;
+            setButton.Enabled = true;
         }
         finally
         {
-            _defaultModuleComboBox.EndUpdate();
+            moduleCombo.EndUpdate();
         }
     }
 
@@ -3145,14 +2680,14 @@ public sealed class MainForm : Form, IMessageFilter
 
     private async void HandleSetDefaultModuleClick(object? sender, EventArgs e)
     {
-        if (_defaultModuleComboBox.SelectedItem is not DefaultModuleOption { ModuleId: not null } option)
+        if (_generalSettings.DefaultModuleComboBox.SelectedItem is not DefaultModuleOption { ModuleId: not null } option)
         {
             return;
         }
 
-        var classId = ReadDefaultFilterValue(_defaultClassComboBox);
-        var specId = ReadDefaultFilterValue(_defaultSpecComboBox);
-        var heroTalent = ReadDefaultFilterValue(_defaultHeroTalentComboBox);
+        var classId = ReadDefaultFilterValue(_generalSettings.DefaultClassComboBox);
+        var specId = ReadDefaultFilterValue(_generalSettings.DefaultSpecComboBox);
+        var heroTalent = ReadDefaultFilterValue(_generalSettings.DefaultHeroTalentComboBox);
         var partyType = ReadDefaultPartyTypeValue();
         _uiCache.DefaultModules ??= [];
         _uiCache.DefaultModules.RemoveAll(
@@ -3168,6 +2703,7 @@ public sealed class MainForm : Form, IMessageFilter
         SaveUiCache();
         RefreshDefaultModuleSelector();
         AppendLog($"默认模块: {option.Text}");
+        _statusForm.ShowToast($"已保存默认模块：{option.Text.Replace("（当前默认）", string.Empty)}", UiToastKind.Success);
 
         if (_runtimeSession.HasSession)
         {
@@ -3180,7 +2716,7 @@ public sealed class MainForm : Form, IMessageFilter
         => comboBox.SelectedItem is DefaultFilterOption option ? option.Value : null;
 
     private string? ReadDefaultPartyTypeValue()
-        => _defaultPartyTypeComboBox.SelectedItem is DefaultPartyTypeOption option ? option.Value : null;
+        => _generalSettings.DefaultPartyTypeComboBox.SelectedItem is DefaultPartyTypeOption option ? option.Value : null;
 
     private async Task RestartRuntimeAfterSettingChangeAsync()
     {
@@ -3262,7 +2798,7 @@ public sealed class MainForm : Form, IMessageFilter
         }
 
         _isCapturingToggleKey = true;
-        _toggleKeyButton.Text = "请按任意键...";
+        _generalSettings.SetToggleKeyVisual("请按任意键… (Esc 取消)", capturing: true);
         ActiveControl = null;
         _gamepadCaptureTimer.Start();
     }
@@ -3286,6 +2822,7 @@ public sealed class MainForm : Form, IMessageFilter
                 SetToggleKeyButtonText();
                 SaveUiCache();
                 AppendLog($"已录入触发键: {_toggleKeyName}");
+                _statusForm.ShowToast($"触发键已更新为 {_toggleKeyName}", UiToastKind.Success);
                 HandleSettingCommitted(this, EventArgs.Empty);
                 return;
             }
@@ -3310,13 +2847,15 @@ public sealed class MainForm : Form, IMessageFilter
             _gamepadCaptureTimer.Stop();
             SetToggleKeyButtonText();
             AppendLog("已取消按键录入");
+            _statusForm.ShowToast("已取消触发键录入", UiToastKind.Info);
             return true;
         }
 
         if (IsUnsupportedToggleKey(key.ToString()))
         {
-            _toggleKeyButton.Text = "ALT 不支持";
+            _generalSettings.SetToggleKeyVisual("ALT 不支持", capturing: false, error: true);
             AppendLog("触发键不支持 ALT, 请重试");
+            _statusForm.ShowToast("触发键不支持 ALT，请选择其他按键", UiToastKind.Warning);
             _ = ResetCaptureButtonTextAsync();
             _isCapturingToggleKey = false;
             _gamepadCaptureTimer.Stop();
@@ -3326,8 +2865,9 @@ public sealed class MainForm : Form, IMessageFilter
         var keyName = TryMapKeyToHotkey(key);
         if (keyName is null)
         {
-            _toggleKeyButton.Text = "不支持";
+            _generalSettings.SetToggleKeyVisual("按键不支持", capturing: false, error: true);
             AppendLog("该按键暂不支持, 请重试");
+            _statusForm.ShowToast("该按键暂不支持，请重新录制", UiToastKind.Warning);
             _ = ResetCaptureButtonTextAsync();
             _isCapturingToggleKey = false;
             _gamepadCaptureTimer.Stop();
@@ -3340,6 +2880,7 @@ public sealed class MainForm : Form, IMessageFilter
         SetToggleKeyButtonText();
         SaveUiCache();
         AppendLog($"已录入触发键: {_toggleKeyName}");
+        _statusForm.ShowToast($"触发键已更新为 {_toggleKeyName}", UiToastKind.Success);
         HandleSettingCommitted(this, EventArgs.Empty);
         return true;
     }
@@ -3383,6 +2924,7 @@ public sealed class MainForm : Form, IMessageFilter
         SetToggleKeyButtonText();
         SaveUiCache();
         AppendLog($"已录入触发键: {_toggleKeyName}");
+        _statusForm.ShowToast($"触发键已更新为 {_toggleKeyName}", UiToastKind.Success);
         HandleSettingCommitted(this, EventArgs.Empty);
         return true;
     }
@@ -3487,8 +3029,8 @@ public sealed class MainForm : Form, IMessageFilter
         _uiCache.ToggleKey = _toggleKeyName;
         _uiCache.SelectedModuleId = _selectedModuleId;
         _uiCache.CaptureMethod = ReadCaptureMethod().ToString();
-        _uiCache.ScanIntervalMs = _scanIntervalSlider.Value;
-        _uiCache.LogicIntervalMs = _logicIntervalSlider.Value;
+        _uiCache.ScanIntervalMs = _generalSettings.ScanIntervalSlider.Value;
+        _uiCache.LogicIntervalMs = _generalSettings.LogicIntervalSlider.Value;
         UiCacheStore.Save(_uiCache);
     }
 
@@ -3505,13 +3047,14 @@ public sealed class MainForm : Form, IMessageFilter
         {
             BackColor = UiTheme.SurfaceRaised,
             ForeColor = UiTheme.Text,
-            Font = new Font(Font.FontFamily, 10F, FontStyle.Regular),
-            Padding = new Padding(6),
+            Font = new Font(Font.FontFamily, 9.5F, FontStyle.Regular),
+            Padding = new Padding(4),
             ShowImageMargin = false,
             ShowCheckMargin = false,
             DropShadowEnabled = true,
             Renderer = new TrayMenuRenderer()
         };
+        _trayMenu.HandleCreated += (_, _) => UiTheme.ApplyFlyoutRoundedCorners(_trayMenu.Handle);
 
         ToolStripMenuItem CreateTrayMenuItem(string text)
         {
@@ -3546,7 +3089,7 @@ public sealed class MainForm : Form, IMessageFilter
 
         _trayIcon = new NotifyIcon
         {
-            Text = "Shigure - 已关闭",
+            Text = $"{AppInfo.AppName} - 已关闭",
             Icon = _trayDefaultIcon ?? Icon ?? SystemIcons.Application,
             ContextMenuStrip = _trayMenu,
             Visible = true
@@ -3561,7 +3104,7 @@ public sealed class MainForm : Form, IMessageFilter
     }
 
     private CaptureMethod ReadCaptureMethod()
-        => _captureMethodComboBox.SelectedIndex == 1
+        => _generalSettings.SelectedCaptureMethodIndex == 1
             ? CaptureMethod.ScreenCopy
             : CaptureMethod.WindowsGraphicsCapture;
 
@@ -3694,7 +3237,7 @@ public sealed class MainForm : Form, IMessageFilter
         _trayIcon.Icon = enabled
             ? _trayEnabledIcon ?? _trayDefaultIcon ?? Icon ?? SystemIcons.Application
             : _trayDefaultIcon ?? Icon ?? SystemIcons.Application;
-        _trayIcon.Text = enabled ? "Shigure - 已开启" : "Shigure - 已关闭";
+        _trayIcon.Text = enabled ? $"{AppInfo.AppName} - 已开启" : $"{AppInfo.AppName} - 已关闭";
     }
 
     private Icon? CreateTrayIcon(Color color)
@@ -3753,7 +3296,7 @@ public sealed class MainForm : Form, IMessageFilter
 
     private void SetToggleKeyButtonText()
     {
-        _toggleKeyButton.Text = _toggleKeyName;
+        _generalSettings.SetToggleKeyVisual(_toggleKeyName, capturing: false);
     }
 
     private string? TryMapKeyToHotkey(Keys key)
@@ -3800,17 +3343,6 @@ public sealed class MainForm : Form, IMessageFilter
     {
         var key = keyName.Trim().ToUpperInvariant();
         return key is "ALT" or "MENU" or "LMENU" or "RMENU";
-    }
-
-    private static Label CreateInfoLabel(string text)
-    {
-        return new Label
-        {
-            Text = text,
-            AutoSize = true,
-            ForeColor = UiTheme.Muted,
-            Margin = new Padding(0, 0, 0, 4)
-        };
     }
 
     private void EnableDrag(Control control)
@@ -4170,33 +3702,22 @@ public sealed class MainForm : Form, IMessageFilter
 
     private void UpdateCloseBehaviorButtons()
     {
-        if (_minimizeToTrayButton is null || _exitOnCloseButton is null)
+        if (_generalSettings is null)
         {
             return;
         }
 
-        StyleLayoutButton(_minimizeToTrayButton, _closeButtonBehavior == CloseButtonBehavior.MinimizeToTray);
-        StyleLayoutButton(_exitOnCloseButton, _closeButtonBehavior == CloseButtonBehavior.Exit);
+        _generalSettings.UpdateCloseBehaviorSelection(_closeButtonBehavior == CloseButtonBehavior.Exit);
     }
 
     private void UpdateLayoutButtons()
     {
-        if (_horizontalLayoutButton is null || _verticalLayoutButton is null)
+        if (_generalSettings is null)
         {
             return;
         }
 
-        StyleLayoutButton(_horizontalLayoutButton, _mainWindowLayout == MainWindowLayout.Horizontal);
-        StyleLayoutButton(_verticalLayoutButton, _mainWindowLayout == MainWindowLayout.Vertical);
-    }
-
-    private static void StyleLayoutButton(Button button, bool selected)
-    {
-        button.BackColor = selected ? UiTheme.Accent : UiTheme.Field;
-        button.ForeColor = selected ? Color.FromArgb(10, 31, 31) : UiTheme.Text;
-        button.FlatAppearance.BorderColor = selected ? UiTheme.Accent : UiTheme.Border;
-        button.FlatAppearance.MouseOverBackColor = selected ? Color.FromArgb(112, 234, 221) : UiTheme.Hover;
-        button.FlatAppearance.MouseDownBackColor = selected ? Color.FromArgb(62, 194, 181) : UiTheme.Pressed;
+        _generalSettings.UpdateLayoutSelection(_mainWindowLayout == MainWindowLayout.Vertical);
     }
 
     private sealed class TrayMenuRenderer : ToolStripProfessionalRenderer
@@ -4215,10 +3736,15 @@ public sealed class MainForm : Form, IMessageFilter
         protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
         {
             var bounds = new Rectangle(0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
-            using var path = UiTheme.CreateRoundedRectanglePath(bounds, 10);
-            using var pen = new Pen(UiTheme.Border);
-            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            e.Graphics.DrawPath(pen, path);
+            using var pen = new Pen(UiTheme.CardBorder);
+            e.Graphics.DrawRectangle(pen, bounds);
+        }
+
+        protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
+        {
+            var y = e.Item.Height / 2;
+            using var pen = new Pen(UiTheme.Divider, 1f);
+            e.Graphics.DrawLine(pen, 10, y, Math.Max(10, e.Item.Width - 10), y);
         }
 
         protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
@@ -4228,12 +3754,21 @@ public sealed class MainForm : Form, IMessageFilter
                 return;
             }
 
-            var bounds = new Rectangle(2, 2, e.Item.Width - 4, e.Item.Height - 4);
-            var background = e.Item.ForeColor == UiTheme.Danger ? UiTheme.DangerSoft : UiTheme.Hover;
-            using var path = UiTheme.CreateRoundedRectanglePath(bounds, 7);
-            using var brush = new SolidBrush(background);
+            var bounds = new Rectangle(3, 2, e.Item.Width - 6, e.Item.Height - 4);
+            var isDanger = e.Item.ForeColor == UiTheme.Danger;
+            var background = isDanger ? UiTheme.DangerSoft : Color.FromArgb(50, 54, 62);
             e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            e.Graphics.FillPath(brush, path);
+            using (var path = UiTheme.CreateRoundedRectanglePath(bounds, 6))
+            using (var brush = new SolidBrush(background))
+            {
+                e.Graphics.FillPath(brush, path);
+            }
+
+            var barH = Math.Min(16, Math.Max(8, bounds.Height - 10));
+            var barRect = new Rectangle(bounds.Left + 2, bounds.Top + (bounds.Height - barH) / 2, 3, barH);
+            using var barPath = UiTheme.CreateRoundedRectanglePath(barRect, 1);
+            using var barBrush = new SolidBrush(isDanger ? UiTheme.Danger : UiTheme.Accent);
+            e.Graphics.FillPath(barBrush, barPath);
         }
     }
 

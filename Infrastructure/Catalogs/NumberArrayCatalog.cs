@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Shigure;
+namespace Core;
 
 internal sealed record NumberCatalogEntry(string Name, long Id, long SourceId, string? Note = null)
 {

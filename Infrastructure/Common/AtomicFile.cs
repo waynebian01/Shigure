@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Shigure;
+namespace Core;
 
 internal static class AtomicFile
 {

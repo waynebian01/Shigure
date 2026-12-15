@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Shigure;
+namespace Core;
 
 public enum ConditionNodeKind { All, Any, Not, Comparison }
 

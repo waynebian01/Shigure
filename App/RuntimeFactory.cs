@@ -1,11 +1,11 @@
-namespace Shigure;
+namespace Core;
 
-internal interface IShigureRuntimeFactory
+internal interface IRuntimeFactory
 {
-    ShigureRuntime Create(AppOptions options);
+    AppRuntime Create(AppOptions options);
 }
 
-internal sealed class ShigureRuntimeFactory : IShigureRuntimeFactory
+internal sealed class RuntimeFactory : IRuntimeFactory
 {
     private readonly Func<GameProfile, ModuleStore> _resolveModuleStore;
     private readonly ITriggerKeyState _triggerKeyState;
@@ -13,7 +13,7 @@ internal sealed class ShigureRuntimeFactory : IShigureRuntimeFactory
     private readonly ActiveGameProfile _activeProfile;
     private readonly TimeProvider _timeProvider;
 
-    public ShigureRuntimeFactory(
+    public RuntimeFactory(
         Func<GameProfile, ModuleStore> resolveModuleStore,
         ITriggerKeyState triggerKeyState,
         WowProcessLocator processLocator,
@@ -27,7 +27,7 @@ internal sealed class ShigureRuntimeFactory : IShigureRuntimeFactory
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
-    public ShigureRuntime Create(AppOptions options)
+    public AppRuntime Create(AppOptions options)
     {
         // 模块目录由启动/刷新时的依赖导入流程统一重载并过滤；这里直接使用已验证快照，
         // 避免把因宏容量超限而拒绝的磁盘模块重新带回运行时。
@@ -37,7 +37,7 @@ internal sealed class ShigureRuntimeFactory : IShigureRuntimeFactory
         var processLocator = _processLocator.ForProfile(profile, _activeProfile.ExecutablePath);
         var soundInput = new WasapiSoundInput(_timeProvider);
 
-        return new ShigureRuntime(
+        return new AppRuntime(
             options,
             options.CaptureMethod == CaptureMethod.ScreenCopy
                 ? new PixelScanner(processLocator)

@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Shigure;
+namespace Core;
 
 internal static class ModuleSpecialActions
 {

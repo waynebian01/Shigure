@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 internal sealed record GameExecutableBinding(GameProfile Profile, string ExecutablePath);
 

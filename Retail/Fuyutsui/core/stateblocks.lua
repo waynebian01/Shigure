@@ -403,7 +403,61 @@ local rgbSpellUnits = {
     ["首领5"] = "boss5",
 }
 
+local healthRgbUnits = {
+    ["状态"] = "player",
+    ["目标"] = "target",
+    ["焦点"] = "focus",
+    ["鼠标"] = "mouseover",
+    ["宠物"] = "pet",
+    ["首领1"] = "boss1",
+    ["首领2"] = "boss2",
+    ["首领3"] = "boss3",
+    ["首领4"] = "boss4",
+    ["首领5"] = "boss5",
+}
+
+local healthRgbFieldApis = {
+    ["当前生命值"] = "UnitHealth",
+    ["最大生命值"] = "UnitHealthMax",
+    ["治疗预估"] = "UnitGetIncomingHeals",
+    ["治疗吸收"] = "UnitGetTotalHealAbsorbs",
+}
+
+-- 正式服生命类绝对值统一编码为 value >> 8（÷256，上限 0xFFFFFFFF 约 42.9 亿），
+-- 由读取端换算为千单位；秘密值直接经 |cFF%08X 截高 24 位绘制，不依赖 Curve:Evaluate。
+local function WriteScaledHealthRgb(self, index, value)
+    if not issecretvalue(value) then
+        local scaled = 0
+        if type(value) == "number" and value == value then
+            scaled = math.floor(math.max(0, math.min(value, 0xFFFFFFFF)) / 256)
+        end
+        self:ClearRgbSpellPixel(index)
+        self:CreateNumberTexture(index, scaled)
+        return
+    end
+    if not self:RefreshRgbScaled256Pixel(index, value) then
+        self:ClearRgbSpellPixel(index)
+        self:CreateNumberTexture(index, 0)
+    end
+end
+
 function Fuyutsui:UpdateStateBlock(category, name)
+    local healthUnit = healthRgbUnits[category]
+    local healthApiName = healthUnit and healthRgbFieldApis[name]
+    if healthApiName then
+        local key = category == "状态" and name or (category .. name)
+        local index = self.blocks and self.blocks.state and self.blocks.state[key]
+        if index then
+            local api = _G[healthApiName]
+            local value = 0
+            if type(api) == "function" and UnitExists(healthUnit) then
+                local ok, raw = pcall(api, healthUnit)
+                if ok then value = raw end
+            end
+            WriteScaledHealthRgb(self, index, value)
+        end
+        return
+    end
     if category == "特殊" and (name == "主手临时附魔" or name == "副手临时附魔") then
         local index = self.blocks and self.blocks.state and self.blocks.state[name]
         if not index then return end

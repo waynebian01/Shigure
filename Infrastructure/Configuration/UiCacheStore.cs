@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Shigure;
+namespace Core;
 
 internal static class UiCacheStore
 {

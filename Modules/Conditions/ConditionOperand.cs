@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Shigure;
+namespace Core;
 
 // 显式区分右侧字段引用与文本常量，避免同名文本被当成字段。
 internal static class ConditionOperand

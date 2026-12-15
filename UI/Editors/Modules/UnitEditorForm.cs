@@ -1,12 +1,12 @@
 using System.Drawing;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 队友单位、数量与平均血量字段的编辑弹窗：按类别动态显隐筛选控件。
 /// 队友单位、队友/敌人数量与平均血量均共用 <see cref="CountFilterEditorControl"/>。
 /// </summary>
-public sealed class UnitEditorForm : Form
+public sealed class UnitEditorForm : UiFluentDialogForm
 {
     private const int RowWidth = 800;
     private const int LegacyClientWidth = RowWidth + 36;
@@ -383,6 +383,7 @@ public sealed class UnitEditorForm : Form
         _paramPanel.Controls.Add(_targetAuraRow, 0, 1);
         _paramPanel.Controls.Add(_countFilterSection, 0, 2);
         ApplyParamRowStyles();
+        InstallFluentChrome(resizable: true, allowMaximize: true);
     }
 
     private void ApplyParamRowStyles()
@@ -796,7 +797,7 @@ public sealed class UnitEditorForm : Form
         var name = _nameBox.Text.Trim();
         if (!ValidateName(name, out var message))
         {
-            MessageBox.Show(message, "Shigure", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show(message, AppInfo.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
@@ -804,7 +805,7 @@ public sealed class UnitEditorForm : Form
         {
             if (!_countFilterEditor.TryValidate(out var averageFilterMessage))
             {
-                MessageBox.Show(averageFilterMessage, "Shigure", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                UiContentDialog.Show(averageFilterMessage, AppInfo.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -817,7 +818,7 @@ public sealed class UnitEditorForm : Form
         {
             if (!_countFilterEditor.TryValidate(out var filterMessage))
             {
-                MessageBox.Show(filterMessage, "Shigure", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                UiContentDialog.Show(filterMessage, AppInfo.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -830,7 +831,7 @@ public sealed class UnitEditorForm : Form
         {
             if (!_countFilterEditor.TryValidate(out var filterMessage))
             {
-                MessageBox.Show(filterMessage, "Shigure", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                UiContentDialog.Show(filterMessage, AppInfo.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -841,7 +842,7 @@ public sealed class UnitEditorForm : Form
 
         if (!_countFilterEditor.TryValidate(out var unitFilterMessage))
         {
-            MessageBox.Show(unitFilterMessage, "Shigure", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show(unitFilterMessage, AppInfo.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
@@ -850,13 +851,13 @@ public sealed class UnitEditorForm : Form
         {
             if (string.Equals(valueName, name, StringComparison.OrdinalIgnoreCase))
             {
-                MessageBox.Show("值名称不能与名称相同。", "Shigure", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                UiContentDialog.Show("值名称不能与名称相同。", AppInfo.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             if (!ValidateName(valueName, out var valueMessage))
             {
-                MessageBox.Show($"值名称: {valueMessage}", "Shigure", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                UiContentDialog.Show($"值名称: {valueMessage}", AppInfo.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
         }
@@ -876,13 +877,13 @@ public sealed class UnitEditorForm : Form
     {
         if (!IsSelectionModeValid(unit.TargetField, unit.SelectionMode))
         {
-            MessageBox.Show("目标选择与查找的单位不匹配。", "Shigure", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show("目标选择与查找的单位不匹配。", AppInfo.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
 
         if (unit.TargetField == UnitTargetFieldKind.Aura && unit.TargetAuraSpellId is not > 0)
         {
-            MessageBox.Show("请选择目标光环。", "Shigure", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show("请选择目标光环。", AppInfo.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
 

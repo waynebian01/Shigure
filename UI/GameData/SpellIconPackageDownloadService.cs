@@ -3,7 +3,7 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json;
 
-namespace Shigure;
+namespace Core;
 
 internal sealed record SpellIconDownloadProgress(string Message, int? Percentage = null);
 
@@ -35,7 +35,7 @@ internal sealed class SpellIconPackageDownloadService : IDisposable
     internal SpellIconPackageDownloadService(HttpClient httpClient)
     {
         _httpClient = httpClient;
-        _httpClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Shigure", "1.0"));
+        _httpClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue(AppInfo.AppName, "1.0"));
     }
 
     public async Task<SpellIconDownloadResult> UpdateAsync(
@@ -476,7 +476,7 @@ internal sealed class SpellIconPackageDownloadService : IDisposable
             var version = typeof(SpellIconPackageDownloadService).Assembly.GetName().Version;
             if (version is null || version.Build < 0 || version.Revision < 0)
             {
-                return "1.2.2.0";
+                return "1.2.3.0";
             }
 
             return $"{version.Major}.{version.Minor}.{version.Build}.{version.Revision}";

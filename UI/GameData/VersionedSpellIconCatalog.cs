@@ -2,7 +2,7 @@ using System.Drawing;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 技能/物品名称与 ID 到图标的只读目录。完整目录只来自外置数据包；数据包缺失或

@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 /// <summary>正式服时间轴固定五个事件，每个事件占用两格技能 ID 和一格剩余时间。</summary>
 internal static class EncounterTimelineStateLayout

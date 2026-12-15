@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 
-namespace Shigure;
+namespace Core;
 
 internal static partial class UiCascadingMenu
 {

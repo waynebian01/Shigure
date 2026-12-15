@@ -1,7 +1,7 @@
 using System.Collections.Frozen;
 using System.Collections.ObjectModel;
 
-namespace Shigure;
+namespace Core;
 
 public sealed class GameState
 {
@@ -47,6 +47,11 @@ public sealed class GameState
             ? nameplates
             : FrozenDictionary<string, IReadOnlyDictionary<string, object?>>.Empty;
 
+    public IReadOnlyDictionary<long, int> TraitRanks =>
+        Values.TryGetValue("$traitRanks", out var value) && value is IReadOnlyDictionary<long, int> ranks
+            ? ranks
+            : FrozenDictionary<long, int>.Empty;
+
     // UI 快照与运行状态完全脱离；嵌套集合不再被后续逻辑修改。
     internal GameState CreateSnapshot() => new(Values.ToDictionary(pair => pair.Key, pair => SnapshotValue(pair.Value), StringComparer.Ordinal));
     private static IReadOnlyDictionary<string, T> ReadOnlyCopy<T>(IEnumerable<KeyValuePair<string, T>> values)
@@ -60,6 +65,7 @@ public sealed class GameState
             new KeyValuePair<string, object?>(pair.Key, SnapshotValue(pair.Value)))),
         IReadOnlyDictionary<string, string> strings => ReadOnlyCopy(strings),
         IReadOnlyDictionary<string, int> numbers => ReadOnlyCopy(numbers),
+        IReadOnlyDictionary<long, int> traitRanks => new ReadOnlyDictionary<long, int>(traitRanks.ToDictionary(pair => pair.Key, pair => pair.Value)),
         IReadOnlyDictionary<string, long> ids => ReadOnlyCopy(ids),
         IReadOnlyDictionary<string, string[]> aliases => ReadOnlyCopy(aliases.Select(pair =>
             new KeyValuePair<string, string[]>(pair.Key, pair.Value.ToArray()))),

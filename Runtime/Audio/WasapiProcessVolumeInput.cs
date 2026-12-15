@@ -4,7 +4,7 @@ using System.Runtime.ExceptionServices;
 using NAudio.CoreAudioApi;
 using NAudio.CoreAudioApi.Interfaces;
 
-namespace Shigure;
+namespace Core;
 
 // 只缓存会话对象，不缓存峰值；每次发送相关采样仍核对目标窗口。
 internal sealed class WasapiProcessVolumeInput(WowProcessLocator processLocator) : IRuntimeVolumeInput

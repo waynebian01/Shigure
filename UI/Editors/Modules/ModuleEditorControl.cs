@@ -3,7 +3,7 @@ using System.Drawing;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace Shigure;
+namespace Core;
 
 public sealed partial class ModuleEditorControl : UserControl
 {
@@ -20,6 +20,8 @@ public sealed partial class ModuleEditorControl : UserControl
     private ConditionFieldCatalog _fieldCatalog;
     private KeymapCatalog _keymapCatalog;
     private readonly ModuleListBox _moduleList = new();
+    private readonly TextBox _moduleSearchBox = new UiThemedTextBox();
+    private readonly UiStatusPill _moduleCountPill = new() { AutoSize = true, ShowDot = false };
     private readonly TextBox _nameBox = new UiThemedTextBox();
     private readonly TextBox _authorBox = new UiThemedTextBox();
     private readonly TextBox _recommendedTalentBox = new UiThemedTextBox();
@@ -185,6 +187,7 @@ public sealed partial class ModuleEditorControl : UserControl
     }
 
     internal bool HasUnsavedChanges => _editing.Module is not null && _editing.HasChanges(CaptureEditorFingerprint());
+    internal event Action<string, UiToastKind>? ToastRequested;
 
     internal void UseModuleStore(ModuleStore store)
     {
@@ -510,12 +513,41 @@ public sealed partial class ModuleEditorControl : UserControl
         {
             Dock = DockStyle.Fill,
             BackColor = UiTheme.Surface,
-            Padding = new Padding(UiTheme.CardPadding),
+            Padding = new Padding(12),
             Margin = new Padding(0, 0, UiTheme.PageGap, UiTheme.PageGap),
             ColumnCount = 1,
-            RowCount = 1
+            RowCount = 2
         };
+        sidebar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        sidebar.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
         sidebar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var searchHeader = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Color.Transparent,
+            ColumnCount = 2,
+            RowCount = 1,
+            Margin = new Padding(0, 0, 0, 8),
+            Padding = Padding.Empty
+        };
+        searchHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        searchHeader.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        searchHeader.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        _moduleSearchBox.PlaceholderText = "搜索模块名称或作者…";
+        _moduleSearchBox.TextChanged += (_, _) => ApplyModuleClassFilter(preserveSelection: true);
+        var searchField = new UiRoundedTextField(_moduleSearchBox)
+        {
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 0, 8, 0)
+        };
+        _moduleCountPill.Anchor = AnchorStyles.Right;
+        _moduleCountPill.Font = UiTheme.CreateMonoFont(8.25F, FontStyle.Bold);
+        _moduleCountPill.UpdateState("0", StatusPillTone.Neutral, showDot: false);
+        searchHeader.Controls.Add(searchField, 0, 0);
+        searchHeader.Controls.Add(_moduleCountPill, 1, 0);
+        sidebar.Controls.Add(searchHeader, 0, 0);
 
         _moduleList.Dock = DockStyle.Fill;
         UiTheme.StyleListBox(
@@ -548,7 +580,7 @@ public sealed partial class ModuleEditorControl : UserControl
                     : null);
         };
         _moduleList.MouseLeave += (_, _) => hoveredModuleIndex = -1;
-        sidebar.Controls.Add(_moduleList, 0, 0);
+        sidebar.Controls.Add(_moduleList, 0, 1);
         return sidebar;
     }
 
@@ -571,7 +603,11 @@ public sealed partial class ModuleEditorControl : UserControl
         _reloadButton = UiTheme.CreateButton("刷新", UiTheme.ButtonKind.Secondary);
         StyleModuleFooterButton(_reloadButton);
         _reloadButton.Dock = DockStyle.Fill;
-        _reloadButton.Click += async (_, _) => await RunModuleCommandAsync(_modulesReloadRequested);
+        _reloadButton.Click += async (_, _) =>
+        {
+            await RunModuleCommandAsync(_modulesReloadRequested);
+            ToastRequested?.Invoke("模块列表已刷新", UiToastKind.Info);
+        };
         _pathToolTip.SetToolTip(_reloadButton, "重新加载模块列表 (F5)");
 
         var getModulesButton = UiTheme.CreateExternalLinkButton(
@@ -601,9 +637,9 @@ public sealed partial class ModuleEditorControl : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
+            UiContentDialog.Show(
                 $"无法打开模块网站: {ex.Message}",
-                "Shigure",
+                AppInfo.AppName,
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);
         }
@@ -969,16 +1005,22 @@ public sealed partial class ModuleEditorControl : UserControl
         row.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
 
         row.Controls.Add(CreateLabel("名称"), 0, 0);
-        UiTheme.StyleTextBox(_nameBox);
-        _nameBox.Dock = DockStyle.Fill;
-        _nameBox.Margin = new Padding(0, 6, 0, 0);
-        row.Controls.Add(_nameBox, 1, 0);
+        _nameBox.PlaceholderText = "输入模块名称";
+        var nameField = new UiRoundedTextField(_nameBox)
+        {
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 3, 0, 3)
+        };
+        row.Controls.Add(nameField, 1, 0);
 
         row.Controls.Add(CreateLabel("作者"), 0, 1);
-        UiTheme.StyleTextBox(_authorBox);
-        _authorBox.Dock = DockStyle.Fill;
-        _authorBox.Margin = new Padding(0, 6, 0, 0);
-        row.Controls.Add(_authorBox, 1, 1);
+        _authorBox.PlaceholderText = "可选作者署名";
+        var authorField = new UiRoundedTextField(_authorBox)
+        {
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 3, 0, 3)
+        };
+        row.Controls.Add(authorField, 1, 1);
 
         return row;
     }
@@ -1073,11 +1115,13 @@ public sealed partial class ModuleEditorControl : UserControl
         recommendedTalentLabel.TextAlign = ContentAlignment.MiddleLeft;
         recommendedTalentLabel.Margin = Padding.Empty;
         recommendedTalentRow.Controls.Add(recommendedTalentLabel, 0, 0);
-        UiTheme.StyleTextBox(_recommendedTalentBox);
-        // 与标签同处固定行高内 Dock.Fill；仅输入框下移 4px，标签位置不变。
-        _recommendedTalentBox.Dock = DockStyle.Fill;
-        _recommendedTalentBox.Margin = new Padding(0, 10, 0, 0);
-        recommendedTalentRow.Controls.Add(_recommendedTalentBox, 1, 0);
+        _recommendedTalentBox.PlaceholderText = "粘贴推荐天赋代码或说明（仅用于展示）";
+        var talentField = new UiRoundedTextField(_recommendedTalentBox)
+        {
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 4, 0, 2)
+        };
+        recommendedTalentRow.Controls.Add(talentField, 1, 0);
         row.Controls.Add(recommendedTalentRow, 0, 1);
         row.SetColumnSpan(recommendedTalentRow, columnCount);
 
@@ -1368,6 +1412,13 @@ public sealed partial class ModuleEditorControl : UserControl
         _rulesGrid.DragLeave += (_, _) => ClearDragIndicator();
         _rulesGrid.Paint += OnRulesGridPaint;
         _rulesGrid.DataError += (_, e) => e.ThrowException = false;
+        _rulesGrid.CurrentCellDirtyStateChanged += (_, _) =>
+        {
+            if (_rulesGrid.IsCurrentCellDirty && _rulesGrid.CurrentCell is DataGridViewCheckBoxCell)
+            {
+                _rulesGrid.CommitEdit(DataGridViewDataErrorContexts.Commit);
+            }
+        };
         _rulesGrid.CellValueChanged += OnRulesGridCellValueChanged;
         _rulesGrid.HandleCreated += (_, _) => SetCompactRulePrefixColumns();
         SetCompactRulePrefixColumns();
@@ -2831,7 +2882,7 @@ public sealed partial class ModuleEditorControl : UserControl
             .Where(field => (field.Type is ConditionFieldType.Int or ConditionFieldType.Number
                     || field.Type == ConditionFieldType.Bool && field.Category == ConditionFieldCategory.Custom)
                 && field.Category is ConditionFieldCategory.State or ConditionFieldCategory.DynamicUnit
-                    or ConditionFieldCategory.DynamicValue or ConditionFieldCategory.Shigure or ConditionFieldCategory.Custom)
+                    or ConditionFieldCategory.DynamicValue or ConditionFieldCategory.Builtin or ConditionFieldCategory.Custom)
             .Select(field => field.Name)
             .Where(name => !string.IsNullOrWhiteSpace(name))
             .ToList();
@@ -3595,6 +3646,9 @@ public sealed partial class ModuleEditorControl : UserControl
         _rulesGrid.EndEdit();
         _relaxedRuleView = !_relaxedRuleView;
         ApplyRuleViewMode();
+        ToastRequested?.Invoke(
+            _relaxedRuleView ? "规则表已切换为宽松视图" : "规则表已切换为紧缩视图",
+            UiToastKind.Info);
     }
 
     private void ApplyRuleViewMode()
@@ -5054,9 +5108,9 @@ public sealed partial class ModuleEditorControl : UserControl
 
         if (string.IsNullOrWhiteSpace(field) && !string.IsNullOrWhiteSpace(formula))
         {
-            MessageBox.Show(
+            UiContentDialog.Show(
                 "请先填写公式动态数值的“数值名称”，或在公式中写成“名称 = 表达式”。",
-                "Shigure",
+                AppInfo.AppName,
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);
         }
@@ -5228,43 +5282,43 @@ public sealed partial class ModuleEditorControl : UserControl
         var fields = new List<ConditionField>(_fieldCatalog.GetFields(classId, specId));
         var seen = new HashSet<string>(fields.Select(field => field.Name), StringComparer.Ordinal);
 
-        if (includeRuleSettings && seen.Add(ShigureConditionFields.Delay))
+        if (includeRuleSettings && seen.Add(BuiltinConditionFields.Delay))
         {
             fields.Add(new ConditionField(
-                ShigureConditionFields.Delay,
+                BuiltinConditionFields.Delay,
                 "延迟 (ms)",
                 ConditionFieldType.Int,
-                ConditionFieldCategory.Shigure));
+                ConditionFieldCategory.Builtin));
         }
 
-        if (includeRuleSettings && seen.Add(ShigureConditionFields.LogicDelay))
+        if (includeRuleSettings && seen.Add(BuiltinConditionFields.LogicDelay))
         {
             fields.Add(new ConditionField(
-                ShigureConditionFields.LogicDelay,
+                BuiltinConditionFields.LogicDelay,
                 "逻辑延迟 (ms)",
                 ConditionFieldType.Int,
-                ConditionFieldCategory.Shigure));
+                ConditionFieldCategory.Builtin));
         }
 
-        if (includeRuleSettings && seen.Add(ShigureConditionFields.ContinueLogic))
+        if (includeRuleSettings && seen.Add(BuiltinConditionFields.ContinueLogic))
         {
             fields.Add(new ConditionField(
-                ShigureConditionFields.ContinueLogic,
+                BuiltinConditionFields.ContinueLogic,
                 "继续逻辑",
                 ConditionFieldType.Bool,
-                ConditionFieldCategory.Shigure));
+                ConditionFieldCategory.Builtin));
         }
 
-        if (includeRuleSettings && seen.Add(ShigureConditionFields.HitDelay))
+        if (includeRuleSettings && seen.Add(BuiltinConditionFields.HitDelay))
         {
-            fields.Add(new ConditionField(ShigureConditionFields.HitDelay, "延迟命中 (ms)",
-                ConditionFieldType.Int, ConditionFieldCategory.Shigure));
+            fields.Add(new ConditionField(BuiltinConditionFields.HitDelay, "延迟命中 (ms)",
+                ConditionFieldType.Int, ConditionFieldCategory.Builtin));
         }
 
-        if (includeRuleSettings && seen.Add(ShigureConditionFields.MatchDelay))
+        if (includeRuleSettings && seen.Add(BuiltinConditionFields.MatchDelay))
         {
-            fields.Add(new ConditionField(ShigureConditionFields.MatchDelay, "持续命中 (ms)",
-                ConditionFieldType.Int, ConditionFieldCategory.Shigure));
+            fields.Add(new ConditionField(BuiltinConditionFields.MatchDelay, "持续命中 (ms)",
+                ConditionFieldType.Int, ConditionFieldCategory.Builtin));
         }
 
         foreach (var unit in _units)
@@ -5373,6 +5427,7 @@ public sealed partial class ModuleEditorControl : UserControl
         _pathLabel.Margin = new Padding(0, 0, 16, 0);
         _pathLabel.ForeColor = UiTheme.Muted;
         _pathLabel.BackColor = row.FillColor;
+        _pathLabel.Font = UiTheme.CreateMonoFont(8.5F);
         _pathLabel.TextAlign = ContentAlignment.MiddleLeft;
         _pathLabel.AutoEllipsis = true;
         _pathLabel.TextChanged += (_, _) => _pathToolTip.SetToolTip(_pathLabel, _pathLabel.Text);
@@ -5471,9 +5526,9 @@ public sealed partial class ModuleEditorControl : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
+            UiContentDialog.Show(
                 $"无法打开模块文件夹：{ex.Message}",
-                "Shigure",
+                AppInfo.AppName,
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);
         }
@@ -5507,9 +5562,26 @@ public sealed partial class ModuleEditorControl : UserControl
     private void ApplyModuleClassFilter(bool preserveSelection)
     {
         var selectedId = preserveSelection ? _editing.Module?.Id : null;
-        _modules = _filterClassId is { } classId
-            ? _allModules.Where(module => module.Match.ClassId == classId).ToList()
-            : _allModules.ToList();
+        var query = _moduleSearchBox.Text.Trim();
+        IEnumerable<ModuleDefinition> filtered = _filterClassId is { } classId
+            ? _allModules.Where(module => module.Match.ClassId == classId)
+            : _allModules;
+        if (!string.IsNullOrEmpty(query))
+        {
+            filtered = filtered.Where(module =>
+                module.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || (!string.IsNullOrWhiteSpace(module.Author)
+                    && module.Author.Contains(query, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        _modules = filtered.ToList();
+        var countText = string.IsNullOrEmpty(query) && _filterClassId is null
+            ? $"{_modules.Count} 个"
+            : $"{_modules.Count}/{_allModules.Count}";
+        _moduleCountPill.UpdateState(
+            countText,
+            !string.IsNullOrEmpty(query) && _modules.Count == 0 ? StatusPillTone.Warning : StatusPillTone.Neutral,
+            showDot: false);
 
         _moduleList.BeginUpdate();
         try
@@ -5713,7 +5785,7 @@ public sealed partial class ModuleEditorControl : UserControl
         {
             if (!IsDisposed)
             {
-                MessageBox.Show(ex.Message, "模块操作失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                UiContentDialog.Show(ex.Message, "模块操作失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
         finally
@@ -5735,7 +5807,7 @@ public sealed partial class ModuleEditorControl : UserControl
         }
         catch (InvalidOperationException ex)
         {
-            MessageBox.Show(ex.Message, "Shigure", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show(ex.Message, AppInfo.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
@@ -5746,6 +5818,7 @@ public sealed partial class ModuleEditorControl : UserControl
             _moduleList.SelectedIndex = index;
         }
 
+        ToastRequested?.Invoke($"已新建模块「{module.Name}」", UiToastKind.Success);
         await _runtimeRestartRequested();
     }
 
@@ -5770,7 +5843,7 @@ public sealed partial class ModuleEditorControl : UserControl
         }
         catch (InvalidOperationException ex)
         {
-            MessageBox.Show(ex.Message, "Shigure", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show(ex.Message, AppInfo.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
@@ -5785,7 +5858,11 @@ public sealed partial class ModuleEditorControl : UserControl
 
         if (!string.IsNullOrWhiteSpace(dependencyWarning))
         {
-            MessageBox.Show(dependencyWarning, "模块已保存", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            UiContentDialog.Show(dependencyWarning, "模块已保存", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        else
+        {
+            ToastRequested?.Invoke($"已保存模块「{saved.Name}」", UiToastKind.Success);
         }
 
         await _runtimeRestartRequested();
@@ -5878,6 +5955,12 @@ public sealed partial class ModuleEditorControl : UserControl
             await _runtimeRestartRequested();
         }
 
+        if (errors.Count == 0 && warnings.Count == 0)
+        {
+            ToastRequested?.Invoke($"已批量保存 {savedCount}/{modules.Count} 个模块", UiToastKind.Success);
+            return;
+        }
+
         var message = $"已保存 {savedCount}/{modules.Count} 个模块。";
         if (errors.Count > 0)
         {
@@ -5887,7 +5970,7 @@ public sealed partial class ModuleEditorControl : UserControl
         {
             message += "\n\n依赖提示：\n" + string.Join("\n", warnings);
         }
-        MessageBox.Show(message, "保存所有模块", MessageBoxButtons.OK,
+        UiContentDialog.Show(message, "保存所有模块", MessageBoxButtons.OK,
             errors.Count > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
     }
 
@@ -5898,9 +5981,10 @@ public sealed partial class ModuleEditorControl : UserControl
             return;
         }
 
-        var result = MessageBox.Show(
-            $"删除模块“{_editing.Module.Name}”？",
-            "Shigure",
+        var deletedName = _editing.Module.Name;
+        var result = UiContentDialog.Show(
+            $"删除模块“{deletedName}”？",
+            AppInfo.AppName,
             MessageBoxButtons.YesNo,
             MessageBoxIcon.Warning);
         if (result != DialogResult.Yes)
@@ -5910,6 +5994,7 @@ public sealed partial class ModuleEditorControl : UserControl
 
         _moduleStore.Delete(_editing.Module);
         LoadModules(reloadStore: false);
+        ToastRequested?.Invoke($"已删除模块「{deletedName}」", UiToastKind.Info);
         await _runtimeRestartRequested();
     }
 
@@ -5924,7 +6009,7 @@ public sealed partial class ModuleEditorControl : UserControl
         module.Name = string.IsNullOrWhiteSpace(_nameBox.Text) ? "新模块" : _nameBox.Text.Trim();
         module.Author = _authorBox.Text.Trim();
         module.RecommendedTalent = _recommendedTalentBox.Text.Trim();
-        // 保存时记录当前 Shigure 版本。
+        // 保存时记录当前程序版本。
         module.Version = AppInfo.Version;
         module.Match = new ModuleMatch
         {
@@ -5942,7 +6027,7 @@ public sealed partial class ModuleEditorControl : UserControl
         module.AverageHealthFields = _averageHealthFields.Select(field => field.Clone()).ToList();
         if (!TryReadValueAdjustments(out var valueAdjustments, out var adjustmentError))
         {
-            MessageBox.Show(adjustmentError, "Shigure", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show(adjustmentError, AppInfo.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
 
@@ -5952,18 +6037,18 @@ public sealed partial class ModuleEditorControl : UserControl
         foreach (var (name, groups) in GetDynamicFilters(module))
         {
             if (stages.FilterError(groups) is not { } stageError) continue;
-            MessageBox.Show($"动态数值“{name}”：{stageError}", "Shigure", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show($"动态数值“{name}”：{stageError}", AppInfo.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
         if (!TryReadAplRules(module, out var rulesError))
         {
-            MessageBox.Show(rulesError, "Shigure", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show(rulesError, AppInfo.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
 
         if (!ModuleEditorValidation.TryValidateNumberArrayReferences(module, out var arrayError))
         {
-            MessageBox.Show(arrayError, "Shigure", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show(arrayError, AppInfo.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
 
@@ -6102,9 +6187,9 @@ public sealed partial class ModuleEditorControl : UserControl
         reserved.UnionWith(_numberArrays.Select(array => array.Name));
         reserved.UnionWith(adjustments.Where(adjustment => !string.IsNullOrWhiteSpace(adjustment.Formula))
             .Select(adjustment => adjustment.Field));
-        reserved.UnionWith(new[] { ShigureConditionFields.Delay, ShigureConditionFields.LogicDelay,
-            ShigureConditionFields.HitDelay, ShigureConditionFields.MatchDelay,
-            ShigureConditionFields.ContinueLogic, ShigureConditionFields.TotalCombatTimeSeconds,
+        reserved.UnionWith(new[] { BuiltinConditionFields.Delay, BuiltinConditionFields.LogicDelay,
+            BuiltinConditionFields.HitDelay, BuiltinConditionFields.MatchDelay,
+            BuiltinConditionFields.ContinueLogic, BuiltinConditionFields.TotalCombatTimeSeconds,
             "延迟 (ms)", "逻辑延迟 (ms)", "延迟命中 (ms)", "持续命中 (ms)", "继续逻辑", "true", "false", "null", "nil" });
         var customNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var customTypes = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);

@@ -95,6 +95,7 @@ function Shingen:InitializeSpecializationState()
     self:UpdateStateBlock("状态", "职业")
     self:UpdateStateBlock("状态", "专精")
     self:UpdateStateBlock("特殊", "倒数")
+    self:UpdateStateBlock("特殊", "在背后")
 end
 
 function Shingen:RebuildSpecializationState()

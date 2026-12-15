@@ -98,6 +98,12 @@ function Shingen:OnEnable()
     self:RegisterEvent("CHALLENGE_MODE_COMPLETED")
     self:RegisterEvent("CHALLENGE_MODE_RESET")
     self:RegisterEvent("PLAYER_TALENT_UPDATE")
+    if not C_EventUtils or C_EventUtils.IsEventValid("TRAIT_CONFIG_UPDATED") then
+        self:RegisterEvent("TRAIT_CONFIG_UPDATED")
+    end
+    if not C_EventUtils or C_EventUtils.IsEventValid("TRAIT_TREE_CHANGED") then
+        self:RegisterEvent("TRAIT_TREE_CHANGED")
+    end
     self:RegisterEvent("PLAYER_DEAD")
     self:RegisterEvent("PLAYER_ALIVE")
     self:RegisterEvent("PLAYER_UNGHOST")
@@ -157,6 +163,8 @@ function Shingen:OnEnable()
     self:RegisterEvent("ITEM_COUNT_CHANGED")
     self:RegisterEvent("BAG_UPDATE")
     self:RegisterEvent("PLAYERBANKSLOTS_CHANGED")
+    self:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+    self:RegisterEvent("GET_ITEM_INFO_RECEIVED")
     self:RegisterEvent("ENCOUNTER_TIMELINE_EVENT_ADDED")
     self:RegisterEvent("ENCOUNTER_TIMELINE_EVENT_REMOVED")
     self:RegisterEvent("ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED")

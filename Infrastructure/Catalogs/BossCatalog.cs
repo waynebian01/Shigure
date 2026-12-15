@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Shigure;
+namespace Core;
 
 internal sealed record BossCatalogEntry(
     string Name, int Id, int SourceId, int InstanceId, string InstanceName,

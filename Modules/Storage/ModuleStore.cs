@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
-namespace Shigure;
+namespace Core;
 
 public sealed class ModuleStore
 {

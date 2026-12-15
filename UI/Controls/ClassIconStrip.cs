@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 顶部横向职业图标条：图标固定尺寸、自左向右顺序排布（不均分整行）。
@@ -304,7 +304,7 @@ internal sealed class ClassIconStrip : Panel
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             }
 
-            using var border = new Pen(_selected ? UiTheme.Accent : UiTheme.Border);
+            using var border = new Pen(_selected ? UiTheme.Accent : _hovered ? UiTheme.CardTopHighlight : UiTheme.Border, _selected ? 2f : 1f);
             g.DrawPath(border, shape);
         }
     }

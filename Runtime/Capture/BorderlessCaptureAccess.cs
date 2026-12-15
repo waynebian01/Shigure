@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using Windows.Graphics.Capture;
 using Windows.Security.Authorization.AppCapabilityAccess;
 
-namespace Shigure;
+namespace Core;
 
 internal enum BorderlessCaptureAccessState
 {

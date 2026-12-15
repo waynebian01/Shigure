@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Shigure;
+namespace Core;
 
 internal enum ModuleComputationStage
 {

@@ -6,6 +6,16 @@ local state = Shingen.state
 local playerCountdownTicker = nil
 local playerCountdownRemaining = 0
 local swingDeadlines = {}
+local eagleDeadlines = { 0, 0 }
+local behindTargetTimer = nil
+
+function Shingen:GetEaglePixels()
+    local now = GetTime()
+    local first = math.max(0, eagleDeadlines[1] - now)
+    local second = math.max(0, eagleDeadlines[2] - now)
+    local count = (first > 0 and 1 or 0) + (second > 0 and 1 or 0)
+    return count / 255, math.max(first, second) / 25.5
+end
 
 function Shingen:GetSwingRemainingPixel(swingType)
     local deadline = swingDeadlines[swingType]
@@ -27,6 +37,7 @@ end
 function Shingen:STOP_AUTOREPEAT_SPELL()
     swingDeadlines[2] = nil
 end
+
 local COMBAT_UNIT_REFRESH_ORDER = {
     "target",
     "focus",
@@ -36,6 +47,39 @@ local COMBAT_UNIT_REFRESH_ORDER = {
     "boss3",
     "boss4",
     "boss5",
+}
+
+local HEALTH_RGB_CATEGORIES = {
+    { "状态", "" },
+    { "目标", "目标" },
+    { "焦点", "焦点" },
+    { "鼠标", "鼠标" },
+    { "宠物", "宠物" },
+    { "首领1", "首领1" },
+    { "首领2", "首领2" },
+    { "首领3", "首领3" },
+    { "首领4", "首领4" },
+    { "首领5", "首领5" },
+}
+
+local HEALTH_RGB_FIELD_NAMES = {
+    "当前生命值",
+    "最大生命值",
+    "治疗预估",
+    "治疗吸收",
+}
+
+local UNIT_TO_HEALTH_CATEGORY = {
+    player = "状态",
+    target = "目标",
+    focus = "焦点",
+    mouseover = "鼠标",
+    pet = "宠物",
+    boss1 = "首领1",
+    boss2 = "首领2",
+    boss3 = "首领3",
+    boss4 = "首领4",
+    boss5 = "首领5",
 }
 
 -- 配置切换后一次性生成轮询需求；事件维护的基础状态仍沿用原路径。
@@ -61,11 +105,41 @@ function Shingen:RebuildPixelUpdateNeeds()
     needs.knights = fields["天启骑士数量"] ~= nil
     needs.combatDuration = Any("", { "战斗时间", "战斗计时(秒)", "战斗计时(分)" })
     needs.weaponEnchant = Any("", { "主手临时附魔", "副手临时附魔" })
+    local equipped = self.blocks and self.blocks.equippedItems
+    needs.equippedItemEnchant = equipped ~= nil
+        and ((equipped[16] and equipped[16].enchantInfo ~= nil)
+            or (equipped[17] and equipped[17].enchantInfo ~= nil))
     needs.powerRegen = false
     for name in pairs(fields) do
-        if name:match("基础恢复$") or name:match("施法恢复$") then needs.powerRegen = true; break end
+        if name:match("基础恢复$") or name:match("施法恢复$") then
+            needs.powerRegen = true; break
+        end
     end
+    local rawValueFields = {}
+    for _, entry in ipairs(HEALTH_RGB_CATEGORIES) do
+        local category, prefix = entry[1], entry[2]
+        for _, fieldName in ipairs(HEALTH_RGB_FIELD_NAMES) do
+            if fields[prefix .. fieldName] then
+                rawValueFields[#rawValueFields + 1] = { category, fieldName }
+            end
+        end
+    end
+    for _, fieldName in ipairs({ "当前法力值", "最大法力值" }) do
+        if fields[fieldName] then
+            rawValueFields[#rawValueFields + 1] = { "能量", fieldName }
+        end
+    end
+    needs.rawValueFields = rawValueFields
     self.pixelUpdateNeeds = needs
+end
+
+function Shingen:RefreshRawValueStateBlocks()
+    local list = self.pixelUpdateNeeds and self.pixelUpdateNeeds.rawValueFields
+    if not list then return end
+    for i = 1, #list do
+        local item = list[i]
+        self:UpdateStateBlock(item[1], item[2])
+    end
 end
 
 local function SyncPlayerCountdownPixel()
@@ -147,10 +221,16 @@ function Shingen:PLAYER_ENTERING_WORLD()
     self:RefreshPlayerMapState()
     self:CacheCollectedMountSpells()
     self:RefreshChargedComboPoints()
+    self:RefreshEquippedItems()
+    self:UpdateEquippedItemEnchants()
+    self:RefreshTraits()
     C_Timer.After(2, function()
         self:RefreshAllPlayerPowers()
         self:RebuildGroupRoster()
         self:LoadPlayerMacros()
+        self:RefreshEquippedItems()
+        self:UpdateEquippedItemEnchants()
+        self:RefreshTraits()
     end)
 end
 
@@ -173,6 +253,16 @@ function Shingen:PLAYER_TALENT_UPDATE()
     self:RebuildSpecializationState()
     self:RebuildGroupRoster()
     self:RefreshChargedComboPoints()
+end
+
+function Shingen:TRAIT_CONFIG_UPDATED()
+    self:RefreshTalents()
+    self:RefreshTraits()
+end
+
+function Shingen:TRAIT_TREE_CHANGED()
+    self:RefreshTalents()
+    self:RefreshTraits()
 end
 
 function Shingen:RefreshPlayerDeathAndValidity()
@@ -293,7 +383,6 @@ end
 function Shingen:UNIT_SPELLCAST_START(_, unitTarget, castGUID, spellID, castBarID)
     SetUnitCastState(self, unitTarget, "casting", true)
     if unitTarget == "player" then
-        self:RecordIncomingHealEstimate(spellID)
         self:SetPlayerCastingSpell(spellID)
         self:SetMountSpellCasting(spellID, true)
     end
@@ -302,7 +391,6 @@ end
 function Shingen:UNIT_SPELLCAST_STOP(_, unitTarget, castGUID, spellID, castBarID)
     SetUnitCastState(self, unitTarget, "casting", false)
     if unitTarget == "player" then
-        self:ClearIncomingHealEstimates()
         ClearPlayerCastTarget(self)
         self:SetMountSpellCasting(spellID, false)
     end
@@ -311,7 +399,6 @@ end
 function Shingen:UNIT_SPELLCAST_INTERRUPTED(_, unitTarget, castGUID, spellID, castBarID)
     SetUnitCastState(self, unitTarget, "casting", false)
     if unitTarget == "player" then
-        self:ClearIncomingHealEstimates()
         ClearPlayerCastTarget(self)
         self:SetMountSpellCasting(spellID, false)
     end
@@ -360,6 +447,12 @@ end
 
 function Shingen:UNIT_SPELLCAST_SUCCEEDED(_, unitTarget, castGUID, spellID, castBarID)
     if unitTarget ~= "player" or isSec(spellID) then return end
+    if spellID == 1293241 then
+        local index = eagleDeadlines[1] <= eagleDeadlines[2] and 1 or 2
+        eagleDeadlines[index] = GetTime() + 18
+        self:UpdateStateBlock("特殊", "雄鹰数量")
+        self:UpdateStateBlock("特殊", "雄鹰时间")
+    end
     self:RefreshDrinkStatus(spellID)
     self:UpdateInsertSpellBySuccess(spellID)
     self:UpdateInsertItemBySuccess(spellID)
@@ -386,6 +479,21 @@ function Shingen:BAG_UPDATE()
     self:UpdateItemCooldown()
 end
 
+function Shingen:PLAYER_EQUIPMENT_CHANGED(_, equipmentSlot)
+    self:RefreshEquippedItems(equipmentSlot)
+    self:UpdateEquippedItemCooldowns(equipmentSlot)
+    if equipmentSlot == 16 or equipmentSlot == 17 then
+        self:UpdateEquippedItemEnchants()
+    end
+    self:UpdateItemCooldown()
+end
+
+function Shingen:GET_ITEM_INFO_RECEIVED(_, itemID, success)
+    if success and not isSec(itemID) and type(itemID) == "number" then
+        self:RefreshEquippedItemByItemID(itemID)
+    end
+end
+
 -- 单位关系、死亡或复活变化只更新身份状态，不清空施法缓存。
 function Shingen:UNIT_FLAGS(_, unit)
     self:RefreshTrackedUnitIdentityStates()
@@ -410,7 +518,7 @@ function Shingen:UNIT_HEALTH(_, unit)
         self:UpdatePlayerStagger()
     end
     if self.group[unit] then
-        self:RefreshGroupMemberHealth(unit)
+        self:RefreshGroupMemberHealthField(unit, "health")
         self:RefreshGroupMemberDeath(unit, "health")
     end
     if unit == "target" then
@@ -428,6 +536,10 @@ function Shingen:UNIT_HEALTH(_, unit)
     if self:IsBossUnit(unit) then
         self:RefreshUnitHealthState(unit)
     end
+    local healthCategory = UNIT_TO_HEALTH_CATEGORY[unit]
+    if healthCategory then
+        self:UpdateStateBlock(healthCategory, "当前生命值")
+    end
 end
 
 function Shingen:UNIT_MAXHEALTH(_, unit)
@@ -435,7 +547,7 @@ function Shingen:UNIT_MAXHEALTH(_, unit)
         self:UpdatePlayerHealth()
     end
     if self.group[unit] then
-        self:RefreshGroupMemberHealth(unit)
+        self:RefreshGroupMemberHealthField(unit, "healthMax")
         self:RefreshGroupMemberDeath(unit, "health")
     end
     if unit == "mouseover" then
@@ -447,6 +559,10 @@ function Shingen:UNIT_MAXHEALTH(_, unit)
     if self:IsBossUnit(unit) then
         self:RefreshUnitHealthState(unit)
     end
+    local healthCategory = UNIT_TO_HEALTH_CATEGORY[unit]
+    if healthCategory then
+        self:UpdateStateBlock(healthCategory, "最大生命值")
+    end
 end
 
 function Shingen:UNIT_HEAL_ABSORB_AMOUNT_CHANGED(_, unit)
@@ -454,8 +570,11 @@ function Shingen:UNIT_HEAL_ABSORB_AMOUNT_CHANGED(_, unit)
         self:UpdatePlayerHealth()
     end
     if self.group[unit] then
-        self:RefreshGroupMemberHealth(unit)
-        self:RefreshGroupMemberDeath(unit, "health")
+        self:RefreshGroupMemberHealthField(unit, "healAbsorbs")
+    end
+    local healthCategory = UNIT_TO_HEALTH_CATEGORY[unit]
+    if healthCategory then
+        self:UpdateStateBlock(healthCategory, "治疗吸收")
     end
 end
 
@@ -464,8 +583,11 @@ function Shingen:UNIT_HEAL_PREDICTION(_, unit)
         self:UpdatePlayerHealth()
     end
     if self.group[unit] then
-        self:RefreshGroupMemberHealth(unit)
-        self:RefreshGroupMemberDeath(unit, "health")
+        self:RefreshGroupMemberHealthField(unit, "incomingHeals")
+    end
+    local healthCategory = UNIT_TO_HEALTH_CATEGORY[unit]
+    if healthCategory then
+        self:UpdateStateBlock(healthCategory, "治疗预估")
     end
 end
 
@@ -529,9 +651,26 @@ end
 function Shingen:ACTION_RANGE_CHECK_UPDATE(_, slot, isInRange, checksRange)
 end
 
+function Shingen:MarkNotBehindTarget()
+    state.behindTarget = false
+    if behindTargetTimer then
+        behindTargetTimer:Cancel()
+        behindTargetTimer = nil
+    end
+    behindTargetTimer = C_Timer.NewTimer(1, function()
+        state.behindTarget = true
+        behindTargetTimer = nil
+        Shingen:UpdateStateBlock("特殊", "在背后")
+    end)
+    self:UpdateStateBlock("特殊", "在背后")
+end
+
 function Shingen:UI_ERROR_MESSAGE(_, errorType, message)
+    if isSec(message) then return end
     if message == "目标不在视野中" then
         self:MarkGroupMemberTemporarilyOutOfSight(state.castTargetUnit)
+    elseif message == "你必须位于目标背后。" then
+        self:MarkNotBehindTarget()
     end
 end
 
@@ -703,6 +842,8 @@ local function RunUpdateSafely(self, methodName, ...)
 end
 
 function Shingen:OnUpdate(elapsed)
+    RunUpdateSafely(self, "UpdateStateBlock", "特殊", "雄鹰数量")
+    RunUpdateSafely(self, "UpdateStateBlock", "特殊", "雄鹰时间")
     RunUpdateSafely(self, "RefreshNextGroupMemberState")
     RunUpdateSafely(self, "UpdateStateBlock", "状态", "公共冷却")
     RunUpdateSafely(self, "UpdateStateBlock", "状态", "公共冷却max")
@@ -725,6 +866,9 @@ function Shingen:OnUpdate(elapsed)
         RunUpdateSafely(self, "UpdateStateBlock", "状态", "自动射击")
         RunUpdateSafely(self, "UpdateStateBlock", "状态", "自动攻击")
         RunUpdateSafely(self, "UpdateStateBlock", "目标", "NPCID")
+        if self.pixelUpdateNeeds and #self.pixelUpdateNeeds.rawValueFields > 0 then
+            RunUpdateSafely(self, "RefreshRawValueStateBlocks")
+        end
         if not self.pixelUpdateNeeds or self.pixelUpdateNeeds.assistant then
             RunUpdateSafely(self, "RefreshAssistedCombatSuggestion")
         end
@@ -745,6 +889,9 @@ function Shingen:OnUpdate(elapsed)
         if not self.pixelUpdateNeeds or self.pixelUpdateNeeds.weaponEnchant then
             RunUpdateSafely(self, "UpdateStateBlock", "特殊", "主手临时附魔")
             RunUpdateSafely(self, "UpdateStateBlock", "特殊", "副手临时附魔")
+        end
+        if not self.pixelUpdateNeeds or self.pixelUpdateNeeds.equippedItemEnchant then
+            RunUpdateSafely(self, "UpdateEquippedItemEnchants")
         end
         if not self.pixelUpdateNeeds or self.pixelUpdateNeeds.combatDuration then
             RunUpdateSafely(self, "RefreshPlayerCombatDuration")

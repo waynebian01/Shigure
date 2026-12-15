@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// keymap 中团队槽位 1-40 之外的保留单位，以及模块编辑器使用的中文显示名称。

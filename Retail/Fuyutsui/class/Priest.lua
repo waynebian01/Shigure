@@ -2,7 +2,6 @@ if UnitClassBase("player") ~= "PRIEST" then return end
 local addon, ns = ...
 Fuyutsui.ClassBlocks = {
     [1] = {
-        timeline = true,
         states = {
             ["状态"] = {
                 "锚点",
@@ -99,24 +98,38 @@ Fuyutsui.ClassBlocks = {
                 "可协助",
                 "存活",
             },
-            ["首领3"] = { "可攻击", "可协助", "存活" },
-            ["首领4"] = { "可攻击", "可协助", "存活" },
-            ["首领5"] = { "可攻击", "可协助", "存活" },
+            ["首领3"] = {
+                "可攻击",
+                "可协助",
+                "存活",
+            },
+            ["首领4"] = {
+                "可攻击",
+                "可协助",
+                "存活",
+            },
+            ["首领5"] = {
+                "可攻击",
+                "可协助",
+                "存活",
+            },
         },
         auras = {
             player = {
-                { name = "熵能裂隙", spellId = 450193, isPlayer = true, },
-                { name = "天使长", spellId = 81700, isPlayer = true, },
-                { name = "阴暗面之力", spellId = 198069, isPlayer = true, },
-                { name = "黑暗主宰", spellId = 1253591, maxApps = true, isPlayer = true, },
-                { name = "圣光涌动", spellId = 114255, maxApps = true, isPlayer = true, },
-                { name = "福音", spellId = 472433, maxApps = true, isPlayer = true, },
-                { name = "强效惩击", spellId = 1253725, maxApps = true, isPlayer = true, },
-                { name = "严酷戒律", spellId = 373183, maxApps = true, isPlayer = true, },
-                { name = "祸福相依", spellId = 390787, maxApps = true, isPlayer = true, },
-                { name = "黑暗转移", spellId = 1307795, isPlayer = true, },
-                { name = "争分夺秒", spellId = 390692, isPlayer = false, },
-                { name = "救赎", spellId = 194384, isPlayer = false, },
+                helpful = {
+                    { name = "熵能裂隙", spellId = 450193, isPlayer = true, },
+                    { name = "天使长", spellId = 81700, isPlayer = true, },
+                    { name = "阴暗面之力", spellId = 198069, isPlayer = true, },
+                    { name = "黑暗主宰", spellId = 1253591, maxApps = true, isPlayer = true, },
+                    { name = "圣光涌动", spellId = 114255, maxApps = true, isPlayer = true, },
+                    { name = "福音", spellId = 472433, maxApps = true, isPlayer = true, },
+                    { name = "强效惩击", spellId = 1253725, maxApps = true, isPlayer = true, },
+                    { name = "严酷戒律", spellId = 373183, maxApps = true, isPlayer = true, },
+                    { name = "祸福相依", spellId = 390787, maxApps = true, isPlayer = true, },
+                    { name = "黑暗转移", spellId = 1307795, isPlayer = true, },
+                    { name = "争分夺秒", spellId = 390692, isPlayer = false, },
+                    { name = "救赎", spellId = 194384, isPlayer = false, },
+                },
             },
             target = {
                 harmful = {
@@ -162,6 +175,7 @@ Fuyutsui.ClassBlocks = {
             { spellId = 1252217, name = "暗影愈合" },
             { spellId = 528, name = "驱散魔法" },
         },
+        timeline = true,
         items = {
             [5512] = { name = "治疗石", isEquipped = false },
             [241288] = { name = "鲁莽药水", isEquipped = false },
@@ -171,8 +185,29 @@ Fuyutsui.ClassBlocks = {
             [270162] = { name = "盘魂者仪式容器", isEquipped = false },
             [271884] = { name = "浓缩银月城生命药水", isEquipped = false },
         },
+        equippedItems = {
+            [1]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [2]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [3]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [4]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [5]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [6]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [7]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [8]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [9]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [10] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [11] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [12] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [13] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [14] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [15] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [16] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true, enchantInfo = true },
+            [17] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true, enchantInfo = true },
+            [18] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [19] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+        },
         group = {
-            state = { "healthPercent", "role", "dispelMagic", "dispelCurse", "dispelDisease", "dispelPoison", "dispelBleed", "class", },
+            state = { "health", "healthMax", "incomingHeals", "healAbsorbs", "role", "dispelMagic", "dispelCurse", "dispelDisease", "dispelPoison", "dispelBleed", "class", },
             aura = {
                 { name = "救赎", spellId = 194384, },
                 { name = "真言术：盾", spellIds = { 17, 1253593 }, },
@@ -188,7 +223,6 @@ Fuyutsui.ClassBlocks = {
         },
     },
     [2] = {
-        timeline = true,
         states = {
             ["状态"] = {
                 "锚点",
@@ -289,17 +323,31 @@ Fuyutsui.ClassBlocks = {
                 "可协助",
                 "存活",
             },
-            ["首领3"] = { "可攻击", "可协助", "存活" },
-            ["首领4"] = { "可攻击", "可协助", "存活" },
-            ["首领5"] = { "可攻击", "可协助", "存活" },
+            ["首领3"] = {
+                "可攻击",
+                "可协助",
+                "存活",
+            },
+            ["首领4"] = {
+                "可攻击",
+                "可协助",
+                "存活",
+            },
+            ["首领5"] = {
+                "可攻击",
+                "可协助",
+                "存活",
+            },
         },
         auras = {
             player = {
-                { name = "神圣化身", spellId = 200183, isPlayer = true, },
-                { name = "神圣镜像", spellId = 405963, maxApps = true, isPlayer = true, },
-                { name = "圣光涌动", spellId = 114255, maxApps = true, isPlayer = true, },
-                { name = "祈福", spellId = 1262766, maxApps = true, isPlayer = true, },
-                { name = "救赎之魂", spellId = 27827, isPlayer = true, },
+                helpful = {
+                    { name = "神圣化身", spellId = 200183, isPlayer = true, },
+                    { name = "神圣镜像", spellId = 405963, maxApps = true, isPlayer = true, },
+                    { name = "圣光涌动", spellId = 114255, maxApps = true, isPlayer = true, },
+                    { name = "祈福", spellId = 1262766, maxApps = true, isPlayer = true, },
+                    { name = "救赎之魂", spellId = 27827, isPlayer = true, },
+                },
             },
             target = {
                 harmful = {
@@ -343,6 +391,7 @@ Fuyutsui.ClassBlocks = {
             { spellId = 132157, name = "神圣新星" },
             { spellId = 390632, name = "强化纯净术" },
         },
+        timeline = true,
         items = {
             [5512] = { name = "治疗石", isEquipped = false },
             [241304] = { name = "治疗药水", isEquipped = false },
@@ -351,8 +400,29 @@ Fuyutsui.ClassBlocks = {
             [270162] = { name = "盘魂者仪式容器", isEquipped = true },
             [271884] = { name = "浓缩银月城生命药水", isEquipped = false },
         },
+        equippedItems = {
+            [1]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [2]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [3]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [4]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [5]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [6]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [7]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [8]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [9]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [10] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [11] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [12] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [13] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [14] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [15] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [16] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true, enchantInfo = true },
+            [17] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true, enchantInfo = true },
+            [18] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [19] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+        },
         group = {
-            state = { "healthPercent", "role", "dispelMagic", "dispelCurse", "dispelDisease", "dispelPoison", "dispelBleed", },
+            state = { "health", "healthMax", "incomingHeals", "healAbsorbs", "role", "dispelMagic", "dispelCurse", "dispelDisease", "dispelPoison", "dispelBleed", },
             aura = {
                 { name = "恢复", spellId = 139, },
                 { name = "愈合祷言", spellId = 41635, },
@@ -364,7 +434,6 @@ Fuyutsui.ClassBlocks = {
         },
     },
     [3] = {
-        timeline = true,
         states = {
             ["状态"] = {
                 "锚点",
@@ -460,18 +529,36 @@ Fuyutsui.ClassBlocks = {
                 "可协助",
                 "存活",
             },
-            ["首领2"] = { "可攻击", "可协助", "存活" },
-            ["首领3"] = { "可攻击", "可协助", "存活" },
-            ["首领4"] = { "可攻击", "可协助", "存活" },
-            ["首领5"] = { "可攻击", "可协助", "存活" },
+            ["首领2"] = {
+                "可攻击",
+                "可协助",
+                "存活",
+            },
+            ["首领3"] = {
+                "可攻击",
+                "可协助",
+                "存活",
+            },
+            ["首领4"] = {
+                "可攻击",
+                "可协助",
+                "存活",
+            },
+            ["首领5"] = {
+                "可攻击",
+                "可协助",
+                "存活",
+            },
         },
         auras = {
             player = {
-                { name = "虚空齐射", spellId = 1242171, maxApps = true, isPlayer = true, },
-                { name = "命运多舛", spellId = 390978, isPlayer = true, },
-                { name = "熵能裂隙", spellId = 450193, isPlayer = true, },
-                { name = "暗影洞察", spellId = 375981, isPlayer = true, },
-                { name = "尤格-萨隆的神像", spellId = 373276, maxApps = true, isPlayer = true, },
+                helpful = {
+                    { name = "虚空齐射", spellId = 1242171, maxApps = true, isPlayer = true, },
+                    { name = "命运多舛", spellId = 390978, isPlayer = true, },
+                    { name = "熵能裂隙", spellId = 450193, isPlayer = true, },
+                    { name = "暗影洞察", spellId = 375981, isPlayer = true, },
+                    { name = "尤格-萨隆的神像", spellId = 373276, maxApps = true, isPlayer = true, },
+                },
             },
             target = {
                 harmful = {
@@ -512,8 +599,30 @@ Fuyutsui.ClassBlocks = {
             { spellId = 10060, name = "能量灌注" },
             { spellId = 586, name = "渐隐术" },
         },
+        timeline = true,
         items = {
             [250144] = { name = "烬翼羽毛", isEquipped = false },
+        },
+        equippedItems = {
+            [1]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [2]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [3]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [4]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [5]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [6]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [7]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [8]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [9]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [10] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [11] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [12] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [13] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [14] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [15] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [16] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true, enchantInfo = true },
+            [17] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true, enchantInfo = true },
+            [18] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
+            [19] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
         },
         nameplates = {
             auras = {

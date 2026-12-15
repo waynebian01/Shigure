@@ -16,6 +16,39 @@ local COMBAT_UNIT_REFRESH_ORDER = {
     "boss5",
 }
 
+local HEALTH_RGB_CATEGORIES = {
+    { "状态", "" },
+    { "目标", "目标" },
+    { "焦点", "焦点" },
+    { "鼠标", "鼠标" },
+    { "宠物", "宠物" },
+    { "首领1", "首领1" },
+    { "首领2", "首领2" },
+    { "首领3", "首领3" },
+    { "首领4", "首领4" },
+    { "首领5", "首领5" },
+}
+
+local HEALTH_RGB_FIELD_NAMES = {
+    "当前生命值",
+    "最大生命值",
+    "治疗预估",
+    "治疗吸收",
+}
+
+local UNIT_TO_HEALTH_CATEGORY = {
+    player = "状态",
+    target = "目标",
+    focus = "焦点",
+    mouseover = "鼠标",
+    pet = "宠物",
+    boss1 = "首领1",
+    boss2 = "首领2",
+    boss3 = "首领3",
+    boss4 = "首领4",
+    boss5 = "首领5",
+}
+
 -- 配置切换后一次性生成轮询需求；事件维护的基础状态仍沿用原路径。
 function Fuyutsui:RebuildPixelUpdateNeeds()
     local fields = self.blocks and self.blocks.state or {}
@@ -39,11 +72,34 @@ function Fuyutsui:RebuildPixelUpdateNeeds()
     needs.knights = fields["天启骑士数量"] ~= nil
     needs.combatDuration = Any("", { "战斗时间", "战斗计时(秒)", "战斗计时(分)" })
     needs.weaponEnchant = Any("", { "主手临时附魔", "副手临时附魔" })
+    local equipped = self.blocks and self.blocks.equippedItems
+    needs.equippedItemEnchant = equipped ~= nil
+        and ((equipped[16] and equipped[16].enchantInfo ~= nil)
+            or (equipped[17] and equipped[17].enchantInfo ~= nil))
     needs.powerRegen = false
     for name in pairs(fields) do
         if name:match("基础恢复$") or name:match("施法恢复$") then needs.powerRegen = true; break end
     end
+    local healthRgbFields = {}
+    for _, entry in ipairs(HEALTH_RGB_CATEGORIES) do
+        local category, prefix = entry[1], entry[2]
+        for _, fieldName in ipairs(HEALTH_RGB_FIELD_NAMES) do
+            if fields[prefix .. fieldName] then
+                healthRgbFields[#healthRgbFields + 1] = { category, fieldName }
+            end
+        end
+    end
+    needs.healthRgbFields = healthRgbFields
     self.pixelUpdateNeeds = needs
+end
+
+function Fuyutsui:RefreshHealthRgbStateBlocks()
+    local list = self.pixelUpdateNeeds and self.pixelUpdateNeeds.healthRgbFields
+    if not list then return end
+    for i = 1, #list do
+        local item = list[i]
+        self:UpdateStateBlock(item[1], item[2])
+    end
 end
 
 local function SyncPlayerCountdownPixel()
@@ -126,6 +182,8 @@ function Fuyutsui:PLAYER_ENTERING_WORLD()
     self:UpdateHeroTalent()
     self:CacheCollectedMountSpells()
     self:RefreshChargedComboPoints()
+    self:RefreshEquippedItems()
+    self:UpdateEquippedItemEnchants()
     if self.SyncEncounterTimeline then
         self:SyncEncounterTimeline()
     end
@@ -133,6 +191,8 @@ function Fuyutsui:PLAYER_ENTERING_WORLD()
         self:RefreshAllPlayerPowers()
         self:RebuildGroupRoster()
         self:LoadPlayerMacros()
+        self:RefreshEquippedItems()
+        self:UpdateEquippedItemEnchants()
     end)
 end
 
@@ -274,7 +334,6 @@ end
 function Fuyutsui:UNIT_SPELLCAST_START(_, unitTarget, castGUID, spellID, castBarID)
     SetUnitCastState(self, unitTarget, "casting", true)
     if unitTarget == "player" then
-        self:RecordIncomingHealEstimate(spellID)
         self:SetPlayerCastingSpell(spellID)
         self:SetMountSpellCasting(spellID, true)
     end
@@ -283,7 +342,6 @@ end
 function Fuyutsui:UNIT_SPELLCAST_STOP(_, unitTarget, castGUID, spellID, castBarID)
     SetUnitCastState(self, unitTarget, "casting", false)
     if unitTarget == "player" then
-        self:ClearIncomingHealEstimates()
         ClearPlayerCastTarget(self)
         self:SetMountSpellCasting(spellID, false)
     end
@@ -292,7 +350,6 @@ end
 function Fuyutsui:UNIT_SPELLCAST_INTERRUPTED(_, unitTarget, castGUID, spellID, castBarID)
     SetUnitCastState(self, unitTarget, "casting", false)
     if unitTarget == "player" then
-        self:ClearIncomingHealEstimates()
         ClearPlayerCastTarget(self)
         self:SetMountSpellCasting(spellID, false)
     end
@@ -380,6 +437,21 @@ function Fuyutsui:BAG_UPDATE()
     self:UpdateItemCooldown()
 end
 
+function Fuyutsui:PLAYER_EQUIPMENT_CHANGED(_, equipmentSlot)
+    self:RefreshEquippedItems(equipmentSlot)
+    self:UpdateEquippedItemCooldowns(equipmentSlot)
+    if equipmentSlot == 16 or equipmentSlot == 17 then
+        self:UpdateEquippedItemEnchants()
+    end
+    self:UpdateItemCooldown()
+end
+
+function Fuyutsui:GET_ITEM_INFO_RECEIVED(_, itemID, success)
+    if success and not isSec(itemID) and type(itemID) == "number" then
+        self:RefreshEquippedItemByItemID(itemID)
+    end
+end
+
 -- 单位关系、死亡或复活变化只更新身份状态，不清空施法缓存。
 function Fuyutsui:UNIT_FLAGS(_, unit)
     self:RefreshTrackedUnitIdentityStates()
@@ -404,7 +476,7 @@ function Fuyutsui:UNIT_HEALTH(_, unit)
         self:UpdatePlayerStagger()
     end
     if self.group[unit] then
-        self:RefreshGroupMemberHealth(unit)
+        self:RefreshGroupMemberHealthField(unit, "health")
         self:RefreshGroupMemberDeath(unit, "health")
     end
     if unit == "target" then
@@ -422,6 +494,10 @@ function Fuyutsui:UNIT_HEALTH(_, unit)
     if self:IsBossUnit(unit) then
         self:RefreshUnitHealthState(unit)
     end
+    local healthCategory = UNIT_TO_HEALTH_CATEGORY[unit]
+    if healthCategory then
+        self:UpdateStateBlock(healthCategory, "当前生命值")
+    end
 end
 
 function Fuyutsui:UNIT_MAXHEALTH(_, unit)
@@ -429,7 +505,7 @@ function Fuyutsui:UNIT_MAXHEALTH(_, unit)
         self:UpdatePlayerHealth()
     end
     if self.group[unit] then
-        self:RefreshGroupMemberHealth(unit)
+        self:RefreshGroupMemberHealthField(unit, "healthMax")
         self:RefreshGroupMemberDeath(unit, "health")
     end
     if unit == "mouseover" then
@@ -441,6 +517,10 @@ function Fuyutsui:UNIT_MAXHEALTH(_, unit)
     if self:IsBossUnit(unit) then
         self:RefreshUnitHealthState(unit)
     end
+    local healthCategory = UNIT_TO_HEALTH_CATEGORY[unit]
+    if healthCategory then
+        self:UpdateStateBlock(healthCategory, "最大生命值")
+    end
 end
 
 function Fuyutsui:UNIT_HEAL_ABSORB_AMOUNT_CHANGED(_, unit)
@@ -448,8 +528,11 @@ function Fuyutsui:UNIT_HEAL_ABSORB_AMOUNT_CHANGED(_, unit)
         self:UpdatePlayerHealth()
     end
     if self.group[unit] then
-        self:RefreshGroupMemberHealth(unit)
-        self:RefreshGroupMemberDeath(unit, "health")
+        self:RefreshGroupMemberHealthField(unit, "healAbsorbs")
+    end
+    local healthCategory = UNIT_TO_HEALTH_CATEGORY[unit]
+    if healthCategory then
+        self:UpdateStateBlock(healthCategory, "治疗吸收")
     end
 end
 
@@ -458,8 +541,11 @@ function Fuyutsui:UNIT_HEAL_PREDICTION(_, unit)
         self:UpdatePlayerHealth()
     end
     if self.group[unit] then
-        self:RefreshGroupMemberHealth(unit)
-        self:RefreshGroupMemberDeath(unit, "health")
+        self:RefreshGroupMemberHealthField(unit, "incomingHeals")
+    end
+    local healthCategory = UNIT_TO_HEALTH_CATEGORY[unit]
+    if healthCategory then
+        self:UpdateStateBlock(healthCategory, "治疗预估")
     end
 end
 
@@ -714,6 +800,9 @@ function Fuyutsui:OnUpdate(elapsed)
         RunUpdateSafely(self, "UpdateStateBlock", "状态", "等级")
         RunUpdateSafely(self, "UpdateStateBlock", "状态", "自动射击")
         RunUpdateSafely(self, "UpdateStateBlock", "状态", "自动攻击")
+        if self.pixelUpdateNeeds and #self.pixelUpdateNeeds.healthRgbFields > 0 then
+            RunUpdateSafely(self, "RefreshHealthRgbStateBlocks")
+        end
         if not self.pixelUpdateNeeds or self.pixelUpdateNeeds.assistant then
             RunUpdateSafely(self, "RefreshAssistedCombatSuggestion")
         end
@@ -734,6 +823,9 @@ function Fuyutsui:OnUpdate(elapsed)
         if not self.pixelUpdateNeeds or self.pixelUpdateNeeds.weaponEnchant then
             RunUpdateSafely(self, "UpdateStateBlock", "特殊", "主手临时附魔")
             RunUpdateSafely(self, "UpdateStateBlock", "特殊", "副手临时附魔")
+        end
+        if not self.pixelUpdateNeeds or self.pixelUpdateNeeds.equippedItemEnchant then
+            RunUpdateSafely(self, "UpdateEquippedItemEnchants")
         end
         if not self.pixelUpdateNeeds or self.pixelUpdateNeeds.combatDuration then
             RunUpdateSafely(self, "RefreshPlayerCombatDuration")

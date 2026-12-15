@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 // 只保存等待与单击批次状态；条件保持计时仍由 RuleMatchTracker 独立管理。
 internal sealed class RuleHitDelayTracker(TimeProvider timeProvider)

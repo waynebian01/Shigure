@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
 
-namespace Shigure;
+namespace Core;
 
-public sealed class ShigureRuntime
+public sealed class AppRuntime
 {
     private readonly AppOptions _options;
     private readonly IRuntimeScreenScanner _scanner;
@@ -33,7 +33,7 @@ public sealed class ShigureRuntime
     private nint _latestTargetWindowHandle;
     private int _resourcesDisposed;
 
-    internal ShigureRuntime(
+    internal AppRuntime(
         AppOptions options,
         IRuntimeScreenScanner scanner,
         IRuntimeStateBuilder stateBuilder,
@@ -277,7 +277,7 @@ public sealed class ShigureRuntime
         }
 
         _latestTargetWindowHandle = scan.TargetWindowHandle;
-        _state = _stateBuilder.Build(scan.RowData, scan.BarData, scan.HealAbsorbData);
+        _state = _stateBuilder.Build(scan.RowData, scan.BarData, scan.GroupHealthData, scan.GroupRowData);
         _nameplateTtdTracker.Apply(_state, DateTimeOffset.UnixEpoch + MonotonicNow);
         _classId = _state.GetInt("职业");
         _specId = _state.GetInt("专精");
@@ -302,7 +302,7 @@ public sealed class ShigureRuntime
 
         var needsVolume = _observeVolume || _logic.RequiresVolume(_classId, _specId, _state);
         var peak = needsVolume ? _volumeInput?.ReadPeak(_latestTargetWindowHandle) : null;
-        _state.Values[ShigureConditionFields.VolumeRecognition] = peak?.PeakPercent;
+        _state.Values[BuiltinConditionFields.VolumeRecognition] = peak?.PeakPercent;
         if (peak?.FailureReason is { } peakFailure)
             _state.Values["音量识别错误"] = peakFailure;
         else _state.Values.Remove("音量识别错误");

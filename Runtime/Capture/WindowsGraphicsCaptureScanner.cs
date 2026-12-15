@@ -12,10 +12,10 @@ using Windows.Graphics.DirectX.Direct3D11;
 using WinRtDirect3DDevice = Windows.Graphics.DirectX.Direct3D11.IDirect3DDevice;
 using WinRtDirect3DSurface = Windows.Graphics.DirectX.Direct3D11.IDirect3DSurface;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>
-/// 直接从目标窗口的 DWM 图形表面读取 Shigure 顶部像素，窗口被其他窗口遮挡时仍可工作。
+/// 直接从目标窗口的 DWM 图形表面读取插件顶部像素，窗口被其他窗口遮挡时仍可工作。
 /// </summary>
 internal sealed class WindowsGraphicsCaptureScanner : IRuntimeScreenScanner
 {
@@ -59,20 +59,20 @@ internal sealed class WindowsGraphicsCaptureScanner : IRuntimeScreenScanner
     public ScreenScanResult ScanScreenData()
     {
         var emptyBars = new Dictionary<int, int>();
-        var emptyAbsorb = new Dictionary<int, int>();
+        var emptyGroupHealth = new Dictionary<int, GroupMemberHealthRaw>();
         var hwnd = _processLocator.FindFrontmostWindow();
         if (hwnd == 0)
         {
             ResetTarget();
             return Failure(
                 emptyBars,
-                emptyAbsorb,
+                emptyGroupHealth,
                 $"等待所选游戏程序的可见窗口（{_processLocator.DescribeConfiguredPaths()}）");
         }
 
         if (NativeMethods.IsIconic(hwnd))
         {
-            return Failure(emptyBars, emptyAbsorb, "目标窗口已最小化，WGC 扫描已暂停");
+            return Failure(emptyBars, emptyGroupHealth, "目标窗口已最小化，WGC 扫描已暂停");
         }
 
         // 捕获回调和解码持有同一把锁，双缓冲不会覆盖正在读取的数组。
@@ -80,7 +80,7 @@ internal sealed class WindowsGraphicsCaptureScanner : IRuntimeScreenScanner
         {
             if (_disposed)
             {
-                return Failure(emptyBars, emptyAbsorb, "WGC 扫描器已停止");
+                return Failure(emptyBars, emptyGroupHealth, "WGC 扫描器已停止");
             }
 
             if (_targetWindow != hwnd || _captureSession is null)
@@ -93,45 +93,48 @@ internal sealed class WindowsGraphicsCaptureScanner : IRuntimeScreenScanner
 
             if (frame is null || frame.WindowHandle != hwnd)
             {
-                return Failure(emptyBars, emptyAbsorb, error ?? "正在等待 WGC 首帧");
+                return Failure(emptyBars, emptyGroupHealth, error ?? "正在等待 WGC 首帧");
             }
 
             if (Stopwatch.GetElapsedTime(frame.CapturedAt) > StaleFrameTimeout)
             {
-                return Failure(emptyBars, emptyAbsorb, "WGC 超过 1 秒未收到新帧，扫描已暂停");
+                return Failure(emptyBars, emptyGroupHealth, "WGC 超过 1 秒未收到新帧，扫描已暂停");
             }
 
             try
             {
                 var pixels = frame.Pixels.AsSpan();
                 var rowData = PixelScanDecoder.DecodeTopRow(pixels[..frame.Width]);
-                var legacyBarY = PixelScanDecoder.FindCountBarsMarkerY(pixels, frame.Width, frame.Height);
-                var firstRowY = legacyBarY is null
-                    ? PixelScanDecoder.FindHealAbsorbGridY(pixels, frame.Width, frame.Height)
-                    : legacyBarY + 1;
-                var barData = legacyBarY is null
+                var markers = PixelScanDecoder.FindRowMarkers(pixels, frame.Width, frame.Height);
+                var barData = markers.LegacyBarY is null
                     ? emptyBars
                     : PixelScanDecoder.DecodeMarkerRow(
-                        pixels.Slice(legacyBarY.Value * frame.Width, frame.Width));
-                var absorbData = firstRowY is null
-                    ? emptyAbsorb
-                    : PixelScanDecoder.DecodeHealAbsorbGrid(
-                        pixels,
-                        frame.Width,
-                        frame.Height,
-                        firstRowY.Value);
+                        pixels.Slice(markers.LegacyBarY.Value * frame.Width, frame.Width));
+                IReadOnlyDictionary<int, GroupMemberHealthRaw> groupHealthData = emptyGroupHealth;
+                IReadOnlyDictionary<int, int>? groupRowData = null;
+                if (markers.GroupRowY is { } groupY)
+                {
+                    (groupRowData, groupHealthData) = PixelScanDecoder.DecodeCombinedGroupRow(
+                        pixels.Slice(groupY * frame.Width, frame.Width));
+                }
+                else if (markers.GroupHealthY is { } legacyHealthY)
+                {
+                    groupHealthData = PixelScanDecoder.DecodeGroupHealthRow(
+                        pixels.Slice(legacyHealthY * frame.Width, frame.Width));
+                }
                 var result = rowData.Count == 0
-                    ? new ScreenScanResult(null, barData, absorbData, "未找到有效的状态像素起始标记")
+                    ? new ScreenScanResult(null, barData, groupHealthData, "未找到有效的状态像素起始标记", groupRowData)
                     : new ScreenScanResult(
                         rowData,
                         barData,
-                        absorbData,
-                        null);
+                        groupHealthData,
+                        null,
+                        groupRowData);
                 return result with { TargetWindowHandle = hwnd };
             }
             catch (Exception ex)
             {
-                return Failure(emptyBars, emptyAbsorb, $"WGC 解码失败: {ex.GetType().Name}: {ex.Message}");
+                return Failure(emptyBars, emptyGroupHealth, $"WGC 解码失败: {ex.GetType().Name}: {ex.Message}");
             }
         }
     }
@@ -162,9 +165,9 @@ internal sealed class WindowsGraphicsCaptureScanner : IRuntimeScreenScanner
 
     private static ScreenScanResult Failure(
         IReadOnlyDictionary<int, int> bars,
-        IReadOnlyDictionary<int, int> absorb,
+        IReadOnlyDictionary<int, GroupMemberHealthRaw> groupHealth,
         string reason)
-        => new(null, bars, absorb, reason);
+        => new(null, bars, groupHealth, reason);
 
     private void ResetTarget()
     {

@@ -1,6 +1,6 @@
-using static Shigure.LuaLiteParser;
+using static Core.LuaLiteParser;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>替换技的固定目标槽位与 Lua 读取规则，供编辑器、转换器和模块导入共用。</summary>
 internal static class OverrideSpellLayout

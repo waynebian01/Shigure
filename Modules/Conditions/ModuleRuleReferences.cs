@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Shigure;
+namespace Core;
 
 // 规则引用只读取当前条件，不参与规则执行、保持或按键状态。
 internal static class ModuleRuleReferences

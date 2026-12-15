@@ -1,9 +1,9 @@
 using System.Globalization;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>比较值的递归数值表达式编辑器；无法表示的旧公式保留为原文。</summary>
-internal sealed class ConditionCalculationEditorForm : Form
+internal sealed class ConditionCalculationEditorForm : UiFluentDialogForm
 {
     private enum Kind { Constant, Field, Calculation, Max, Min, Integer, Ceiling, Raw }
 
@@ -29,9 +29,9 @@ internal sealed class ConditionCalculationEditorForm : Form
     internal ConditionCalculationEditorForm(IReadOnlyList<ConditionField> fields, string? current, string kind)
     {
         _fields = fields.Where(field => field.Type is ConditionFieldType.Int or ConditionFieldType.Number or ConditionFieldType.Bool)
-            .Where(field => !ShigureConditionFields.IsRuleSetting(field.Name)
+            .Where(field => !BuiltinConditionFields.IsRuleSetting(field.Name)
                 && !SpellIdConditionFields.Contains(field.Name) && !ItemIdConditionFields.Contains(field.Name)
-                && field.Name is not (ShigureConditionFields.SoundRecognition or "state.声音识别"))
+                && field.Name is not (BuiltinConditionFields.SoundRecognition or "state.声音识别"))
             .DistinctBy(field => field.Name, StringComparer.Ordinal).ToArray();
         if (ConditionCalculation.TryUnwrap(current, out var formula))
             _root = ParseOrRaw(formula);
@@ -69,12 +69,12 @@ internal sealed class ConditionCalculationEditorForm : Form
         {
             if (!TryBuild(_root, out var text, out var error))
             {
-                MessageBox.Show(this, error, "计算表达式", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                UiContentDialog.Show(this, error, "计算表达式", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (!FormulaEvaluator.TryValidateSyntax(text, out var syntaxError))
             {
-                MessageBox.Show(this, syntaxError, "计算表达式", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                UiContentDialog.Show(this, syntaxError, "计算表达式", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             Expression = text;
@@ -84,6 +84,8 @@ internal sealed class ConditionCalculationEditorForm : Form
         actions.Controls.Add(ok); actions.Controls.Add(cancel);
         root.Controls.Add(actions, 0, 2);
         AcceptButton = ok; CancelButton = cancel;
+        _preview.Font = UiTheme.CreateMonoFont(8.75F);
+        InstallFluentChrome(resizable: true, allowMaximize: true);
         RenderTree();
     }
 

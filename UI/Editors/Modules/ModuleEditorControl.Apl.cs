@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 public sealed partial class ModuleEditorControl
 {
@@ -310,7 +310,7 @@ public sealed partial class ModuleEditorControl
         var logic = _subLogics.First(item => item.Id == id);
         var count = _aplDrafts.Where(pair => pair.Key != id).SelectMany(pair => pair.Value)
             .Count(row => IsAplAction(row.Spell) && row.CallTargetId == id);
-        if (MessageBox.Show(FindForm(), $"删除次逻辑“{logic.Name}”？\n共有 {count} 条引用规则，将保留条件并禁用。",
+        if (UiContentDialog.Show(FindForm(), $"删除次逻辑“{logic.Name}”？\n共有 {count} 条引用规则，将保留条件并禁用。",
                 "删除次逻辑", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2)
             != DialogResult.Yes) return;
         RemoveApl(id);
@@ -378,34 +378,34 @@ public sealed partial class ModuleEditorControl
     }
 }
 
-internal sealed class AplNameEditorForm : Form
+internal sealed class AplNameEditorForm : UiFluentDialogForm
 {
     public string LogicName { get; private set; } = string.Empty;
 
     public AplNameEditorForm(string current, Func<string, bool> isTaken)
     {
         Text = "次逻辑名称";
-        Font = new Font("Microsoft YaHei UI", 9F);
+        Font = UiTheme.CreateUiFont(9F);
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(360, 144);
-        FormBorderStyle = FormBorderStyle.FixedDialog;
-        MaximizeBox = MinimizeBox = false;
+        ClientSize = new Size(380, 152);
         StartPosition = FormStartPosition.CenterParent;
         ShowInTaskbar = false;
         BackColor = UiTheme.Surface;
         ForeColor = UiTheme.Text;
-        var box = new UiThemedTextBox { Text = current, Dock = DockStyle.Fill };
-        UiTheme.StyleTextBox(box);
+        var box = new UiThemedTextBox { Text = current, PlaceholderText = "输入次逻辑名称" };
+        var boxField = new UiRoundedTextField(box) { Dock = DockStyle.Fill, Margin = new Padding(0, 2, 0, 2) };
         var ok = UiTheme.CreateButton("确定", UiTheme.ButtonKind.Primary);
+        UiTheme.StyleActionButton(ok, 84);
         var cancel = UiTheme.CreateButton("取消", UiTheme.ButtonKind.Secondary);
+        UiTheme.StyleActionButton(cancel, 84);
         cancel.DialogResult = DialogResult.Cancel;
         ok.Click += (_, _) =>
         {
             var name = box.Text.Trim();
             if (name.Length == 0 || isTaken(name))
             {
-                MessageBox.Show(this, "名称不能为空、重复或使用“主逻辑”。", "次逻辑名称",
+                UiContentDialog.Show(this, "名称不能为空、重复或使用“主逻辑”。", "次逻辑名称",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 box.Focus();
                 return;
@@ -417,24 +417,26 @@ internal sealed class AplNameEditorForm : Form
         CancelButton = cancel;
         var root = new TableLayoutPanel
         {
-            Dock = DockStyle.Fill, Padding = new Padding(16), ColumnCount = 1, RowCount = 3
+            Dock = DockStyle.Fill, Padding = new Padding(16, 14, 16, 14), ColumnCount = 1, RowCount = 3
         };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.Controls.Add(new Label { Text = "名称", ForeColor = UiTheme.Muted, Dock = DockStyle.Fill }, 0, 0);
-        root.Controls.Add(box, 0, 1);
-        var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft };
+        root.Controls.Add(boxField, 0, 1);
+        var buttons = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.RightToLeft,
+            WrapContents = false,
+            Padding = new Padding(0, 10, 0, 0),
+            BackColor = UiTheme.Surface
+        };
         buttons.Controls.Add(cancel);
         buttons.Controls.Add(ok);
         root.Controls.Add(buttons, 0, 2);
         Controls.Add(root);
+        InstallFluentChrome(resizable: false, allowMaximize: false);
         Shown += (_, _) => { box.Focus(); box.SelectAll(); };
-    }
-
-    protected override void OnHandleCreated(EventArgs e)
-    {
-        base.OnHandleCreated(e);
-        UiTheme.ApplyDarkTitleBar(this);
     }
 }

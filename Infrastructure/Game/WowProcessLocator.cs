@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 
-namespace Shigure;
+namespace Core;
 
 internal sealed record LocatedGameWindow(nint WindowHandle, GameExecutableBinding Binding)
 {

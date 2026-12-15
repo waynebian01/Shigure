@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 /// <summary>条件比较中的数值表达式，显式标记以免改变历史文本常量的含义。</summary>
 internal static class ConditionCalculation

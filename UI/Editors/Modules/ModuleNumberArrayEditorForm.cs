@@ -1,10 +1,10 @@
 using System.Drawing;
 using System.Globalization;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>模块数字数组编辑器；图标和名称始终从法术图标包按数字查询。</summary>
-public sealed class ModuleNumberArrayEditorForm : Form
+public sealed class ModuleNumberArrayEditorForm : UiFluentDialogForm
 {
     private VersionedSpellIconCatalog Catalog => SpellIconCatalog.ForVersion(_dataVersion);
     private readonly string _dataVersion;
@@ -152,6 +152,7 @@ public sealed class ModuleNumberArrayEditorForm : Form
         root.Controls.Add(footer, 0, 1);
         AcceptButton = save;
         CancelButton = cancel;
+        InstallFluentChrome(resizable: true, allowMaximize: true);
     }
 
     private Control BuildArrayColumn()
@@ -827,13 +828,13 @@ public sealed class ModuleNumberArrayEditorForm : Form
         var name = _nameBox.Text.Trim();
         if (!ConditionExpression.IsArrayName(name))
         {
-            MessageBox.Show("数组名称不能为空，也不能包含空格、括号、逗号、& 或 |，且不能是纯数字。", "Shigure",
+            UiContentDialog.Show("数组名称不能为空，也不能包含空格、括号、逗号、& 或 |，且不能是纯数字。", AppInfo.AppName,
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
         if (_takenNames.Contains(name))
         {
-            MessageBox.Show("数组名称已存在。", "Shigure", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            UiContentDialog.Show("数组名称已存在。", AppInfo.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
@@ -845,7 +846,7 @@ public sealed class ModuleNumberArrayEditorForm : Form
             if (string.IsNullOrEmpty(text)) continue;
             if (!long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number))
             {
-                MessageBox.Show($"第 {row.Index + 1} 行请输入整数。", "Shigure",
+                UiContentDialog.Show($"第 {row.Index + 1} 行请输入整数。", AppInfo.AppName,
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }

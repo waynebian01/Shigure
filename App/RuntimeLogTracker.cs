@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 // 同步运行时事件仅收集文本，UI 线程负责显示。
 internal sealed class RuntimeLogTracker

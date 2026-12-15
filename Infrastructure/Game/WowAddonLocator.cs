@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 从目标窗口进程定位游戏插件目录与相关文件。

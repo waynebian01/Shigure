@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 public sealed record LogicDecision(
     string? Hotkey,
@@ -21,7 +21,8 @@ internal interface IRuntimeStateBuilder
     GameState Build(
         IReadOnlyDictionary<int, int> rowData,
         IReadOnlyDictionary<int, int> barData,
-        IReadOnlyDictionary<int, int>? healAbsorbData = null);
+        IReadOnlyDictionary<int, GroupMemberHealthRaw>? groupHealthData = null,
+        IReadOnlyDictionary<int, int>? groupRowData = null);
 }
 
 internal interface IRuntimeLogic

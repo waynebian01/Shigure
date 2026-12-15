@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 单个比较项: 与上一项的连接方式(且/或)、字段、判断符号、值。
@@ -89,7 +89,7 @@ public static class ConditionExpression
 /// 条件可视化编辑弹窗：嵌套的全部满足、任意满足、非与比较节点。
 /// 字段通过类别、分类、字段级联选择，支持两侧字段比较和数值常数。
 /// </summary>
-public sealed partial class ConditionEditorForm : Form
+public sealed partial class ConditionEditorForm : UiFluentDialogForm
 {
     private VersionedSpellIconCatalog Catalog => SpellIconCatalog.ForVersion(_dataVersion);
     private readonly string _dataVersion;
@@ -113,7 +113,7 @@ public sealed partial class ConditionEditorForm : Form
     private static readonly CategoryItem[] CategoryItems =
     [
         new("状态", ConditionFieldCategory.State),
-        new("Shigure", ConditionFieldCategory.Shigure),
+        new(AppInfo.AppName, ConditionFieldCategory.Builtin),
         new("光环", ConditionFieldCategory.Aura),
         new("冷却", ConditionFieldCategory.Spell),
         new("时间轴", ConditionFieldCategory.Timeline),
@@ -178,8 +178,8 @@ public sealed partial class ConditionEditorForm : Form
         _valueReferenceFields = _fields
             .Where(field => field.Type is ConditionFieldType.Int or ConditionFieldType.Number
                 && (field.Category is ConditionFieldCategory.DynamicValue or ConditionFieldCategory.DynamicUnit
-                    || (field.Category == ConditionFieldCategory.Shigure
-                        && !ShigureConditionFields.IsRuleSetting(field.Name))))
+                    || (field.Category == ConditionFieldCategory.Builtin
+                        && !BuiltinConditionFields.IsRuleSetting(field.Name))))
             .ToArray();
         _spells = (spells ?? []).ToArray();
         _items = (items ?? []).ToArray();
@@ -198,7 +198,7 @@ public sealed partial class ConditionEditorForm : Form
         {
             AddRow(new ConditionTerm(
                 OrWithPrevious: false,
-                ShigureConditionFields.Delay,
+                BuiltinConditionFields.Delay,
                 "==",
                 delayMs.Value.ToString(CultureInfo.InvariantCulture)));
         }
@@ -207,20 +207,20 @@ public sealed partial class ConditionEditorForm : Form
         {
             AddRow(new ConditionTerm(
                 OrWithPrevious: false,
-                ShigureConditionFields.LogicDelay,
+                BuiltinConditionFields.LogicDelay,
                 "==",
                 logicDelayMs.Value.ToString(CultureInfo.InvariantCulture)));
         }
 
         if (_allowRuleSettings && hitDelayMs is > 0)
         {
-            AddRow(new ConditionTerm(false, ShigureConditionFields.HitDelay, "==",
+            AddRow(new ConditionTerm(false, BuiltinConditionFields.HitDelay, "==",
                 hitDelayMs.Value.ToString(CultureInfo.InvariantCulture)));
         }
 
         if (_allowRuleSettings && matchDelayMs is > 0)
         {
-            AddRow(new ConditionTerm(false, ShigureConditionFields.MatchDelay, "==",
+            AddRow(new ConditionTerm(false, BuiltinConditionFields.MatchDelay, "==",
                 matchDelayMs.Value.ToString(CultureInfo.InvariantCulture)));
         }
 
@@ -228,7 +228,7 @@ public sealed partial class ConditionEditorForm : Form
         {
             AddRow(new ConditionTerm(
                 OrWithPrevious: false,
-                ShigureConditionFields.ContinueLogic,
+                BuiltinConditionFields.ContinueLogic,
                 "==",
                 "true"));
         }
@@ -330,6 +330,7 @@ public sealed partial class ConditionEditorForm : Form
 
         _previewLabel.Dock = DockStyle.Fill;
         _previewLabel.ForeColor = UiTheme.Muted;
+        _previewLabel.Font = UiTheme.CreateMonoFont(8.75F);
         _previewLabel.TextAlign = ContentAlignment.MiddleLeft;
         _previewLabel.AutoEllipsis = true;
         _previewLabel.Margin = new Padding(0);
@@ -348,6 +349,7 @@ public sealed partial class ConditionEditorForm : Form
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
         root.Controls.Add(BuildActionRow(), 0, rowIndex++);
         root.RowCount = rowIndex;
+        InstallFluentChrome(resizable: true, allowMaximize: true);
     }
 
     private Control BuildConditionsCard()
@@ -424,10 +426,10 @@ public sealed partial class ConditionEditorForm : Form
         if (_conditionsGrid.Columns[TypeColumn] is DataGridViewComboBoxColumn typeColumn)
         {
             typeColumn.Items.AddRange(CategoryItems
-                .Where(item => item.Category != ConditionFieldCategory.Shigure
+                .Where(item => item.Category != ConditionFieldCategory.Builtin
                     || _allowRuleSettings
-                    || _fields.Any(field => field.Category == ConditionFieldCategory.Shigure
-                        && !ShigureConditionFields.IsRuleSetting(field.Name)))
+                    || _fields.Any(field => field.Category == ConditionFieldCategory.Builtin
+                        && !BuiltinConditionFields.IsRuleSetting(field.Name)))
                 .Select(item => item.Display)
                 .ToArray());
         }
@@ -505,8 +507,8 @@ public sealed partial class ConditionEditorForm : Form
                 "插入物品" => "插入物品，条件保存物品列表中的 itemId",
                 "施法技能" => "施法技能，条件保存技能列表中的 spellId",
                 "上个技能" => "上个技能，条件保存技能列表中的 spellId",
-                ShigureConditionFields.HitDelay => "命中后每次执行前等待的时间；等待期间默认停止后续判断，设置继续逻辑则继续。条件失效且持续命中结束时取消等待。",
-                ShigureConditionFields.MatchDelay => "条件从命中变为不命中后，继续保持命中的时间；恢复命中会取消倒计时。未设置继续逻辑时，执行或等待期间锁定本规则，其他规则不能抢占。",
+                BuiltinConditionFields.HitDelay => "命中后每次执行前等待的时间；等待期间默认停止后续判断，设置继续逻辑则继续。条件失效且持续命中结束时取消等待。",
+                BuiltinConditionFields.MatchDelay => "条件从命中变为不命中后，继续保持命中的时间；恢复命中会取消倒计时。未设置继续逻辑时，执行或等待期间锁定本规则，其他规则不能抢占。",
                 _ => e.Value?.ToString() ?? string.Empty
             };
             return;
@@ -724,7 +726,7 @@ public sealed partial class ConditionEditorForm : Form
             selected =>
             {
                 cell.Value = selected.Value?.ToString() ?? string.Empty;
-                if (SelectedField(_conditionsGrid.Rows[rowIndex])?.Name == ShigureConditionFields.SoundRecognition
+                if (SelectedField(_conditionsGrid.Rows[rowIndex])?.Name == BuiltinConditionFields.SoundRecognition
                     && selected.Value?.ToString() == SoundCatalog.ImportOption)
                 {
                     cell.Value = currentValue;
@@ -742,7 +744,7 @@ public sealed partial class ConditionEditorForm : Form
                     }
                     catch (Exception ex)
                     {
-                        MessageBox.Show(this, ex.Message, "导入音效", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        UiContentDialog.Show(this, ex.Message, "导入音效", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     }
                     return;
                 }
@@ -796,6 +798,8 @@ public sealed partial class ConditionEditorForm : Form
         if (field.Name.StartsWith("talent.", StringComparison.Ordinal)
             && long.TryParse(field.Name[7..], NumberStyles.Integer, CultureInfo.InvariantCulture, out var talentId))
             return Catalog.Get(talentId);
+        if (TraitsLayout.TryParseRankField(field.Name, out var traitRankId))
+            return Catalog.Get(traitRankId);
 
         if (field.ItemId is > 0)
         {
@@ -1004,9 +1008,9 @@ public sealed partial class ConditionEditorForm : Form
             ? _conditionsGrid.Rows.Cast<DataGridViewRow>().Count(IsRowIncomplete)
             : 0;
         if (incomplete > 0
-            && MessageBox.Show(
+            && UiContentDialog.Show(
                 $"有 {incomplete} 行不完整(字段或值为空), 将被忽略。继续？",
-                "Shigure",
+                AppInfo.AppName,
                 MessageBoxButtons.OKCancel,
                 MessageBoxIcon.Warning) != DialogResult.OK)
         {
@@ -1041,9 +1045,9 @@ public sealed partial class ConditionEditorForm : Form
         // 仅当原本有条件、现在条件为空时才提醒(避免把已有规则误清成"始终命中")。
         if (text.Length == 0
             && !string.IsNullOrWhiteSpace(_originalCondition)
-            && MessageBox.Show(
+            && UiContentDialog.Show(
                 "当前条件为空, 将清除该规则的条件(始终命中)。继续？",
-                "Shigure",
+                AppInfo.AppName,
                 MessageBoxButtons.OKCancel,
                 MessageBoxIcon.Warning) != DialogResult.OK)
         {
@@ -1258,7 +1262,7 @@ public sealed partial class ConditionEditorForm : Form
 
         foreach (var field in _fields.Where(field =>
                      field.Category == category
-                     && (_allowRuleSettings || !ShigureConditionFields.IsRuleSetting(field.Name))
+                     && (_allowRuleSettings || !BuiltinConditionFields.IsRuleSetting(field.Name))
                      && (category is not (ConditionFieldCategory.State
                              or ConditionFieldCategory.Timeline
                              or ConditionFieldCategory.Aura
@@ -1267,15 +1271,15 @@ public sealed partial class ConditionEditorForm : Form
                              NormalizeClassification(field.Classification),
                              classification,
                              StringComparison.Ordinal)))
-                     .OrderBy(field => category == ConditionFieldCategory.Shigure ? field.Name switch
+                     .OrderBy(field => category == ConditionFieldCategory.Builtin ? field.Name switch
                      {
-                         ShigureConditionFields.Delay => 0,
-                         ShigureConditionFields.LogicDelay => 1,
-                         ShigureConditionFields.HitDelay => 2,
-                         ShigureConditionFields.MatchDelay => 3,
-                         ShigureConditionFields.ContinueLogic => 4,
-                         ShigureConditionFields.VolumeRecognition => 5,
-                         ShigureConditionFields.SoundRecognition => 6,
+                         BuiltinConditionFields.Delay => 0,
+                         BuiltinConditionFields.LogicDelay => 1,
+                         BuiltinConditionFields.HitDelay => 2,
+                         BuiltinConditionFields.MatchDelay => 3,
+                         BuiltinConditionFields.ContinueLogic => 4,
+                         BuiltinConditionFields.VolumeRecognition => 5,
+                         BuiltinConditionFields.SoundRecognition => 6,
                          _ => 7
                      } : 0))
         {
@@ -1296,13 +1300,16 @@ public sealed partial class ConditionEditorForm : Form
                 string.Equals(item.Name, currentField, StringComparison.OrdinalIgnoreCase));
             if (selected is null)
             {
+                var displayName = TraitsLayout.TryParseRankField(currentField, out var rankSpellId)
+                    ? TraitsLayout.RankDisplayName(rankSpellId, Catalog.ResolveSuggestionName(rankSpellId, null))
+                    : $"{currentField} (自定义)";
                 selected = new FieldItem(
                     currentField,
-                    $"{currentField} (自定义)",
+                    displayName,
                     ConditionFieldType.Int,
                     category,
                     classification,
-                    IsCustom: true);
+                    IsCustom: !TraitsLayout.IsField(currentField));
                 cell.Items.Add(selected);
             }
         }
@@ -1354,6 +1361,10 @@ public sealed partial class ConditionEditorForm : Form
     {
         if (EncounterTimelineStateLayout.TryParseField(fieldName, out var slot, out _))
             return EncounterTimelineStateLayout.Classification(slot);
+        if (EquippedItemLayout.IsField(fieldName))
+            return EquippedItemLayout.Category;
+        if (TraitsLayout.IsField(fieldName))
+            return TraitsLayout.Category;
         var field = FindField(fieldName);
         return field?.Classification
             ?? (category == ConditionFieldCategory.Aura
@@ -1371,17 +1382,36 @@ public sealed partial class ConditionEditorForm : Form
 
     private ConditionField? FindField(string? fieldName)
     {
-        return string.IsNullOrWhiteSpace(fieldName)
-            ? null
-            : _fields.FirstOrDefault(field =>
-                string.Equals(field.Name, fieldName, StringComparison.OrdinalIgnoreCase));
+        if (string.IsNullOrWhiteSpace(fieldName))
+        {
+            return null;
+        }
+
+        var found = _fields.FirstOrDefault(field =>
+            string.Equals(field.Name, fieldName, StringComparison.OrdinalIgnoreCase));
+        if (found is not null)
+        {
+            return found;
+        }
+
+        if (TraitsLayout.TryParseRankField(fieldName, out var traitSpellId))
+        {
+            return new ConditionField(
+                TraitsLayout.RankField(traitSpellId),
+                TraitsLayout.RankDisplayName(traitSpellId, Catalog.ResolveSuggestionName(traitSpellId, null)),
+                ConditionFieldType.Int,
+                ConditionFieldCategory.State,
+                TraitsLayout.Category);
+        }
+
+        return null;
     }
 
     private static void PopulateOps(DataGridViewRow row, string? desiredOp)
     {
         var field = SelectedField(row);
         var isRuleSetting = IsRuleSettingField(field);
-        var ops = isRuleSetting || field?.Name == ShigureConditionFields.SoundRecognition
+        var ops = isRuleSetting || field?.Name == BuiltinConditionFields.SoundRecognition
             ? DelayOperators
             : SpellIdConditionFields.Contains(field?.Name) || ItemIdConditionFields.Contains(field?.Name)
                 ? SpellOperators
@@ -1418,7 +1448,7 @@ public sealed partial class ConditionEditorForm : Form
             row.Cells[ValueColumn].ReadOnly = true;
             return;
         }
-        if (field?.Name == ShigureConditionFields.SoundRecognition)
+        if (field?.Name == BuiltinConditionFields.SoundRecognition)
         {
             // 音效直接显示文件名，留出下拉按钮和扩展名的空间。
             var valueColumn = _conditionsGrid.Columns[ValueColumn]!;
@@ -1427,7 +1457,7 @@ public sealed partial class ConditionEditorForm : Form
                     + UiTheme.Scale(_conditionsGrid, 80), UiTheme.Scale(_conditionsGrid, 360)));
             var typeColumn = _conditionsGrid.Columns[TypeColumn]!;
             typeColumn.Width = Math.Max(typeColumn.Width,
-                TextRenderer.MeasureText("Shigure", _conditionsGrid.Font).Width
+                TextRenderer.MeasureText(AppInfo.AppName, _conditionsGrid.Font).Width
                     + UiTheme.Scale(_conditionsGrid, 70));
             var combo = new DataGridViewComboBoxCell
             {
@@ -1514,7 +1544,7 @@ public sealed partial class ConditionEditorForm : Form
             && ConditionOperand.TryNumber(text, out _)
                 ? new ConstantOperandCell { Value = text }
                 : new ReferenceValueCell { Value = text };
-        if (field?.Name == ShigureConditionFields.VolumeRecognition)
+        if (field?.Name == BuiltinConditionFields.VolumeRecognition)
             row.Cells[ValueColumn].ToolTipText = "目标程序当前的音频峰值：0–100，支持小数；无声音时为 0。";
         if (ConditionExpression.IsInOperator(row.Cells[OperatorColumn].Value?.ToString())
             && _numberArrayNames.Count > 0)
@@ -1712,7 +1742,7 @@ public sealed partial class ConditionEditorForm : Form
         var cell = row.Cells[ValueColumn];
         var value = cell.Value?.ToString() ?? string.Empty;
         if (cell is FieldReferenceValueCell or ConstantOperandCell) return value.Trim();
-        if (SelectedField(row)?.Name == ShigureConditionFields.SoundRecognition)
+        if (SelectedField(row)?.Name == BuiltinConditionFields.SoundRecognition)
             return "\"" + value.Trim().Trim('"', '\'') + "\"";
         return cell is DataGridViewComboBoxCell && SelectedField(row) is { IsCustom: false, Type: ConditionFieldType.Bool }
             ? value is "不成立" or "否 (false)" ? "0" : "1"
@@ -1836,7 +1866,7 @@ public sealed partial class ConditionEditorForm : Form
     private bool TryReadDelay(out int? delayMs, bool showWarning = true)
     {
         return TryReadRuleSettingDelay(
-            ShigureConditionFields.Delay,
+            BuiltinConditionFields.Delay,
             "延迟",
             out delayMs,
             showWarning);
@@ -1845,32 +1875,32 @@ public sealed partial class ConditionEditorForm : Form
     private bool TryReadLogicDelay(out int? delayMs, bool showWarning = true)
     {
         return TryReadRuleSettingDelay(
-            ShigureConditionFields.LogicDelay,
+            BuiltinConditionFields.LogicDelay,
             "逻辑延迟",
             out delayMs,
             showWarning);
     }
 
     private bool TryReadHitDelay(out int? delayMs, bool showWarning = true)
-        => TryReadRuleSettingDelay(ShigureConditionFields.HitDelay, "延迟命中", out delayMs, showWarning);
+        => TryReadRuleSettingDelay(BuiltinConditionFields.HitDelay, "延迟命中", out delayMs, showWarning);
 
     private bool TryReadMatchDelay(out int? delayMs, bool showWarning = true)
-        => TryReadRuleSettingDelay(ShigureConditionFields.MatchDelay, "持续命中", out delayMs, showWarning);
+        => TryReadRuleSettingDelay(BuiltinConditionFields.MatchDelay, "持续命中", out delayMs, showWarning);
 
     private bool TryReadContinueLogic(out bool? continueLogic, bool showWarning = true)
     {
         continueLogic = null;
         var rows = _conditionsGrid.Rows
             .Cast<DataGridViewRow>()
-            .Where(row => IsRuleSettingField(SelectedField(row), ShigureConditionFields.ContinueLogic))
+            .Where(row => IsRuleSettingField(SelectedField(row), BuiltinConditionFields.ContinueLogic))
             .ToList();
         if (rows.Count > 1)
         {
             if (showWarning)
             {
-                MessageBox.Show(
-                    "每条规则只能设置一个“继续逻辑”。请删除多余的 Shigure 继续逻辑行。",
-                    "Shigure",
+                UiContentDialog.Show(
+                    $"每条规则只能设置一个“继续逻辑”。请删除多余的 {AppInfo.AppName} 继续逻辑行。",
+                    AppInfo.AppName,
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
             }
@@ -1902,9 +1932,9 @@ public sealed partial class ConditionEditorForm : Form
         {
             if (showWarning)
             {
-                MessageBox.Show(
-                    $"每条规则只能设置一个“{displayName}”。请删除多余的 Shigure {displayName}行。",
-                    "Shigure",
+                UiContentDialog.Show(
+                    $"每条规则只能设置一个“{displayName}”。请删除多余的 {AppInfo.AppName} {displayName}行。",
+                    AppInfo.AppName,
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
             }
@@ -1922,9 +1952,9 @@ public sealed partial class ConditionEditorForm : Form
         {
             if (showWarning)
             {
-                MessageBox.Show(
+                UiContentDialog.Show(
                     $"{displayName}必须是 0 到 2147483647 之间的整数，单位为 ms。",
-                    "Shigure",
+                    AppInfo.AppName,
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
             }
@@ -1938,29 +1968,29 @@ public sealed partial class ConditionEditorForm : Form
 
     private static bool IsDelayField(FieldItem? field)
     {
-        return IsRuleSettingField(field, ShigureConditionFields.Delay);
+        return IsRuleSettingField(field, BuiltinConditionFields.Delay);
     }
 
     private static bool IsLogicDelayField(FieldItem? field)
     {
-        return IsRuleSettingField(field, ShigureConditionFields.LogicDelay);
+        return IsRuleSettingField(field, BuiltinConditionFields.LogicDelay);
     }
 
     private static bool IsContinueLogicField(FieldItem? field)
     {
-        return IsRuleSettingField(field, ShigureConditionFields.ContinueLogic);
+        return IsRuleSettingField(field, BuiltinConditionFields.ContinueLogic);
     }
 
     private static bool IsRuleSettingField(FieldItem? field)
     {
-        return field?.Category == ConditionFieldCategory.Shigure
-            && ShigureConditionFields.IsRuleSetting(field.Name);
+        return field?.Category == ConditionFieldCategory.Builtin
+            && BuiltinConditionFields.IsRuleSetting(field.Name);
     }
 
     private static bool IsRuleSettingField(FieldItem? field, string fieldName)
     {
         return field is not null
-            && field.Category == ConditionFieldCategory.Shigure
+            && field.Category == ConditionFieldCategory.Builtin
             && string.Equals(field.Name, fieldName, StringComparison.Ordinal);
     }
 

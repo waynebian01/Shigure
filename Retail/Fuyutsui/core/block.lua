@@ -5,10 +5,10 @@ local screenWidth = GetScreenWidth()
     可修改配置（置顶）
 ============================================================================]]
 
--- 主色条（FuyutsuiColorBars / CreateTexture）
--- 数据色块容量分档：默认 510，超出后升到 765，再超出升到 1020（上限）。
--- 档位之后再画一格恒定纯红的终止色块，Fuyutsui 扫描到它即结束本次主色条扫描。
-local BLOCK_FIX_TIERS = { 510, 765, 1020 }
+-- 双行色条（Row 0 主行 + 姓名板 / Row 1 队伍合并行：起始锚点 + 160 格生命 RGB24 + 索引格 + 终止格）
+-- 索引行数据色块容量分档：255 / 510 / 765 / 1020 / 1275 / 1530（单行上限）。
+-- 每行在最后一个数据格之后画一格恒定纯红的终止色块，扫描端读到它即结束该行扫描。
+local BLOCK_FIX_TIERS = { 255, 510, 765, 1020, 1275, 1530 }
 local BLOCK_SCHEME_SPAN = 255          -- 每套索引方案容纳的索引数（r 通道区分第几套）
 local BLOCK_END_COLOR = { 1, 0, 0, 1 } -- 终止色块颜色（纯红 255,0,0）
 local BLOCK_HEIGHT = 1                 -- 色块高度
@@ -16,55 +16,37 @@ local BLOCK_SPACING = 0                -- 色块间距
 local COLOR_BARS_STRATA = "TOOLTIP"
 local COLOR_BARS_LEVEL = 9001
 
--- 治疗吸收网格紧贴主色条，旧法术计数行不再绘制。
-local BAR_UNIT_COUNT = 500  -- 横向单元数
-local BAR_HEIGHT = 2        -- 条高度
-local BAR_STRATA = "TOOLTIP"
-local BAR_LEVEL = 1
-local BAR_STATUS_LEVEL = 8999                                -- StatusBar 层级
+-- 低 UI 缩放下确保每行至少覆盖 1.25 物理像素，防止任意一行落入像素缝隙。
+local effectiveScale = (UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1
+local ROW_HEIGHT = (effectiveScale > 0 and effectiveScale < 1)
+    and (1.25 / effectiveScale)
+    or BLOCK_HEIGHT
+
+-- 队伍合并行（FuyutsuiGroupBar）位于 Row 1（紧贴主行下方）：
+-- 第 0 格起始锚点 (0, 2, 161) + 第 1..160 格（40 队员 × 4 RGB24 生命格）+ 第 161..160+capacity 格（队伍索引格）+ 纯红终止格。
+local GROUP_HEALTH_MAX_SLOTS = 40
+local GROUP_HEALTH_FIELDS_PER_SLOT = 4
+local GROUP_HEALTH_CELL_COUNT = GROUP_HEALTH_MAX_SLOTS * GROUP_HEALTH_FIELDS_PER_SLOT
+local GROUP_ROW_START_COLOR = { 0, 2 / 255, 161 / 255, 1 }
 
 -- AuraContainer 计时色块（█）
-local AURA_BLOCK_HEIGHT = BLOCK_HEIGHT -- 高单独设置；宽与主色块一致
+local AURA_BLOCK_HEIGHT = ROW_HEIGHT -- 高与行高一致；宽由所属行决定
 local AURA_DURATION_CHAR = "█"
-local AURA_ENABLE_MOUSE = false        -- false = 关闭悬停提示
+local AURA_ENABLE_MOUSE = false      -- false = 关闭悬停提示
 local AURA_DURATION_STRATA = "TOOLTIP"
 local AURA_DURATION_LEVEL = 9003
 
--- 队伍治疗吸收条（FuyutsuiHealAbsorbBars）
-local HEAL_ABSORB_MAX_SLOTS = 40  -- 最大槽位数
-local HEAL_ABSORB_COLS = 20       -- 每行列数
-local HEAL_ABSORB_BAR_UNITS = 25  -- 单条条身单元数，每格表示约 4% 治疗吸收
-local HEAL_ABSORB_WIDTH_SCALE = 0.7 -- 单元宽度相对横向条的缩放比例
-
 --[[============================================================================
-    派生尺寸（一般不用改）
+    派生尺寸与双行索引色条（主行 Row 0 / 队伍合并行 Row 1）
 ============================================================================]]
 
 local BLOCK_MAX_CAPACITY = BLOCK_FIX_TIERS[#BLOCK_FIX_TIERS]
+local RGB_MARKER_BASE_RED = BLOCK_MAX_CAPACITY / BLOCK_SCHEME_SPAN -- 普通方案用 R=0..5，两格 RGB 定位格用 R=6..11
 
--- capacity = 可写数据格数（当前档位）；blockCount = 实际纹理数 = 数据格 + 末尾终止格。
-local BLOCK_FIX_CONFIG = {
-    capacity = BLOCK_FIX_TIERS[1],
-    blockCount = BLOCK_FIX_TIERS[1] + 1,
-    blockWidth = screenWidth / (BLOCK_FIX_TIERS[1] + 1),
-    blockHeight = BLOCK_HEIGHT,
-    blockSpacing = BLOCK_SPACING,
-}
-
-local BAR_CONFIG = {
-    width = screenWidth / BAR_UNIT_COUNT,
-    height = BAR_HEIGHT,
-}
-
-local HEAL_ABSORB_SLOT_UNITS = 1 + HEAL_ABSORB_BAR_UNITS + 1 -- 前锚点 + 条身 + 终点
-local HEAL_ABSORB_ROWS = HEAL_ABSORB_MAX_SLOTS / HEAL_ABSORB_COLS
-local HEAL_ABSORB_UNIT_WIDTH = BAR_CONFIG.width * HEAL_ABSORB_WIDTH_SCALE
-
-local AURA_BLOCK_W = BLOCK_FIX_CONFIG.blockWidth
 local AURA_BLOCK_H = AURA_BLOCK_HEIGHT
 
 --- 索引按每 255 个一套分方案：r = 方案序号/255，g = 套内序号/255。
---- 1..255 → r=0；256..510 → r=1/255；511..765 → r=2/255；766..1020 → r=3/255。
+--- 1..255 → r=0；...；1276..1530 → r=5/255。
 local function EncodeBlockChannels(index)
     local scheme = math.floor((index - 1) / BLOCK_SCHEME_SPAN)
     return scheme / 255, (index - scheme * BLOCK_SCHEME_SPAN) / 255
@@ -76,23 +58,7 @@ local function EnsureAuraContainerLoaded()
     end
 end
 
---[[============================================================================
-    主色条
-============================================================================]]
-
-local function GetXOffset(index, Width, spacing)
-    return index * (Width + spacing)
-end
-
-local colorBars = CreateFrame("Frame", "FuyutsuiColorBars", UIParent)
-colorBars:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, 0)
-colorBars:SetSize(screenWidth, BLOCK_FIX_CONFIG.blockHeight)
-colorBars:SetFrameStrata(COLOR_BARS_STRATA)
-colorBars:SetFrameLevel(COLOR_BARS_LEVEL)
-
-local pixelTextures = {}
 local pixelWriteCache = {}
-local pixelLayoutVersion = 0
 
 -- 秘密通道不参与比较；普通通道只在完整编码变化时提交给纹理。
 local function SetPixelColor(tex, r, g, b, a)
@@ -108,65 +74,143 @@ local function SetPixelColor(tex, r, g, b, a)
     previous[1], previous[2], previous[3], previous[4] = r, g, b, a
 end
 
-function Fuyutsui:ResetPixelWriteCache()
-    wipe(pixelWriteCache)
-    pixelLayoutVersion = pixelLayoutVersion + 1
-    if self.InvalidateNameplatePixels then self:InvalidateNameplatePixels() end
+local function CreatePixelRow(frameName, rowIndex, startColor, extraPrefixCells)
+    local prefixCells = (startColor and 1 or 0) + (extraPrefixCells or 0)
+    local capacity = BLOCK_FIX_TIERS[1]
+    local blockCount = capacity + prefixCells + 1
+    local frame = CreateFrame("Frame", frameName, UIParent)
+    frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, -rowIndex * ROW_HEIGHT)
+    frame:SetSize(screenWidth, ROW_HEIGHT)
+    frame:SetFrameStrata(COLOR_BARS_STRATA)
+    frame:SetFrameLevel(COLOR_BARS_LEVEL)
+    if startColor then
+        frame:Hide()
+    end
+    return {
+        frame = frame,
+        prefixCells = prefixCells,
+        startColor = startColor,
+        capacity = capacity,
+        blockCount = blockCount,
+        blockWidth = screenWidth / blockCount,
+        blockHeight = ROW_HEIGHT,
+        blockSpacing = BLOCK_SPACING,
+        textures = {},
+        rgbPixels = {},
+        layoutVersion = 0,
+        visible = startColor == nil,
+    }
 end
 
-local function AnchorPixelTexture(tex, i)
+local mainRow = CreatePixelRow("FuyutsuiColorBars", 0, nil, 0)
+local groupRow = CreatePixelRow("FuyutsuiGroupBar", 1, GROUP_ROW_START_COLOR, GROUP_HEALTH_CELL_COUNT)
+local colorBars = mainRow.frame
+local groupHealthFonts = {}
+
+local function RowCellXOffset(row, dataIndex)
+    return (dataIndex - 1 + row.prefixCells) * (row.blockWidth + row.blockSpacing)
+end
+
+local function AnchorRowTexture(row, tex, slotIndex)
     pixelWriteCache[tex] = nil
-    tex:SetSize(BLOCK_FIX_CONFIG.blockWidth, BLOCK_FIX_CONFIG.blockHeight)
+    tex:SetSize(row.blockWidth, row.blockHeight)
     tex:ClearAllPoints()
-    tex:SetPoint("TOPLEFT", colorBars, "TOPLEFT",
-                 GetXOffset(i - 1, BLOCK_FIX_CONFIG.blockWidth, BLOCK_FIX_CONFIG.blockSpacing), 0)
+    tex:SetPoint("TOPLEFT", row.frame, "TOPLEFT",
+        (slotIndex - 1) * (row.blockWidth + row.blockSpacing), 0)
 end
 
-local function createTextureByIndex(i)
-    if i <= 0 or i > BLOCK_FIX_CONFIG.blockCount then return nil end
-    if pixelTextures[i] == nil then
-        local tex = colorBars:CreateTexture(nil, "OVERLAY")
-        AnchorPixelTexture(tex, i)
-        pixelTextures[i] = tex
+local function GetRowTexture(row, slotIndex)
+    if slotIndex <= 0 or slotIndex > row.blockCount then return nil end
+    if row.textures[slotIndex] == nil then
+        local tex = row.frame:CreateTexture(nil, "OVERLAY")
+        AnchorRowTexture(row, tex, slotIndex)
+        row.textures[slotIndex] = tex
     end
-    return pixelTextures[i]
+    return row.textures[slotIndex]
 end
 
---- 末尾终止色块：恒为纯红，不参与索引编码，消费端读到即结束本次扫描。
-local function DrawBlockEndMarker()
-    local tex = createTextureByIndex(BLOCK_FIX_CONFIG.blockCount)
-    if tex then
-        SetPixelColor(tex, BLOCK_END_COLOR[1], BLOCK_END_COLOR[2], BLOCK_END_COLOR[3], BLOCK_END_COLOR[4])
+local function DrawRowMarkers(row)
+    if row.startColor then
+        local startTex = GetRowTexture(row, 1)
+        if startTex then
+            SetPixelColor(startTex, row.startColor[1], row.startColor[2], row.startColor[3], row.startColor[4])
+        end
+    end
+    local endTex = GetRowTexture(row, row.blockCount)
+    if endTex then
+        SetPixelColor(endTex, BLOCK_END_COLOR[1], BLOCK_END_COLOR[2], BLOCK_END_COLOR[3], BLOCK_END_COLOR[4])
     end
 end
 
--- 索引 1..255: (0, i/255, b, 1)；256..510: (1/255, ...)；511..765: (2/255, ...)；766..1020: (3/255, ...)
-function Fuyutsui:CreateTexture(i, b)
-    if i > BLOCK_FIX_CONFIG.capacity then return end
-    local tex = createTextureByIndex(i)
+local function SetRowTexture(row, i, b)
+    if not i or i < 1 or i > row.capacity then return end
+    local tex = GetRowTexture(row, i + row.prefixCells)
     if tex then
         local r, g = EncodeBlockChannels(i)
         SetPixelColor(tex, r, g, b, 1)
     end
 end
 
--- 普通整数沿用两格 RGB 协议，避免地图、首领战 ID 被单个蓝通道截断。
-function Fuyutsui:CreateNumberTexture(index, value)
-    if not index or index < 1 or index + 1 > BLOCK_FIX_CONFIG.capacity then return end
+local function ClearRowTexture(row, i)
+    if not i or i < 1 or i > row.capacity then return end
+    local tex = GetRowTexture(row, i + row.prefixCells)
+    if tex then
+        SetPixelColor(tex, 0, 0, 0, 1)
+    end
+end
+
+local function ClearRowRgbPixel(row, index)
+    local entry = row.rgbPixels[index]
+    if entry then entry.frame:Hide() end
+end
+
+local function ClearAllRowRgbPixels(row)
+    for _, entry in pairs(row.rgbPixels) do
+        entry.frame:Hide()
+        entry.frame:SetParent(nil)
+    end
+    wipe(row.rgbPixels)
+end
+
+function Fuyutsui:ResetPixelWriteCache()
+    wipe(pixelWriteCache)
+    mainRow.layoutVersion = mainRow.layoutVersion + 1
+    groupRow.layoutVersion = groupRow.layoutVersion + 1
+    if self.InvalidateNameplatePixels then self:InvalidateNameplatePixels() end
+end
+
+-- 索引 1..255: (0, i/255, b, 1)；...；1276..1530: (5/255, ...)
+function Fuyutsui:CreateTexture(i, b)
+    SetRowTexture(mainRow, i, b)
+end
+
+function Fuyutsui:SetGroupTexture(i, b)
+    SetRowTexture(groupRow, i, b)
+end
+
+function Fuyutsui:ClearGroupTexture(i)
+    ClearRowTexture(groupRow, i)
+end
+
+local function SetRowNumberTexture(row, index, value)
+    if not index or index < 1 or index + 1 > row.capacity then return end
     value = math.max(0, math.min(0xFFFFFF, math.floor(tonumber(value) or 0)))
     local scheme = math.floor((index - 1) / BLOCK_SCHEME_SPAN)
     local position = index - scheme * BLOCK_SCHEME_SPAN
-    local marker = createTextureByIndex(index)
-    SetPixelColor(marker, (4 + scheme) / 255, position / 255,
-        (BLOCK_FIX_CONFIG.capacity / BLOCK_SCHEME_SPAN) / 255, 1)
-    local payload = createTextureByIndex(index + 1)
+    local marker = GetRowTexture(row, index + row.prefixCells)
+    SetPixelColor(marker, (RGB_MARKER_BASE_RED + scheme) / 255, position / 255,
+        (row.capacity / BLOCK_SCHEME_SPAN) / 255, 1)
+    local payload = GetRowTexture(row, index + 1 + row.prefixCells)
     SetPixelColor(payload, math.floor(value / 65536) / 255,
         (math.floor(value / 256) % 256) / 255, (value % 256) / 255, 1)
 end
 
-local rgbSpellPixels = {}
+-- 普通整数沿用两格 RGB 协议，避免地图、首领战 ID 被单个蓝通道截断。
+function Fuyutsui:CreateNumberTexture(index, value)
+    SetRowNumberTexture(mainRow, index, value)
+end
 
--- 两格 RGB 施法协议：定位格 (R=4..7, G=格号, B=容量档位)，下一格绘制原始 spellID。
+-- 两格 RGB 施法协议：定位格 (R=6..11, G=格号, B=容量档位)，下一格绘制原始 spellID。
 local function SpellRgbText(unit)
     local _, _, _, _, _, _, _, _, castingSpellID = Fuyutsui:ReadUnitCastInfo(unit, false)
     local ok, formatted = pcall(string.format, "|cFF%06X█|r", castingSpellID)
@@ -179,53 +223,57 @@ local function SpellRgbText(unit)
 end
 
 function Fuyutsui:ClearRgbSpellPixel(index)
-    local entry = rgbSpellPixels[index]
-    if entry then entry.frame:Hide() end
+    ClearRowRgbPixel(mainRow, index)
 end
 
 function Fuyutsui:ClearAllRgbSpellPixels()
-    for _, entry in pairs(rgbSpellPixels) do
-        entry.frame:Hide()
-        entry.frame:SetParent(nil)
-    end
-    wipe(rgbSpellPixels)
+    ClearAllRowRgbPixels(mainRow)
+    ClearAllRowRgbPixels(groupRow)
 end
 
-local function RefreshRgbPixelText(index, hasText, formatted)
-    if not index or index < 1 or index + 1 > BLOCK_FIX_CONFIG.capacity then return end
-    local entry = rgbSpellPixels[index]
+local function RefreshRowRgbPixelText(row, index, hasText, formatted, shifted)
+    if not index or index < 1 or index + 1 > row.capacity then return end
+    local entry = row.rgbPixels[index]
     if not entry then
-        local frame = CreateFrame("Frame", nil, colorBars)
+        local frame = CreateFrame("Frame", nil, row.frame)
         frame:SetClipsChildren(true)
         frame:EnableMouse(false)
         frame:SetFrameStrata(COLOR_BARS_STRATA)
         frame:SetFrameLevel(AURA_DURATION_LEVEL)
         local glyph = frame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-        glyph:SetPoint("CENTER", frame, "CENTER")
         glyph:SetJustifyH("CENTER")
         glyph:SetJustifyV("MIDDLE")
         glyph:SetFontHeight(88)
         glyph:SetTextColor(1, 1, 1)
         glyph:SetFixedColor(false)
         entry = { frame = frame, glyph = glyph }
-        rgbSpellPixels[index] = entry
+        row.rgbPixels[index] = entry
     end
 
+    local isShifted = shifted == true
     local frame = entry.frame
-    -- 几何只由布局代次决定；秘密文字继续每次提交原生字体。
-    if entry.layoutVersion ~= pixelLayoutVersion then
-        frame:SetSize(BLOCK_FIX_CONFIG.blockWidth, BLOCK_FIX_CONFIG.blockHeight)
+    -- 几何只由所属行布局代次和排版模式决定；秘密文字继续每次提交原生字体。
+    if entry.layoutVersion ~= row.layoutVersion or entry.shifted ~= isShifted then
+        frame:SetSize(row.blockWidth, row.blockHeight)
         frame:ClearAllPoints()
-        frame:SetPoint("TOPLEFT", colorBars, "TOPLEFT", index * BLOCK_FIX_CONFIG.blockWidth, 0)
-        entry.layoutVersion = pixelLayoutVersion
+        frame:SetPoint("TOPLEFT", row.frame, "TOPLEFT", RowCellXOffset(row, index + 1), 0)
+        entry.glyph:ClearAllPoints()
+        if isShifted then
+            -- 两行文本：第 1 行为低 8 位十六进制（被裁在格上方），第 2 行 ███ 居中对准像素格。
+            entry.glyph:SetPoint("BOTTOM", frame, "BOTTOM", 0, -44)
+        else
+            entry.glyph:SetPoint("CENTER", frame, "CENTER")
+        end
+        entry.layoutVersion = row.layoutVersion
+        entry.shifted = isShifted
     end
 
     local scheme = math.floor((index - 1) / BLOCK_SCHEME_SPAN)
     local position = index - scheme * BLOCK_SCHEME_SPAN
-    local marker = createTextureByIndex(index)
-    SetPixelColor(marker, (4 + scheme) / 255, position / 255,
-        (BLOCK_FIX_CONFIG.capacity / BLOCK_SCHEME_SPAN) / 255, 1)
-    local payload = createTextureByIndex(index + 1)
+    local marker = GetRowTexture(row, index + row.prefixCells)
+    SetPixelColor(marker, (RGB_MARKER_BASE_RED + scheme) / 255, position / 255,
+        (row.capacity / BLOCK_SCHEME_SPAN) / 255, 1)
+    local payload = GetRowTexture(row, index + 1 + row.prefixCells)
     SetPixelColor(payload, 0, 0, 0, 1)
 
     if hasText then
@@ -238,39 +286,72 @@ end
 
 function Fuyutsui:RefreshRgbSpellPixel(index, unit)
     local hasText, formatted = SpellRgbText(unit)
-    RefreshRgbPixelText(index, hasText, formatted)
+    RefreshRowRgbPixelText(mainRow, index, hasText, formatted)
 end
 
 -- 秘密数字只交给原生字符串格式化和字体绘制，不比较、不拆分 RGB 通道。
 function Fuyutsui:RefreshRgbNumberPixel(index, value)
     local ok, formatted = pcall(string.format, "|cFF%06X█|r", value)
-    RefreshRgbPixelText(index, ok, formatted)
+    RefreshRowRgbPixelText(mainRow, index, ok, formatted)
     return ok
 end
 
--- 姓名板单位不存在时清除索引通道，读取端由索引是否存在判断单位存在。
-function Fuyutsui:ClearNameplateTexture(i)
-    if i > BLOCK_FIX_CONFIG.capacity then return end
-    local tex = createTextureByIndex(i)
-    if tex then
-        SetPixelColor(tex, 0, 0, 0, 1)
-    end
+-- 32 位秘密数字编码：|cFF%08X 以高 24 位 (value >> 8) 作颜色，低 8 位字符换行被裁切，支持 0..42.9 亿。
+function Fuyutsui:RefreshRgbScaled256Pixel(index, value)
+    local ok, formatted = pcall(string.format, "|cFF%08X\n███|r", value)
+    RefreshRowRgbPixelText(mainRow, index, ok, formatted, true)
+    return ok
 end
 
-Fuyutsui.MainPixelCount = BLOCK_FIX_CONFIG.capacity
+-- 主行光环/不可读格清黑；读取端由索引是否存在判断存在性。
+function Fuyutsui:ClearNameplateTexture(i)
+    ClearRowTexture(mainRow, i)
+end
+
+Fuyutsui.MainPixelCount = mainRow.capacity
 Fuyutsui.MainPixelMaxCount = BLOCK_MAX_CAPACITY
+
+local function InitGroupHealthSlots()
+    for cell = 1, GROUP_HEALTH_CELL_COUNT do
+        local tex = GetRowTexture(groupRow, 1 + cell)
+        if tex then SetPixelColor(tex, 0, 0, 0, 1) end
+        local fontEntry = groupHealthFonts[cell]
+        if fontEntry then fontEntry.frame:Hide() end
+    end
+end
 
 function Fuyutsui:ClearAllTextures()
     self:ResetPixelWriteCache()
-    for i = 1, BLOCK_FIX_CONFIG.capacity do
-        self:CreateTexture(i, 0)
+    for i = 1, mainRow.capacity do
+        SetRowTexture(mainRow, i, 0)
+    end
+    DrawRowMarkers(mainRow)
+    if groupRow.visible then
+        InitGroupHealthSlots()
+        for i = 1, groupRow.capacity do
+            SetRowTexture(groupRow, i, 0)
+        end
+        DrawRowMarkers(groupRow)
     end
 end
 
---- 按实际需要的格数选择容量档位（510/765/1020），返回当前容量。
---- 换档会改变格宽，因此重新排布已有纹理并清空数据；调用方需在之后重建光环容器。
-function Fuyutsui:ApplyMainPixelCapacity(required)
+local function ApplyRowCapacity(row, required)
     required = tonumber(required) or 0
+    if row.prefixCells > 0 and required <= 0 then
+        if row == groupRow then
+            for cell = 1, GROUP_HEALTH_CELL_COUNT do
+                local tex = groupRow.textures[1 + cell]
+                if tex then SetPixelColor(tex, 0, 0, 0, 1) end
+                local fontEntry = groupHealthFonts[cell]
+                if fontEntry then fontEntry.frame:Hide() end
+            end
+        end
+        ClearAllRowRgbPixels(row)
+        row.visible = false
+        row.frame:Hide()
+        return 0
+    end
+
     local capacity = BLOCK_MAX_CAPACITY
     for _, tier in ipairs(BLOCK_FIX_TIERS) do
         if required <= tier then
@@ -279,46 +360,57 @@ function Fuyutsui:ApplyMainPixelCapacity(required)
         end
     end
 
-    if capacity ~= BLOCK_FIX_CONFIG.capacity then
-        pixelLayoutVersion = pixelLayoutVersion + 1
-        if self.InvalidateNameplatePixels then self:InvalidateNameplatePixels() end
-        BLOCK_FIX_CONFIG.capacity = capacity
-        BLOCK_FIX_CONFIG.blockCount = capacity + 1
-        BLOCK_FIX_CONFIG.blockWidth = screenWidth / BLOCK_FIX_CONFIG.blockCount
-        AURA_BLOCK_W = BLOCK_FIX_CONFIG.blockWidth
-        self.MainPixelCount = capacity
+    if capacity ~= row.capacity or not row.visible then
+        row.layoutVersion = row.layoutVersion + 1
+        if row == mainRow and Fuyutsui.InvalidateNameplatePixels then
+            Fuyutsui:InvalidateNameplatePixels()
+        end
+        row.capacity = capacity
+        row.blockCount = capacity + row.prefixCells + 1
+        row.blockWidth = screenWidth / row.blockCount
+        row.visible = true
         -- 降档后多余纹理的旧位置会压在新布局上，必须隐藏。
-        for i, tex in pairs(pixelTextures) do
-            if i > BLOCK_FIX_CONFIG.blockCount then
+        for slotIndex, tex in pairs(row.textures) do
+            if slotIndex > row.blockCount then
                 tex:Hide()
             else
-                AnchorPixelTexture(tex, i)
+                AnchorRowTexture(row, tex, slotIndex)
                 tex:Show()
             end
         end
-        for i = 1, capacity do
-            self:CreateTexture(i, 0)
+        if row == groupRow then
+            InitGroupHealthSlots()
         end
+        for i = 1, capacity do
+            SetRowTexture(row, i, 0)
+        end
+        row.frame:Show()
     end
 
-    DrawBlockEndMarker()
+    DrawRowMarkers(row)
     return capacity
 end
 
-for i = 1, BLOCK_FIX_CONFIG.capacity do
-    Fuyutsui:CreateTexture(i, 0)
+--- 按实际需要的格数选择各行容量档位（255/510/765/1020/1275/1530），返回当前容量。
+--- 换档会改变格宽，因此重新排布已有纹理并清空数据；调用方需在之后重建光环容器。
+function Fuyutsui:ApplyMainPixelCapacity(required)
+    local capacity = ApplyRowCapacity(mainRow, required)
+    self.MainPixelCount = capacity
+    return capacity
 end
-DrawBlockEndMarker()
+
+function Fuyutsui:ApplyGroupPixelCapacity(required)
+    return ApplyRowCapacity(groupRow, required)
+end
+
+for i = 1, mainRow.capacity do
+    SetRowTexture(mainRow, i, 0)
+end
+DrawRowMarkers(mainRow)
 
 --[[============================================================================
-    法术计数像素；治疗吸收网格首槽的锚点用于定位，无需旧横向行。
+    法术计数像素（充能、施法计数、生物类型、玩家等级）
 ============================================================================]]
-
-local function StyleHorizontalStatusBar(bar)
-    bar:SetStatusBarTexture("Interface\\ChatFrame\\ChatFrameBackground")
-    bar:GetStatusBarTexture():SetDrawLayer("ARTWORK")
-    bar:SetStatusBarColor(1, 1, 1, 1)
-end
 
 -- StatusBar 的数值读回会在秘密状态下保留秘密属性，同时按上限 255 裁剪。
 local countClampBar = CreateFrame("StatusBar")
@@ -334,8 +426,8 @@ local UNIT_AURA_REBIND_ORDER = { "player", "target", "focus", "boss1", "boss2", 
 -- 充能、施法计数、生物类型和玩家等级共用秘密值兼容的整数像素绘制。
 local function CreateSecretCountPixel(index, getValue, events)
     local frame = CreateFrame("Frame", nil, colorBars)
-    frame:SetSize(BLOCK_FIX_CONFIG.blockWidth, BLOCK_FIX_CONFIG.blockHeight)
-    frame:SetPoint("TOPLEFT", colorBars, "TOPLEFT", (index - 1) * BLOCK_FIX_CONFIG.blockWidth, 0)
+    frame:SetSize(mainRow.blockWidth, mainRow.blockHeight)
+    frame:SetPoint("TOPLEFT", colorBars, "TOPLEFT", RowCellXOffset(mainRow, index), 0)
     frame:SetClipsChildren(true)
     frame:EnableMouse(false)
     frame:SetFrameStrata(COLOR_BARS_STRATA)
@@ -470,190 +562,102 @@ function Fuyutsui:ClearAllFuyutsuiBars()
     if Fuyutsui.ReleaseGroupAuraContainers then
         Fuyutsui:ReleaseGroupAuraContainers()
     end
-    if Fuyutsui.ClearGroupHealAbsorbBars then
-        Fuyutsui:ClearGroupHealAbsorbBars()
+    if Fuyutsui.ClearGroupHealthBar then
+        Fuyutsui:ClearGroupHealthBar()
     end
 end
 
 --[[============================================================================
-    队伍治疗吸收条（FuyutsuiHealAbsorbBars）
-    布局：主色块下方；每行 20 条、最多 40 条
-    单槽：前锚点 1 + 条身 25 + 终点色块 1（列宽 27）
-    编码：
-      行 r：第 1 行=0，第 2 行=1（同行条身背景 r 统一）
-      前锚点：(r=行号/255, g=单位编号/255, b=0)
-        player=1, party1..4=2..5, raidN=N
-      条身背景：(r=行号/255, g=相对索引1..25/255, b=单位编号/255)
-      终点色块：(r=行号/255, g=26/255, b=单位编号/255)，满格时代表 100%
-    秘密值直通：UnitGetDetailedHealPrediction → GetHealAbsorbs → SetValue
+    队伍生命值 RGB 格（合并在 Row 1 FuyutsuiGroupBar 前段第 1..160 格）
+    布局：
+      第 0 格：起始锚点 (0, 2, 161)
+      第 1..160 格：40 队员 × 4 RGB24 字段（health, healthMax, incomingHeals, healAbsorbs）
+      第 161..160+capacity 格：队伍索引格（role / class / dispel / aura / debuffs）
+      第 161+capacity 格：纯红终止格 (255, 0, 0)
+    正式服统一按 value >> 8（÷256，上限 0xFFFFFFFF）编码，秘密值经 |cFF%08X\n███|r 截高 24 位绘制。
 ============================================================================]]
 
-local healAbsorbBars = CreateFrame("Frame", "FuyutsuiHealAbsorbBars", UIParent)
-healAbsorbBars:SetSize(screenWidth, HEAL_ABSORB_ROWS * BAR_CONFIG.height)
-healAbsorbBars:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, -BLOCK_HEIGHT)
-healAbsorbBars:SetFrameStrata(BAR_STRATA)
-healAbsorbBars:SetFrameLevel(BAR_LEVEL)
-
-local healAbsorbSlots = {}      -- [slot] = { frame, bar, anchor, bodyTex, endTex, calculator, row, unit }
-local healAbsorbUnitToSlot = {} -- [unit] = slot
-
---- player=1, party1..4=2..5, raidN=N
-local function GetHealAbsorbUnitValue(unit)
-    if unit == "player" then
-        return 1
-    end
-    local partyIndex = string.match(unit, "^party(%d+)$")
-    if partyIndex then
-        return tonumber(partyIndex) + 1
-    end
-    local raidIndex = string.match(unit, "^raid(%d+)$")
-    if raidIndex then
-        return tonumber(raidIndex)
-    end
-    return 0
+local function GetGroupHealthTexture(cell)
+    return GetRowTexture(groupRow, 1 + cell)
 end
 
-local function PaintHealAbsorbSlotColors(entry, unitValue)
-    local rowR = entry.row / 255
-    local unitB = unitValue / 255
-    -- 前锚点：(r=行号, g=单位编号, b=0)
-    entry.anchor:SetColorTexture(rowR, unitValue / 255, 0, 1)
-    -- 条身：(r=行号, g=相对索引, b=单位编号)
-    for i, tex in ipairs(entry.bodyTex) do
-        tex:SetColorTexture(rowR, i / 255, unitB, 1)
+local function GetGroupHealthFont(cell)
+    local entry = groupHealthFonts[cell]
+    if not entry then
+        local frame = CreateFrame("Frame", nil, groupRow.frame)
+        frame:SetClipsChildren(true)
+        frame:EnableMouse(false)
+        frame:SetFrameStrata(COLOR_BARS_STRATA)
+        frame:SetFrameLevel(AURA_DURATION_LEVEL)
+        local glyph = frame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+        glyph:SetJustifyH("CENTER")
+        glyph:SetJustifyV("MIDDLE")
+        glyph:SetFontHeight(88)
+        glyph:SetTextColor(1, 1, 1)
+        glyph:SetFixedColor(false)
+        glyph:SetPoint("BOTTOM", frame, "BOTTOM", 0, -44)
+        entry = { frame = frame, glyph = glyph }
+        groupHealthFonts[cell] = entry
     end
-    entry.endTex:SetColorTexture(rowR, (HEAL_ABSORB_BAR_UNITS + 1) / 255, unitB, 1)
+    if entry.layoutVersion ~= groupRow.layoutVersion then
+        entry.frame:SetSize(groupRow.blockWidth, groupRow.blockHeight)
+        entry.frame:ClearAllPoints()
+        entry.frame:SetPoint("TOPLEFT", groupRow.frame, "TOPLEFT",
+            cell * (groupRow.blockWidth + groupRow.blockSpacing), 0)
+        entry.layoutVersion = groupRow.layoutVersion
+    end
+    return entry
 end
 
-local function CreateHealAbsorbSlot(slot)
-    local row = math.floor((slot - 1) / HEAL_ABSORB_COLS)
-    local col = (slot - 1) % HEAL_ABSORB_COLS
-    local originX = col * HEAL_ABSORB_SLOT_UNITS * HEAL_ABSORB_UNIT_WIDTH
-    local originY = -row * BAR_CONFIG.height
-    local rowR = row / 255
-
-    local slotFrame = CreateFrame("Frame", nil, healAbsorbBars)
-    slotFrame:SetSize(HEAL_ABSORB_SLOT_UNITS * HEAL_ABSORB_UNIT_WIDTH, BAR_CONFIG.height)
-    slotFrame:SetPoint("TOPLEFT", healAbsorbBars, "TOPLEFT", originX, originY)
-    slotFrame:Hide()
-
-    -- 条前锚点：r=行号，g=单位编号（绑定时写入），b=0
-    local anchor = slotFrame:CreateTexture(nil, "BACKGROUND")
-    anchor:SetSize(HEAL_ABSORB_UNIT_WIDTH, BAR_CONFIG.height)
-    anchor:SetPoint("TOPLEFT", slotFrame, "TOPLEFT", 0, 0)
-    anchor:SetColorTexture(rowR, 0, 0, 1)
-
-    -- 条身背景：r=行号，g=相对索引 1..25，b=单位编号（绑定时写入）
-    local bodyTex = {}
-    for i = 1, HEAL_ABSORB_BAR_UNITS do
-        local tex = slotFrame:CreateTexture(nil, "BACKGROUND")
-        tex:SetSize(HEAL_ABSORB_UNIT_WIDTH, BAR_CONFIG.height)
-        tex:SetPoint("TOPLEFT", slotFrame, "TOPLEFT", i * HEAL_ABSORB_UNIT_WIDTH, 0)
-        tex:SetColorTexture(rowR, i / 255, 0, 1)
-        bodyTex[i] = tex
-    end
-
-    -- 条右侧终点色块：g=26，绑定时写入单位编号，满格时仍可解码。
-    local endTex = slotFrame:CreateTexture(nil, "BACKGROUND")
-    endTex:SetSize(HEAL_ABSORB_UNIT_WIDTH, BAR_CONFIG.height)
-    endTex:SetPoint("TOPLEFT", slotFrame, "TOPLEFT", (1 + HEAL_ABSORB_BAR_UNITS) * HEAL_ABSORB_UNIT_WIDTH, 0)
-    endTex:SetColorTexture(rowR, (HEAL_ABSORB_BAR_UNITS + 1) / 255, 0, 1)
-
-    local bar = CreateFrame("StatusBar", nil, slotFrame)
-    bar:SetSize(HEAL_ABSORB_BAR_UNITS * HEAL_ABSORB_UNIT_WIDTH, BAR_CONFIG.height)
-    bar:SetPoint("TOPLEFT", slotFrame, "TOPLEFT", HEAL_ABSORB_UNIT_WIDTH, 0)
-    StyleHorizontalStatusBar(bar)
-    bar:SetFrameLevel(BAR_STATUS_LEVEL)
-    bar:SetMinMaxValues(0, 1)
-    bar:SetValue(0)
-
-    return {
-        frame = slotFrame,
-        bar = bar,
-        anchor = anchor,
-        bodyTex = bodyTex,
-        endTex = endTex,
-        calculator = CreateUnitHealPredictionCalculator(),
-        row = row,
-        unit = nil,
-    }
-end
-
-for slot = 1, HEAL_ABSORB_MAX_SLOTS do
-    healAbsorbSlots[slot] = CreateHealAbsorbSlot(slot)
-end
-
-function Fuyutsui:UpdateGroupHealAbsorbBar(unit)
-    local slot = healAbsorbUnitToSlot[unit]
-    if not slot then
-        return
-    end
-    local entry = healAbsorbSlots[slot]
-    if not entry or not entry.unit then
-        return
-    end
-    if not UnitExists(unit) then
-        entry.bar:SetMinMaxValues(0, 1)
-        entry.bar:SetValue(0)
-        return
-    end
-    UnitGetDetailedHealPrediction(unit, nil, entry.calculator)
-    local amount = entry.calculator:GetHealAbsorbs()
-    entry.bar:SetMinMaxValues(0, entry.calculator:GetMaximumHealth())
-    entry.bar:SetValue(amount)
-end
-
-function Fuyutsui:ClearGroupHealAbsorbBars()
-    wipe(healAbsorbUnitToSlot)
-    for slot = 1, HEAL_ABSORB_MAX_SLOTS do
-        local entry = healAbsorbSlots[slot]
-        entry.unit = nil
-        PaintHealAbsorbSlotColors(entry, 0)
-        entry.bar:SetMinMaxValues(0, 1)
-        entry.bar:SetValue(0)
-        entry.frame:Hide()
-    end
-end
-
-function Fuyutsui:RefreshGroupHealAbsorbBars()
-    local groups = self.blocks and self.blocks.groups
-    if not groups or not groups.healthPercent then
-        self:ClearGroupHealAbsorbBars()
-        return
-    end
-
-    wipe(healAbsorbUnitToSlot)
-    local groupList = self.groupList or {}
-    local bound = math.min(#groupList, HEAL_ABSORB_MAX_SLOTS)
-
-    for slot = 1, HEAL_ABSORB_MAX_SLOTS do
-        local entry = healAbsorbSlots[slot]
-        if slot <= bound then
-            local unit = groupList[slot]
-            entry.unit = unit
-            healAbsorbUnitToSlot[unit] = slot
-            PaintHealAbsorbSlotColors(entry, GetHealAbsorbUnitValue(unit))
-            entry.frame:Show()
-            self:UpdateGroupHealAbsorbBar(unit)
-        else
-            entry.unit = nil
-            PaintHealAbsorbSlotColors(entry, 0)
-            entry.bar:SetMinMaxValues(0, 1)
-            entry.bar:SetValue(0)
-            entry.frame:Hide()
+function Fuyutsui:SetGroupHealthCell(slot, fieldOffset, value)
+    if not groupRow.visible then return end
+    if not slot or slot < 1 or slot > GROUP_HEALTH_MAX_SLOTS then return end
+    if not fieldOffset or fieldOffset < 1 or fieldOffset > GROUP_HEALTH_FIELDS_PER_SLOT then return end
+    local cell = (slot - 1) * GROUP_HEALTH_FIELDS_PER_SLOT + fieldOffset
+    local tex = GetGroupHealthTexture(cell)
+    if not tex then return end
+    if not issecretvalue(value) then
+        local fontEntry = groupHealthFonts[cell]
+        if fontEntry then fontEntry.frame:Hide() end
+        local encoded = 0
+        if type(value) == "number" and value == value then
+            encoded = math.floor(math.max(0, math.min(value, 0xFFFFFFFF)) / 256)
         end
+        SetPixelColor(tex, math.floor(encoded / 65536) / 255,
+            (math.floor(encoded / 256) % 256) / 255, (encoded % 256) / 255, 1)
+        return
+    end
+    SetPixelColor(tex, 0, 0, 0, 1)
+    local ok, formatted = pcall(string.format, "|cFF%08X\n███|r", value)
+    if ok then
+        local fontEntry = GetGroupHealthFont(cell)
+        fontEntry.glyph:SetText(formatted)
+        fontEntry.frame:Show()
+    else
+        local fontEntry = groupHealthFonts[cell]
+        if fontEntry then fontEntry.frame:Hide() end
     end
 end
 
-healAbsorbBars:RegisterEvent("UNIT_HEALTH")
-healAbsorbBars:RegisterEvent("UNIT_MAXHEALTH")
-healAbsorbBars:RegisterEvent("UNIT_HEAL_PREDICTION")
-healAbsorbBars:RegisterEvent("UNIT_HEAL_ABSORB_AMOUNT_CHANGED")
-healAbsorbBars:SetScript("OnEvent", function(_, _, unit)
-    if unit and healAbsorbUnitToSlot[unit] then
-        Fuyutsui:UpdateGroupHealAbsorbBar(unit)
+function Fuyutsui:ClearGroupHealthSlots()
+    for cell = 1, GROUP_HEALTH_CELL_COUNT do
+        local tex = groupRow.textures[1 + cell]
+        if tex then SetPixelColor(tex, 0, 0, 0, 1) end
+        local fontEntry = groupHealthFonts[cell]
+        if fontEntry then fontEntry.frame:Hide() end
     end
-end)
+end
+
+function Fuyutsui:ClearGroupHealthBar()
+    self:ClearGroupHealthSlots()
+end
+
+function Fuyutsui:RefreshGroupHealthBarVisibility()
+    local groups = self.blocks and self.blocks.groups
+    if not (groups and (groups.health or groups.healthMax or groups.incomingHeals or groups.healAbsorbs)) then
+        self:ClearGroupHealthSlots()
+    end
+end
 
 --[[============================================================================
     AuraContainer（列表来自 ClassBlocks auras + spellId/spellIds）
@@ -751,10 +755,6 @@ local function IsAuraFilterAllowedForUnit(unit, filter)
     return true
 end
 
-local function AuraBlockXOffset(index)
-    return (index - 1) * BLOCK_FIX_CONFIG.blockWidth
-end
-
 local function ConfigureAuraButtonMouse(button)
     button:SetMouseMotionEnabled(AURA_ENABLE_MOUSE)
     if AURA_ENABLE_MOUSE then
@@ -762,17 +762,18 @@ local function ConfigureAuraButtonMouse(button)
     end
 end
 
-local function AnchorAuraPixelButton(button, index, hasApplications)
-    button:SetSize(AURA_BLOCK_W * (hasApplications and 2 or 1), AURA_BLOCK_H)
+local function AnchorAuraPixelButton(row, button, index, hasApplications)
+    button:SetSize(row.blockWidth * (hasApplications and 2 or 1), AURA_BLOCK_H)
     button:SetClipsChildren(true)
     ConfigureAuraButtonMouse(button)
-    button:SetPoint("TOPLEFT", UIParent, "TOPLEFT", AuraBlockXOffset(index), 0)
+    button:ClearAllPoints()
+    button:SetPoint("TOPLEFT", row.frame, "TOPLEFT", RowCellXOffset(row, index), 0)
 end
 
-local function CreateAuraPixelCell(button, index, offset, blue)
+local function CreateAuraPixelCell(row, button, index, offset, blue)
     local cell = CreateFrame("Frame", nil, button)
-    cell:SetSize(AURA_BLOCK_W, AURA_BLOCK_H)
-    cell:SetPoint("TOPLEFT", button, "TOPLEFT", offset * AURA_BLOCK_W, 0)
+    cell:SetSize(row.blockWidth, AURA_BLOCK_H)
+    cell:SetPoint("TOPLEFT", button, "TOPLEFT", offset * row.blockWidth, 0)
     cell:SetClipsChildren(true)
     cell:EnableMouse(false)
 
@@ -807,8 +808,8 @@ local function GetApplicationFormatter(index)
     return formatter
 end
 
-local function SetupAuraApplicationPixel(button, index)
-    local cell = CreateAuraPixelCell(button, index, 1, 0)
+local function SetupAuraApplicationPixel(row, button, index)
+    local cell = CreateAuraPixelCell(row, button, index, 1, 0)
     local count = cell:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     count:SetPoint("CENTER", cell, "CENTER", 0, 0)
     count:SetJustifyH("CENTER")
@@ -836,17 +837,17 @@ local function MakeDurationColorCurve(index, highPrecision)
 end
 
 --- 永久光环槽：整格底层 b=1（无 DurationText）
-local function SetupPermanentAuraPixel(button, index, hasApplications)
-    AnchorAuraPixelButton(button, index, hasApplications)
-    CreateAuraPixelCell(button, index, 0, 1)
+local function SetupPermanentAuraPixel(row, button, index, hasApplications)
+    AnchorAuraPixelButton(row, button, index, hasApplications)
+    CreateAuraPixelCell(row, button, index, 0, 1)
     if hasApplications then
-        SetupAuraApplicationPixel(button, index + 1)
+        SetupAuraApplicationPixel(row, button, index + 1)
     end
 end
 
 --- 职责覆盖槽：光环存在时保留职责像素的索引通道，并把数值通道覆盖为 0。
-local function SetupZeroAuraPixel(button, index)
-    AnchorAuraPixelButton(button, index)
+local function SetupZeroAuraPixel(row, button, index)
+    AnchorAuraPixelButton(row, button, index)
     button:SetFrameLevel((button:GetFrameLevel() or 0) + 1)
     local bg = button:CreateTexture(nil, "ARTWORK")
     bg:SetAllPoints(button)
@@ -855,11 +856,11 @@ local function SetupZeroAuraPixel(button, index)
 end
 
 --- 限时光环槽：底层 b=0，█ 用剩余时间曲线；叠在永久槽之上
-local function SetupTimedAuraDuration(button, index, hasApplications, highPrecision)
-    AnchorAuraPixelButton(button, index, hasApplications)
+local function SetupTimedAuraDuration(row, button, index, hasApplications, highPrecision)
+    AnchorAuraPixelButton(row, button, index, hasApplications)
     button:SetFrameLevel((button:GetFrameLevel() or 0) + 2)
 
-    local cell = CreateAuraPixelCell(button, index, 0, 0)
+    local cell = CreateAuraPixelCell(row, button, index, 0, 0)
 
     local duration = cell:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     duration:SetPoint("CENTER", cell, "CENTER", 0, 0)
@@ -876,35 +877,35 @@ local function SetupTimedAuraDuration(button, index, hasApplications, highPrecis
         },
     })
     if hasApplications then
-        SetupAuraApplicationPixel(button, index + 1)
+        SetupAuraApplicationPixel(row, button, index + 1)
     end
 end
 
-local function MakePermanentSlotInitializer(index, hasApplications)
+local function MakePermanentSlotInitializer(row, index, hasApplications)
     return function(button)
-        SetupPermanentAuraPixel(button, index, hasApplications)
+        SetupPermanentAuraPixel(row, button, index, hasApplications)
     end
 end
 
-local function MakeTimedSlotInitializer(index, hasApplications, highPrecision)
+local function MakeTimedSlotInitializer(row, index, hasApplications, highPrecision)
     return function(button)
-        SetupTimedAuraDuration(button, index, hasApplications, highPrecision)
+        SetupTimedAuraDuration(row, button, index, hasApplications, highPrecision)
     end
 end
 
-local function MakeZeroSlotInitializer(index)
+local function MakeZeroSlotInitializer(row, index)
     return function(button)
-        SetupZeroAuraPixel(button, index)
+        SetupZeroAuraPixel(row, button, index)
     end
 end
 
 --- 图标顶部编码：TGA 顶部 128×4 横条为 (255,255,1/2)，固定顶点颜色保留索引通道。
-local function MakeGarroteIconSlotInitializer(index)
+local function MakeGarroteIconSlotInitializer(row, index)
     return function(button)
-        AnchorAuraPixelButton(button, index)
+        AnchorAuraPixelButton(row, button, index)
         local icon = button:CreateTexture(nil, "ARTWORK")
         icon:SetPoint("TOP", button, "TOP", 0, 0)
-        icon:SetSize(AURA_BLOCK_W, AURA_BLOCK_H)
+        icon:SetSize(row.blockWidth, AURA_BLOCK_H)
         -- 仅采样顶部横条内部的 2×2，避开图像边界及横条下缘。
         icon:SetTexCoord(63 / 128, 65 / 128, 1 / 128, 3 / 128)
         local r, g = EncodeBlockChannels(index)
@@ -913,7 +914,7 @@ local function MakeGarroteIconSlotInitializer(index)
     end
 end
 
-local function AddDurationAuraSlotPair(container, slotKeyPrefix, filter, includeSpellIDs, index, maxApps, highPrecision)
+local function AddDurationAuraSlotPair(row, container, slotKeyPrefix, filter, includeSpellIDs, index, maxApps, highPrecision)
     local hasApplications = maxApps == true
     -- 先限时后永久：若容器对 auraInstance 互斥分配，避免限时光环被永久槽抢走。
     -- 限时槽：maxDuration 排除永久；底层 b=0 + █ 曲线
@@ -921,14 +922,14 @@ local function AddDurationAuraSlotPair(container, slotKeyPrefix, filter, include
         candidateFilters = AuraSlotFilters(includeSpellIDs, AURA_TIMED_MAX_DURATION),
         sortMethod = AuraContainerSortMethod.Expiration,
         sortDirection = AuraContainerSortDirection.Normal,
-        initializeFrame = MakeTimedSlotInitializer(index, hasApplications, highPrecision),
+        initializeFrame = MakeTimedSlotInitializer(row, index, hasApplications, highPrecision),
     })
     -- 永久槽：无 maxDuration；永久命中时整格 b=1（限时若也命中则被上层限时槽盖住）
     container:AddAuraSlot(slotKeyPrefix .. "_permanent_" .. index, filter, {
         candidateFilters = AuraSlotFilters(includeSpellIDs),
         sortMethod = AuraContainerSortMethod.Expiration,
         sortDirection = AuraContainerSortDirection.Normal,
-        initializeFrame = MakePermanentSlotInitializer(index, hasApplications),
+        initializeFrame = MakePermanentSlotInitializer(row, index, hasApplications),
     })
 
     container.fuyutsuiAuraSlots = container.fuyutsuiAuraSlots or {}
@@ -942,7 +943,7 @@ end
 
 function Fuyutsui:AddNameplateAuraPixelSlots(container, slotKeyPrefix, includeSpellIDs, index, isPlayer, maxApps, highPrecision)
     local filter = isPlayer == true and "HARMFUL|PLAYER" or "HARMFUL"
-    AddDurationAuraSlotPair(container, slotKeyPrefix, filter, includeSpellIDs, index, maxApps, highPrecision)
+    AddDurationAuraSlotPair(mainRow, container, slotKeyPrefix, filter, includeSpellIDs, index, maxApps, highPrecision)
 end
 
 local function ApplyUnitAuraReactionFilters(container, unit)
@@ -1060,10 +1061,11 @@ local function MakeDispelColorMap(index)
 end
 
 local function SetupDispelTypePixel(button, index, showWhenHarmful, showWhenHelpful)
-    button:SetSize(AURA_BLOCK_W, AURA_BLOCK_H)
+    button:SetSize(mainRow.blockWidth, AURA_BLOCK_H)
     button:SetClipsChildren(true)
     ConfigureAuraButtonMouse(button)
-    button:SetPoint("TOPLEFT", UIParent, "TOPLEFT", AuraBlockXOffset(index), 0)
+    button:ClearAllPoints()
+    button:SetPoint("TOPLEFT", mainRow.frame, "TOPLEFT", RowCellXOffset(mainRow, index), 0)
 
     local tex = button:CreateTexture(nil, "ARTWORK")
     tex:SetAllPoints(button)
@@ -1105,10 +1107,140 @@ local UNIT_AURA_CONTAINER_KEYS = {
     boss5 = "Boss5AuraContainer",
 }
 
+local playerDebuffContainers = {}
+local PLAYER_DEBUFF_METRICS = { "remainingDuration", "totalDurationTime", "icon" }
+
+-- 两格 RGB24 定位格：index 写标记 (RGB_MARKER_BASE_RED+scheme, pos, capacity/255)，index+1 清为黑底供原色图标覆盖。
+local function WriteRowRgbIconMarker(row, index)
+    if not index or index < 1 or index + 1 > row.capacity then return end
+    local scheme = math.floor((index - 1) / BLOCK_SCHEME_SPAN)
+    local position = index - scheme * BLOCK_SCHEME_SPAN
+    local marker = GetRowTexture(row, index + row.prefixCells)
+    if marker then
+        SetPixelColor(marker, (RGB_MARKER_BASE_RED + scheme) / 255, position / 255,
+            (row.capacity / BLOCK_SCHEME_SPAN) / 255, 1)
+    end
+    local payload = GetRowTexture(row, index + 1 + row.prefixCells)
+    if payload then
+        SetPixelColor(payload, 0, 0, 0, 1)
+    end
+end
+
+-- 原生分组排序后只露出第 N 个按钮，时间和图标顶部按同一规则选取减益。
+local function CreateRankedDebuffContainer(row, index, rank, isPlayer, metric)
+    EnsureAuraContainerLoaded()
+    local trackRemaining = metric == "remainingDuration"
+    local trackIcon = metric == "icon"
+    if trackIcon then
+        WriteRowRgbIconMarker(row, index)
+    end
+    local hostIndex = trackIcon and (index + 1) or index
+    local cellWidth = row.blockWidth
+    local host = CreateFrame("Frame", nil, row.frame)
+    host:SetSize(cellWidth, AURA_BLOCK_H)
+    host:SetPoint("TOPLEFT", row.frame, "TOPLEFT", RowCellXOffset(row, hostIndex), 0)
+    host:SetClipsChildren(true)
+    host:SetFrameStrata(AURA_DURATION_STRATA)
+    host:SetFrameLevel(AURA_DURATION_LEVEL)
+    local container = CreateFrame("AuraContainer", nil, host, "CustomAuraContainerTemplate")
+    container:SetPoint("TOPLEFT", host, "TOPLEFT", -(rank - 1) * cellWidth, 0)
+    container:SetFlowLayoutPadding(0, 0, 0, 0)
+    container:SetFlowLayoutMaximumLineSize(cellWidth * 3 + 1)
+
+    local curve, property
+    if not trackIcon then
+        if trackRemaining then
+            curve = MakeDurationColorCurve(index)
+            property = Enum.DurationTextBindingProperty.RemainingDuration
+        else
+            property = Enum.DurationTextBindingProperty.TotalDuration
+            local r, g = EncodeBlockChannels(index)
+            curve = C_CurveUtil.CreateColorCurve()
+            curve:SetType(Enum.LuaCurveType.Linear)
+            -- 永久光环总时长为 0，编码为 255；限时值不足 1 秒为 1。
+            curve:AddPoint(0, CreateColor(r, g, 1, 1))
+            curve:AddPoint(0.001, CreateColor(r, g, 1 / 255, 1))
+            curve:AddPoint(1, CreateColor(r, g, 1 / 255, 1))
+            curve:AddPoint(255, CreateColor(r, g, 1, 1))
+        end
+    end
+    container:AddAuraGroup("player_debuff", "HARMFUL|INCLUDE_NAME_PLATE_ONLY", {
+        candidateFilters = isPlayer and { isFromPlayerOrPlayerPet = true } or nil,
+        maxFrameCount = 3,
+        sortMethod = AuraContainerSortMethod.Default,
+        sortDirection = AuraContainerSortDirection.Normal,
+        layout = { elementSpacing = 0, elementWidth = cellWidth, elementHeight = AURA_BLOCK_H },
+        initializeFrame = function(button)
+            button:SetSize(cellWidth, AURA_BLOCK_H)
+            button:SetClipsChildren(true)
+            ConfigureAuraButtonMouse(button)
+            if trackIcon then
+                local icon = button:CreateTexture(nil, "ARTWORK")
+                icon:SetPoint("TOP", button, "TOP", 0, 0)
+                icon:SetSize(cellWidth, AURA_BLOCK_H)
+                -- 仅采样顶部横条内部的 2×2，避开图像边界及横条下缘；两格 RGB24 原色输出 0..0xFFFFFF。
+                icon:SetTexCoord(63 / 128, 65 / 128, 1 / 128, 3 / 128)
+                icon:SetVertexColor(1, 1, 1, 1)
+                button:SetIcon(icon)
+                return
+            end
+            -- 永久减益停用剩余时间文字时，由按钮底色输出 255。
+            if trackRemaining then
+                local background = button:CreateTexture(nil, "BACKGROUND")
+                background:SetAllPoints(button)
+                local r, g = EncodeBlockChannels(index)
+                background:SetColorTexture(r, g, 1, 1)
+            end
+            local duration = button:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+            duration:SetPoint("CENTER", button, "CENTER", 0, 0)
+            duration:SetJustifyH("CENTER")
+            duration:SetJustifyV("MIDDLE")
+            duration:SetFontHeight(88)
+            duration:SetFixedColor(false)
+            local binding
+            if not trackRemaining then
+                binding = C_DurationUtil.CreateDurationTextBinding()
+                binding:SetZeroDurationText(AURA_DURATION_CHAR)
+            end
+            button:SetDurationText(duration, {
+                binding = binding,
+                textFormat = { formatString = AURA_DURATION_CHAR, components = {} },
+                textColor = { curve = curve, property = property },
+            })
+        end,
+    })
+    return { host = host, container = container, row = row, rgbMarkerIndex = trackIcon and index or nil }
+end
+
+local function RefreshPlayerDebuffContainers()
+    local slots = Fuyutsui.blocks and Fuyutsui.blocks.playerDebuffs
+    for rank, slot in pairs(slots or {}) do
+        for _, metric in ipairs(PLAYER_DEBUFF_METRICS) do
+            local index = slot[metric]
+            local maxIndex = metric == "icon" and (index and index + 1) or index
+            if index and maxIndex <= mainRow.capacity and not playerDebuffContainers[index] then
+                local entry = CreateRankedDebuffContainer(mainRow, index, rank, slot.isPlayer, metric)
+                playerDebuffContainers[index] = entry
+                entry.container:SetUnit("player")
+                entry.container:SetEnabled(true)
+                entry.container:Show()
+            elseif index and playerDebuffContainers[index] and playerDebuffContainers[index].rgbMarkerIndex then
+                WriteRowRgbIconMarker(mainRow, playerDebuffContainers[index].rgbMarkerIndex)
+            end
+        end
+    end
+end
+
 function Fuyutsui:ReleaseUnitAuraContainers()
     for _, key in pairs(UNIT_AURA_CONTAINER_KEYS) do
         ReleaseFrame(Fuyutsui[key])
         Fuyutsui[key] = nil
+    end
+    for index, entry in pairs(playerDebuffContainers) do
+        ReleaseFrame(entry.container)
+        entry.host:Hide()
+        entry.host:SetParent(nil)
+        playerDebuffContainers[index] = nil
     end
 end
 
@@ -1164,19 +1296,19 @@ local function GetUnitGarroteStateIndex(unit)
     return unit == "target" and stateBlocks and stateBlocks["强化锁喉"] or nil
 end
 
-local function AddGarroteIconSlot(container, index, slotKey)
+local function AddGarroteIconSlot(row, container, index, slotKey)
     if not index then return end
     local slot = {
         key = slotKey or "target_garrote_icon",
         filter = "HARMFUL|PLAYER",
         includeSpellIDs = { [703] = true },
     }
-    -- 没有光环时按钮由容器隐藏，露出主色条的 0 底色；敌友过滤统一在重绑时启用。
+    -- 没有光环时按钮由容器隐藏，露出所属行色条的 0 底色；敌友过滤统一在重绑时启用。
     container:AddAuraSlot(slot.key, slot.filter, {
         candidateFilters = AURA_MATCH_NONE_FILTERS,
         sortMethod = AuraContainerSortMethod.Expiration,
         sortDirection = AuraContainerSortDirection.Normal,
-        initializeFrame = MakeGarroteIconSlotInitializer(index),
+        initializeFrame = MakeGarroteIconSlotInitializer(row, index),
     })
     container.fuyutsuiSpellIdSlots = container.fuyutsuiSpellIdSlots or {}
     tinsert(container.fuyutsuiSpellIdSlots, slot)
@@ -1184,7 +1316,7 @@ end
 
 -- 姓名板容器只绑定敌对单位，因此可以直接启用同一原生图标槽。
 function Fuyutsui:AddNameplateGarroteIconSlot(container, index)
-    AddGarroteIconSlot(container, index, "nameplate_garrote_icon")
+    AddGarroteIconSlot(mainRow, container, index, "nameplate_garrote_icon")
     local slot = container.fuyutsuiSpellIdSlots[#container.fuyutsuiSpellIdSlots]
     container:SetAuraSlotCandidateFilters(slot.key, AuraSlotFilters(slot.includeSpellIDs))
 end
@@ -1198,11 +1330,11 @@ local DISPEL_DURATION_FIELDS = {
     { field = "dispelBleed", stateName = "流血", auraType = "Bleed" },
 }
 
-local function MakeDispelDurationSlotInitializer(index)
+local function MakeDispelDurationSlotInitializer(row, index)
     return function(button)
-        AnchorAuraPixelButton(button, index)
+        AnchorAuraPixelButton(row, button, index)
         -- 原生计时文字在永久光环上停用；保留 255 底色。无候选时整个按钮隐藏，露出 0。
-        local cell = CreateAuraPixelCell(button, index, 0, 1)
+        local cell = CreateAuraPixelCell(row, button, index, 0, 1)
         local duration = cell:CreateFontString(nil, "ARTWORK", "GameFontNormal")
         duration:SetPoint("CENTER", cell, "CENTER", 0, 0)
         duration:SetJustifyH("CENTER")
@@ -1238,7 +1370,7 @@ local function AddPlayerDispelSlots(container, defs)
             candidateFilters = { includeDispelTypes = { [def.auraType] = true } },
             sortMethod = AuraContainerSortMethod.ExpirationOnly,
             sortDirection = AuraContainerSortDirection.Reverse,
-            initializeFrame = MakeDispelDurationSlotInitializer(def.index),
+            initializeFrame = MakeDispelDurationSlotInitializer(mainRow, def.index),
         })
         tinsert(container.fuyutsuiDispelDurationSlots, { key = key, auraType = def.auraType })
     end
@@ -1266,12 +1398,12 @@ local function CreateUnitAuraDurationSlots(unit, spellSlots, dispelIndex, garrot
 
     for _, info in ipairs(spellSlots) do
         local filter = info.filter or "HELPFUL"
-        AddDurationAuraSlotPair(durationSlots, "duration_index", filter, info.includeSpellIDs, info.index, info.maxApps, info.highPrecision)
+        AddDurationAuraSlotPair(mainRow, durationSlots, "duration_index", filter, info.includeSpellIDs, info.index, info.maxApps, info.highPrecision)
     end
 
     AddUnitDispelSlots(durationSlots, unit, dispelIndex)
     AddPlayerDispelSlots(durationSlots, playerDispelDefs)
-    AddGarroteIconSlot(durationSlots, garroteIndex)
+    AddGarroteIconSlot(mainRow, durationSlots, garroteIndex)
 
     Fuyutsui[key] = durationSlots
     durationSlots.fuyutsuiUnit = unit
@@ -1280,6 +1412,7 @@ local function CreateUnitAuraDurationSlots(unit, spellSlots, dispelIndex, garrot
 end
 
 function Fuyutsui:RefreshUnitAuraContainers()
+    RefreshPlayerDebuffContainers()
     for unit, key in pairs(UNIT_AURA_CONTAINER_KEYS) do
         if not Fuyutsui[key] then
             local spellSlots = CollectAuraSpellSlots(unit)
@@ -1318,6 +1451,7 @@ end
 local GROUP_ROLE_ZERO_AURA_ID = 27827
 local groupAuraContainers = {}        -- [memberIndex] = AuraContainer
 local groupRoleOverlayContainers = {} -- [memberIndex] = AuraContainer
+local groupDebuffContainers = {}      -- [memberIndex][rank .. "_" .. metric] = { host, container, unit }
 
 local function CollectGroupAuraDefs(auraTable)
     local defs = {}
@@ -1369,6 +1503,14 @@ function Fuyutsui:ReleaseGroupAuraContainers()
         ReleaseFrame(container)
         groupRoleOverlayContainers[memberIndex] = nil
     end
+    for memberIndex, entries in pairs(groupDebuffContainers) do
+        for _, entry in pairs(entries) do
+            ReleaseFrame(entry.container)
+            entry.host:Hide()
+            entry.host:SetParent(nil)
+        end
+        groupDebuffContainers[memberIndex] = nil
+    end
 end
 
 local function CreateGroupMemberRoleOverlayContainer(memberIndex, groups)
@@ -1388,7 +1530,7 @@ local function CreateGroupMemberRoleOverlayContainer(memberIndex, groups)
         candidateFilters = AuraSlotFilters(includeSpellIDs),
         sortMethod = AuraContainerSortMethod.Expiration,
         sortDirection = AuraContainerSortDirection.Normal,
-        initializeFrame = MakeZeroSlotInitializer(pixelIndex),
+        initializeFrame = MakeZeroSlotInitializer(groupRow, pixelIndex),
     })
     container.fuyutsuiSpellIdSlots = {
         {
@@ -1412,10 +1554,11 @@ local function CreateGroupMemberAuraContainer(memberIndex, groups, auraDefs, dis
 
     for _, def in ipairs(auraDefs) do
         local pixelIndex = GroupAuraPixelIndex(groups, memberIndex, def.offset)
-        if pixelIndex > 0 and pixelIndex <= BLOCK_FIX_CONFIG.capacity then
+        if pixelIndex > 0 and pixelIndex <= groupRow.capacity then
             -- 救赎之魂（27827）可能由其他牧师施加；该槽只按 HELPFUL 筛选，不能限制 PLAYER。
             local filter = def.includeSpellIDs[27827] and "HELPFUL" or "HELPFUL|PLAYER"
             AddDurationAuraSlotPair(
+                groupRow,
                 container,
                 "group_" .. memberIndex .. "_aura_" .. def.offset,
                 filter,
@@ -1430,13 +1573,13 @@ local function CreateGroupMemberAuraContainer(memberIndex, groups, auraDefs, dis
     container.fuyutsuiDispelDurationSlots = {}
     for _, def in ipairs(dispelDefs) do
         local pixelIndex = GroupAuraPixelIndex(groups, memberIndex, def.offset)
-        if pixelIndex > 0 and pixelIndex <= BLOCK_FIX_CONFIG.capacity then
+        if pixelIndex > 0 and pixelIndex <= groupRow.capacity then
             local key = "group_" .. memberIndex .. "_dispel_" .. def.auraType
             container:AddAuraSlot(key, "HARMFUL", {
                 candidateFilters = { includeDispelTypes = { [def.auraType] = true } },
                 sortMethod = AuraContainerSortMethod.ExpirationOnly,
                 sortDirection = AuraContainerSortDirection.Reverse,
-                initializeFrame = MakeDispelDurationSlotInitializer(pixelIndex),
+                initializeFrame = MakeDispelDurationSlotInitializer(groupRow, pixelIndex),
             })
             tinsert(container.fuyutsuiDispelDurationSlots, { key = key, auraType = def.auraType })
         end
@@ -1456,8 +1599,9 @@ function Fuyutsui:RefreshGroupAuraContainers()
     local auraDefs = CollectGroupAuraDefs(groups.aura)
     local dispelDefs = CollectGroupDispelDefs(groups)
     local needsAuraContainer = #auraDefs > 0 or #dispelDefs > 0
+    local needsDebuffs = groups.debuffs and next(groups.debuffs) ~= nil
     local needsRoleOverlay = groups.role ~= nil
-    if not needsAuraContainer and not needsRoleOverlay then
+    if not needsAuraContainer and not needsRoleOverlay and not needsDebuffs then
         self:ReleaseGroupAuraContainers()
         return
     end
@@ -1466,11 +1610,41 @@ function Fuyutsui:RefreshGroupAuraContainers()
     local group = Fuyutsui.group or {}
     local usedAuraContainers = {}
     local usedRoleOverlayContainers = {}
+    local usedDebuffContainers = {}
 
     for _, unit in ipairs(groupList) do
         local obj = group[unit]
         if obj and obj.index then
             local memberIndex = obj.index
+            if needsDebuffs then
+                usedDebuffContainers[memberIndex] = true
+                local entries = groupDebuffContainers[memberIndex]
+                if not entries then entries = {}; groupDebuffContainers[memberIndex] = entries end
+                for rank, slot in pairs(groups.debuffs) do
+                    for _, metric in ipairs(PLAYER_DEBUFF_METRICS) do
+                        local offset = slot[metric]
+                        if offset then
+                            local index = GroupAuraPixelIndex(groups, memberIndex, offset)
+                            local maxIndex = metric == "icon" and (index + 1) or index
+                            if index > 0 and maxIndex <= groupRow.capacity then
+                                local key = rank .. "_" .. metric
+                                local entry = entries[key]
+                                if not entry then
+                                    entry = CreateRankedDebuffContainer(groupRow, index, rank, slot.isPlayer, metric)
+                                    entries[key] = entry
+                                elseif entry.rgbMarkerIndex then
+                                    WriteRowRgbIconMarker(groupRow, entry.rgbMarkerIndex)
+                                end
+                                entry.unit = unit
+                                entry.container:SetUnit(unit)
+                                entry.container:SetEnabled(true)
+                                entry.host:Show()
+                                entry.container:Show()
+                            end
+                        end
+                    end
+                end
+            end
             if needsAuraContainer then
                 usedAuraContainers[memberIndex] = true
                 local container = groupAuraContainers[memberIndex]
@@ -1510,6 +1684,14 @@ function Fuyutsui:RefreshGroupAuraContainers()
             container:Hide()
         end
     end
+    for memberIndex, entries in pairs(groupDebuffContainers) do
+        if not usedDebuffContainers[memberIndex] then
+            for _, entry in pairs(entries) do
+                entry.container:SetEnabled(false)
+                entry.host:Hide()
+            end
+        end
+    end
 end
 
 --- 过场后重绑全部光环槽的 spellId / 驱散过滤，避免槽位落到“第一个光环”。
@@ -1518,6 +1700,11 @@ function Fuyutsui:RebindAuraSpellFilters()
     for _, unit in ipairs(UNIT_AURA_REBIND_ORDER) do
         local key = UNIT_AURA_CONTAINER_KEYS[unit]
         RebindContainerSpellFilters(Fuyutsui[key], unit)
+    end
+    for _, entry in pairs(playerDebuffContainers) do
+        if entry.rgbMarkerIndex then WriteRowRgbIconMarker(entry.row or mainRow, entry.rgbMarkerIndex) end
+        entry.container:SetUnit("player")
+        entry.container:UpdateAllAuras()
     end
 
     RefreshAllCreatedCountPixels()
@@ -1540,6 +1727,16 @@ function Fuyutsui:RebindAuraSpellFilters()
     for _, memberIndex in ipairs(roleOverlayIndices) do
         local container = groupRoleOverlayContainers[memberIndex]
         RebindContainerSpellFilters(container, container.fuyutsuiUnit)
+    end
+
+    for _, entries in pairs(groupDebuffContainers) do
+        for _, entry in pairs(entries) do
+            if entry.unit then
+                if entry.rgbMarkerIndex then WriteRowRgbIconMarker(entry.row or groupRow, entry.rgbMarkerIndex) end
+                entry.container:SetUnit(entry.unit)
+                entry.container:UpdateAllAuras()
+            end
+        end
     end
 
     if self.RebindNameplateAuraFilters then self:RebindNameplateAuraFilters() end

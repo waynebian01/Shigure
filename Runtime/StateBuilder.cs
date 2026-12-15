@@ -1,15 +1,32 @@
 using System.Text.Json.Nodes;
 
-namespace Shigure;
+namespace Core;
 
 public sealed class StateBuilder : IRuntimeStateBuilder
 {
+    private enum PixelRowKind
+    {
+        Main,
+        Group
+    }
+
+    private static PixelRowKind ParseRowKind(string? rowName) => rowName switch
+    {
+        MainPixelLayout.GroupRowName => PixelRowKind.Group,
+        _ => PixelRowKind.Main
+    };
+
     private readonly ConfigService _config;
     private readonly BoundedCache<(int Class, int Spec), DecodeLayout> _layouts;
-    private sealed record FieldLayout(string Name, int? Step, bool Bar, string? Type, string[] Aliases, bool AuraValue);
-    private sealed record GroupLayout(int Start, FieldLayout[] Fields);
+    private sealed record FieldLayout(string Name, int? Step, bool Bar, string? Type, string[] Aliases, bool AuraValue, PixelRowKind Row);
+    private sealed record TraitsDecodeLayout(int Start, bool Spent, bool Ranks)
+    {
+        public int RanksStart => Start + TraitsLayout.CountPixels + (Spent ? TraitsLayout.SpentPixels : 0);
+    }
+    private sealed record GroupHealthRowLayout(bool Health, bool HealthMax, bool IncomingHeals, bool HealAbsorbs, string Type);
+    private sealed record GroupLayout(int Start, int Stride, FieldLayout[] Fields, GroupHealthRowLayout? HealthRow, PixelRowKind Row);
     private sealed record DecodeLayout(FieldLayout[] Fields, FieldLayout[] Spells, FieldLayout[] Auras,
-        GroupLayout? Group, NameplateLayout? Nameplates, bool HasSpells, bool HasAuras, IReadOnlyDictionary<string, long> ItemIds,
+        TraitsDecodeLayout? Traits, GroupLayout? Group, NameplateLayout? Nameplates, bool HasSpells, bool HasAuras, IReadOnlyDictionary<string, long> ItemIds,
         IReadOnlyDictionary<string, string> OverrideNames, IReadOnlyDictionary<string, string> SpellTypes,
         IReadOnlyDictionary<string, IReadOnlyList<long>> AuraIds, IReadOnlyDictionary<string, string[]> GroupAliases);
 
@@ -47,7 +64,8 @@ public sealed class StateBuilder : IRuntimeStateBuilder
                 AddAuraAliases(aliases, field, null, scope);
                 return new FieldLayout(scope ? pair.Key : GroupDispelCatalog.NormalizeFieldName(pair.Key),
                     JsonHelpers.GetInt(field[bar ? "bar" : "step"]), bar, JsonHelpers.GetString(field["type"]), aliases.Keys.ToArray(),
-                    JsonHelpers.GetString(field["metric"]) == SpellFieldKey.AuraValue && pair.Key.EndsWith(".value", StringComparison.Ordinal));
+                    JsonHelpers.GetString(field["metric"]) == SpellFieldKey.AuraValue && pair.Key.EndsWith(".value", StringComparison.Ordinal),
+                    ParseRowKind(JsonHelpers.GetString(field["row"])));
             }).ToArray();
 
     private DecodeLayout CreateLayout(int classId, int specId)
@@ -66,8 +84,34 @@ public sealed class StateBuilder : IRuntimeStateBuilder
                 || field.Name.StartsWith("talent.", StringComparison.Ordinal))
                 names[field.Name] = $"{JsonHelpers.GetString(definition["displayName"]) ?? field.Name} / {JsonHelpers.GetLong(definition["spellId"])}";
         }
+        TraitsDecodeLayout? traits = null;
+        if (config["traits"] is JsonObject traitsJson && JsonHelpers.GetInt(traitsJson["start"]) is > 0 and var traitsStart)
+        {
+            var spent = traitsJson["spent"]?.GetValue<bool>() == true;
+            var ranks = traitsJson["ranks"]?.GetValue<bool>() == true;
+            if (spent || ranks) traits = new(traitsStart, spent, ranks);
+        }
+        GroupHealthRowLayout? groupHealthRow = null;
+        if (group?["healthRow"] is JsonObject hr)
+        {
+            groupHealthRow = new(
+                hr["health"]?.GetValue<bool>() == true,
+                hr["healthMax"]?.GetValue<bool>() == true,
+                hr["incomingHeals"]?.GetValue<bool>() == true,
+                hr["healAbsorbs"]?.GetValue<bool>() == true,
+                JsonHelpers.GetString(hr["type"]) ?? "int");
+        }
+        GroupLayout? groupLayout = null;
+        if (group is not null)
+        {
+            var groupFields = Fields(group, false);
+            var groupStride = JsonHelpers.GetInt(group["num"]) ?? groupFields.Length;
+            groupLayout = new(JsonHelpers.GetInt(group["start"]) ?? 26, groupStride, groupFields, groupHealthRow,
+                ParseRowKind(JsonHelpers.GetString(group["row"])));
+        }
         return new(Fields(config), Fields(spells), Fields(auras),
-            group is null ? null : new(JsonHelpers.GetInt(group["start"]) ?? 26, Fields(group, false)),
+            traits,
+            groupLayout,
             PlateLayout(config["nameplates"] as JsonObject), spells is not null, auras is not null, items, names,
             spells is null ? new Dictionary<string, string>() : BuildSpellDisplayTypes(spells),
             auras is null ? new Dictionary<string, IReadOnlyList<long>>() : BuildAuraDisplayIds(auras),
@@ -75,13 +119,25 @@ public sealed class StateBuilder : IRuntimeStateBuilder
     }
 
     private static Dictionary<string, object?> DecodeFields(FieldLayout[] fields,
-        IReadOnlyDictionary<int, int> row, IReadOnlyDictionary<int, int> bars, int offset = 0)
+        IReadOnlyDictionary<int, int> row, IReadOnlyDictionary<int, int> bars, int offset = 0,
+        int dynamicThreshold = int.MaxValue, int dynamicOffset = 0,
+        IReadOnlyDictionary<int, int>? groupRow = null)
     {
         var values = new Dictionary<string, object?>(fields.Length, StringComparer.Ordinal);
         foreach (var field in fields)
         {
-            var data = field.Bar ? bars : row;
-            int? raw = field.Step is { } step && data.TryGetValue(step + (field.Bar ? 0 : offset), out var number) ? number : null;
+            var data = field.Bar
+                ? bars
+                : field.Row == PixelRowKind.Group
+                    ? groupRow ?? System.Collections.Frozen.FrozenDictionary<int, int>.Empty
+                    : row;
+            var applyDynamicOffset = !field.Bar && field.Row == PixelRowKind.Main && dynamicOffset > 0;
+            int? raw = field.Step is { } step
+                && data.TryGetValue(
+                    step + (field.Bar ? 0 : offset + (applyDynamicOffset && step >= dynamicThreshold ? dynamicOffset : 0)),
+                    out var number)
+                ? number
+                : null;
             var value = raw is null && (field.AuraValue || field.Type == TimeValueEncoding.PowerRegenTenths)
                 ? null : ConvertRawValue(raw, field.Type);
             values[field.Name] = value;
@@ -106,14 +162,49 @@ public sealed class StateBuilder : IRuntimeStateBuilder
     public GameState Build(
         IReadOnlyDictionary<int, int> rowData,
         IReadOnlyDictionary<int, int> barData,
-        IReadOnlyDictionary<int, int>? healAbsorbData = null)
+        IReadOnlyDictionary<int, GroupMemberHealthRaw>? groupHealthData = null,
+        IReadOnlyDictionary<int, int>? groupRowData = null)
     {
         using var measurement = RuntimeMetrics.Measure("state");
         var classId = rowData.TryGetValue(2, out var cid) ? cid : 0;
         var specId = rowData.TryGetValue(3, out var sid) ? sid : 0;
         var layout = _layouts.Get((classId, specId));
-        var result = DecodeFields(layout.Fields, rowData, barData);
-        healAbsorbData ??= System.Collections.Frozen.FrozenDictionary<int, int>.Empty;
+        var dynamicOffset = 0;
+        var dynamicThreshold = int.MaxValue;
+        Dictionary<long, int>? traitRanks = null;
+        if (layout.Traits is { } traits)
+        {
+            var traitCount = rowData.TryGetValue(traits.Start, out var rawCount)
+                ? Math.Clamp(rawCount, 0, TraitsLayout.MaxCount)
+                : 0;
+            if (traits.Ranks)
+            {
+                dynamicThreshold = traits.RanksStart;
+                dynamicOffset = traitCount * TraitsLayout.PixelsPerRank;
+                traitRanks = new Dictionary<long, int>(traitCount);
+                for (var i = 0; i < traitCount; i++)
+                {
+                    var baseStep = traits.RanksStart + i * TraitsLayout.PixelsPerRank;
+                    var spellId = rowData.TryGetValue(baseStep, out var rawSpell) ? (long)rawSpell : 0L;
+                    var rank = rowData.TryGetValue(baseStep + TraitsLayout.RankValueOffset, out var rawRank) ? rawRank : 0;
+                    if (spellId > 0)
+                    {
+                        traitRanks[spellId] = rank;
+                    }
+                }
+            }
+        }
+        var emptyRow = System.Collections.Frozen.FrozenDictionary<int, int>.Empty;
+        var result = DecodeFields(layout.Fields, rowData, barData, 0, dynamicThreshold, dynamicOffset, groupRowData);
+        if (traitRanks is not null)
+        {
+            result["$traitRanks"] = traitRanks;
+            foreach (var (spellId, rank) in traitRanks)
+            {
+                result[TraitsLayout.RankField(spellId)] = rank;
+            }
+        }
+        groupHealthData ??= System.Collections.Frozen.FrozenDictionary<int, GroupMemberHealthRaw>.Empty;
         if (layout.OverrideNames.Count > 0) result["$overrideDisplayNames"] = layout.OverrideNames;
 
         if (result.TryGetValue("战斗计时(分)", out var combatMinutes)
@@ -122,7 +213,7 @@ public sealed class StateBuilder : IRuntimeStateBuilder
             && combatSeconds is int seconds)
         {
             var totalSeconds = (long)minutes * 60 + seconds;
-            result[ShigureConditionFields.TotalCombatTimeSeconds] = (int)Math.Clamp(
+            result[BuiltinConditionFields.TotalCombatTimeSeconds] = (int)Math.Clamp(
                 totalSeconds,
                 int.MinValue,
                 int.MaxValue);
@@ -141,24 +232,30 @@ public sealed class StateBuilder : IRuntimeStateBuilder
         }
         if (layout.Group is { } group)
         {
-            result["group"] = BuildGroup(group, rowData, barData, healAbsorbData);
+            var groupSource = group.Row == PixelRowKind.Group ? (groupRowData ?? emptyRow) : rowData;
+            var groupDynamicOffset = group.Row == PixelRowKind.Main ? dynamicOffset : 0;
+            result["group"] = BuildGroup(group, groupSource, barData, groupHealthData, groupDynamicOffset);
             result["$groupFieldAliases"] = layout.GroupAliases;
         }
-        if (layout.Nameplates is { } nameplates) result["nameplates"] = BuildNameplates(nameplates, rowData);
+        if (layout.Nameplates is { } nameplates)
+        {
+            result["nameplates"] = BuildNameplates(nameplates, rowData, dynamicOffset);
+        }
 
         return new GameState(result);
     }
 
     private static Dictionary<string, IReadOnlyDictionary<string, object?>> BuildNameplates(
-        NameplateLayout layout, IReadOnlyDictionary<int, int> rowData)
+        NameplateLayout layout, IReadOnlyDictionary<int, int> rowData, int dynamicOffset = 0)
     {
+        var regionStart = layout.Start + dynamicOffset;
         var result = new Dictionary<string, IReadOnlyDictionary<string, object?>>(NameplateStateLayout.SlotCount);
         for (var slot = 1; slot <= NameplateStateLayout.SlotCount; slot++)
         {
-            var firstPixel = NameplateStateLayout.SlotPixelIndex(layout.Start, layout.Count, slot, 1);
-            var present = layout.Start > 0 && layout.Count > 0 && rowData.ContainsKey(firstPixel);
+            var firstPixel = NameplateStateLayout.SlotPixelIndex(regionStart, layout.Count, slot, 1);
+            var present = regionStart > 0 && layout.Count > 0 && rowData.ContainsKey(firstPixel);
             int ReadField(int offset) => present && offset > 0 && offset <= layout.Count
-                && rowData.TryGetValue(NameplateStateLayout.SlotPixelIndex(layout.Start, layout.Count, slot, offset), out var value) ? value : 0;
+                && rowData.TryGetValue(NameplateStateLayout.SlotPixelIndex(regionStart, layout.Count, slot, offset), out var value) ? value : 0;
             var values = new Dictionary<string, object?>(8 + layout.Auras.Length * 4)
             {
                 ["存在"] = present,
@@ -177,7 +274,7 @@ public sealed class StateBuilder : IRuntimeStateBuilder
             {
                 var rawAura = 0;
                 var hasAura = present && aura.Offset > 0 && aura.Offset <= layout.Count
-                    && rowData.TryGetValue(NameplateStateLayout.SlotPixelIndex(layout.Start, layout.Count, slot, aura.Offset), out rawAura);
+                    && rowData.TryGetValue(NameplateStateLayout.SlotPixelIndex(regionStart, layout.Count, slot, aura.Offset), out rawAura);
                 object? value = hasAura ? TimeValueEncoding.Decode(rawAura, aura.Type) : null;
                 values[aura.Key] = value;
                 if (!string.IsNullOrWhiteSpace(aura.Name)) values.TryAdd(aura.Name, value);
@@ -272,22 +369,28 @@ public sealed class StateBuilder : IRuntimeStateBuilder
         GroupLayout layout,
         IReadOnlyDictionary<int, int> rowData,
         IReadOnlyDictionary<int, int> barData,
-        IReadOnlyDictionary<int, int> healAbsorbData)
+        IReadOnlyDictionary<int, GroupMemberHealthRaw> groupHealthData,
+        int dynamicOffset = 0)
     {
         var group = new Dictionary<string, IReadOnlyDictionary<string, object?>>(GroupStateLayout.SlotCount);
         for (var i = 1; i <= GroupStateLayout.SlotCount; i++)
         {
-            var baseStep = layout.Start + (i - 1) * layout.Fields.Length;
+            var baseStep = layout.Start + dynamicOffset + (i - 1) * layout.Stride;
             var sub = DecodeFields(layout.Fields, rowData, barData, baseStep);
 
-            // 治疗吸收来自网格扫描：白块右侧像素的 B=单位编号，G-1=吸收值。
-            // 插件像素里的生命值含吸收盾，这里折算为真实生命：生命值 -= 治疗吸收。
-            // 保留 0 和负数，供最低生命值选择器比较治疗吸收后的有效生命值。
-            var absorb = healAbsorbData.TryGetValue(i, out var absorbValue) ? absorbValue : 0;
-            sub["治疗吸收"] = absorb;
-            if (absorb != 0 && sub.TryGetValue("生命值", out var healthObj) && healthObj is int health)
+            if (layout.HealthRow is { } healthRow)
             {
-                sub["生命值"] = health - absorb;
+                var raw = groupHealthData.TryGetValue(i, out var sample) ? sample : default;
+                // 分子分母在正式服同除 256，直接用原始 RGB 计数算百分比可避免千单位舍入误差。
+                // 保留 0、负数和 >100，供模块最低/最高生命值选择器精确排序。
+                var healthPercent = raw.HealthMax > 0
+                    ? (int)Math.Round(((double)raw.Health + raw.IncomingHeals - raw.HealAbsorbs) * 100.0 / raw.HealthMax)
+                    : 0;
+                sub["生命值"] = healthPercent;
+                if (healthRow.Health) sub["当前生命值"] = ConvertRawValue(raw.Health, healthRow.Type);
+                if (healthRow.HealthMax) sub["最大生命值"] = ConvertRawValue(raw.HealthMax, healthRow.Type);
+                if (healthRow.IncomingHeals) sub["治疗预估"] = ConvertRawValue(raw.IncomingHeals, healthRow.Type);
+                if (healthRow.HealAbsorbs) sub["治疗吸收"] = ConvertRawValue(raw.HealAbsorbs, healthRow.Type);
             }
 
             group[i.ToString()] = sub;
@@ -360,7 +463,8 @@ public sealed class StateBuilder : IRuntimeStateBuilder
         {
             "bool" => raw.GetValueOrDefault() != 0,
             "string" => raw?.ToString() ?? string.Empty,
-            TimeValueEncoding.Deciseconds or TimeValueEncoding.Centiseconds or TimeValueEncoding.PowerRegenTenths
+            TimeValueEncoding.Deciseconds or TimeValueEncoding.Centiseconds
+                or TimeValueEncoding.PowerRegenTenths or TimeValueEncoding.Health256ToThousands
                 => TimeValueEncoding.Decode(raw.GetValueOrDefault(), type),
             _ => raw.GetValueOrDefault()
         };

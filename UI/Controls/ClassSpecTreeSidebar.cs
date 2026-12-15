@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 配置页左侧固定宽度的职业/专精树；职业行点击展开专精子行。
@@ -430,37 +430,49 @@ internal sealed class ClassSpecTreeSidebar : Panel
             return;
         }
 
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+
         var row = _rows[e.Index];
         var selected = row.IsSpec
             ? _selectedClassId == row.ClassId && _selectedSpecId == row.SpecId
             : _selectedClassId == row.ClassId && (DirectClassSelection || _selectedSpecId is null);
         var hovered = e.Index == _hoveredIndex;
-        var background = selected
-            ? UiTheme.Hover
-            : hovered
-                ? UiTheme.Field
-                : UiTheme.SurfaceRaised;
-        using (var brush = new SolidBrush(background))
+
+        using (var baseBrush = new SolidBrush(UiTheme.SurfaceRaised))
         {
-            e.Graphics.FillRectangle(brush, e.Bounds);
+            g.FillRectangle(baseBrush, e.Bounds);
+        }
+
+        var pillBounds = new Rectangle(
+            e.Bounds.Left + UiTheme.Scale(this, 2),
+            e.Bounds.Top + UiTheme.Scale(this, 2),
+            Math.Max(1, e.Bounds.Width - UiTheme.Scale(this, 4) - 1),
+            Math.Max(1, e.Bounds.Height - UiTheme.Scale(this, 4) - 1));
+        if (selected || hovered)
+        {
+            var fill = selected ? Color.FromArgb(46, 50, 58) : Color.FromArgb(37, 40, 46);
+            using var pillPath = UiTheme.CreateRoundedRectanglePath(pillBounds, UiTheme.Scale(this, 6));
+            using var pillBrush = new SolidBrush(fill);
+            g.FillPath(pillBrush, pillPath);
         }
 
         if (selected)
         {
+            var barW = UiTheme.Scale(this, 3);
+            var barH = Math.Min(pillBounds.Height - UiTheme.Scale(this, 8), UiTheme.Scale(this, 16));
+            var barRect = new Rectangle(
+                pillBounds.Left + UiTheme.Scale(this, 2),
+                pillBounds.Top + (pillBounds.Height - barH) / 2,
+                barW,
+                Math.Max(8, barH));
+            using var barPath = UiTheme.CreateRoundedRectanglePath(barRect, Math.Max(1, barW / 2));
             using var accent = new SolidBrush(UiTheme.Accent);
-            e.Graphics.FillRectangle(
-                accent,
-                e.Bounds.Left,
-                e.Bounds.Top + 6,
-                3,
-                e.Bounds.Height - 12);
+            g.FillPath(accent, barPath);
         }
 
-        var g = e.Graphics;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-
-        var pad = UiTheme.Scale(this, 8);
+        var pad = UiTheme.Scale(this, 10);
         var caret = UiTheme.Scale(this, CaretSize);
         var icon = UiTheme.Scale(this, IconSize);
         var x = e.Bounds.Left + pad;
@@ -481,7 +493,7 @@ internal sealed class ClassSpecTreeSidebar : Panel
                     g,
                     row.Expanded ? "caret-down" : "caret-right",
                     caretBounds,
-                    selected ? UiTheme.Text : UiTheme.Muted);
+                    selected ? UiTheme.Accent : UiTheme.Muted);
             }
             x += caret + UiTheme.Scale(this, 4);
         }
@@ -496,12 +508,13 @@ internal sealed class ClassSpecTreeSidebar : Panel
             : UiTheme.GetClassIcon(row.ClassId);
         if (image is not null)
         {
-            g.DrawImage(image, iconBounds);
+            UiTheme.DrawImageRounded(g, image, iconBounds, UiTheme.Scale(this, 5));
         }
         else
         {
             using var placeholder = new SolidBrush(UiTheme.Field);
-            g.FillRectangle(placeholder, iconBounds);
+            using var placeholderPath = UiTheme.CreateRoundedRectanglePath(iconBounds, UiTheme.Scale(this, 5));
+            g.FillPath(placeholder, placeholderPath);
         }
 
         var textLeft = iconBounds.Right + UiTheme.Scale(this, 8);
@@ -510,13 +523,14 @@ internal sealed class ClassSpecTreeSidebar : Panel
             e.Bounds.Top,
             Math.Max(0, e.Bounds.Right - textLeft - pad),
             e.Bounds.Height);
+        using var rowFont = selected ? new Font(Font, FontStyle.Bold) : new Font(Font, FontStyle.Regular);
         TextRenderer.DrawText(
             g,
             row.Name,
-            Font,
+            rowFont,
             textBounds,
-            selected ? UiTheme.Text : UiTheme.Muted,
-            TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+            selected ? UiTheme.Text : hovered ? Color.FromArgb(228, 230, 236) : UiTheme.Muted,
+            TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
     }
 
     private sealed record SpecNode(int SpecId, string Name);

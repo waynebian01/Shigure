@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 从职业 keymap 文件构建模块编辑器可选择的技能与目标(unit)目录。

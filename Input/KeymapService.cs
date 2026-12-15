@@ -1,7 +1,7 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace Shigure;
+namespace Core;
 
 public sealed class KeymapService : IKeymapResolver
 {
@@ -9,7 +9,6 @@ public sealed class KeymapService : IKeymapResolver
     private readonly string _addonRoot;
     private readonly ConfigService _config;
     private readonly Dictionary<(int Unit, string Spell, string MacroCondition), string> _hotkeys = new();
-    private readonly Dictionary<(int Unit, string Spell), string> _fallbackHotkeys = new();
     private readonly Dictionary<long, int> _spellIndices = new();
     private readonly Dictionary<long, string> _spellNames = new();
     private readonly Dictionary<long, int> _itemIndices = new();
@@ -38,7 +37,6 @@ public sealed class KeymapService : IKeymapResolver
 
         _currentClassId = classId;
         _hotkeys.Clear();
-        _fallbackHotkeys.Clear();
         _spellIndices.Clear();
         _spellNames.Clear();
         _itemIndices.Clear();
@@ -78,7 +76,7 @@ public sealed class KeymapService : IKeymapResolver
                 ?? JsonHelpers.GetString(JsonHelpers.Get(entry, "技能"));
             var hotkey = JsonHelpers.GetString(JsonHelpers.Get(entry, "hotkey"))
                 ?? JsonHelpers.GetString(JsonHelpers.Get(entry, "热键"));
-            var normalizedMacro = MacroConditionText.NormalizeKeymapUnit(
+            var normalizedMacro = KeymapCompatibility.NormalizeKeymapUnit(
                 rawUnit,
                 JsonHelpers.GetString(JsonHelpers.Get(entry, "宏条件")),
                 unitMappingVersion);
@@ -88,24 +86,14 @@ public sealed class KeymapService : IKeymapResolver
             if (!string.IsNullOrWhiteSpace(spell) && !string.IsNullOrWhiteSpace(hotkey))
             {
                 _hotkeys[(unit, spell, macroCondition)] = hotkey;
-                // 兼容未保存“宏条件”的旧模块：保留旧版按单位+技能查询时的最后一项行为。
-                _fallbackHotkeys[(unit, spell)] = hotkey;
             }
         }
     }
 
-    public string? GetHotkey(int? unit, string spell, string? macroCondition = null)
+    public string? GetHotkey(int? unit, string spell, string? macroCondition = "")
     {
         var normalizedUnit = unit.GetValueOrDefault();
-        // null 表示旧模块根本没有该字段，严格沿用升级前“单位+技能”的最后一项匹配。
-        if (macroCondition is null)
-        {
-            return _fallbackHotkeys.TryGetValue((normalizedUnit, spell), out var legacyHotkey)
-                ? legacyHotkey
-                : null;
-        }
-
-        var normalizedCondition = MacroConditionText.Normalize(macroCondition);
+        var normalizedCondition = MacroConditionText.NormalizeCurrent(macroCondition);
         if (_hotkeys.TryGetValue((normalizedUnit, spell, normalizedCondition), out var exactHotkey))
         {
             return exactHotkey;
@@ -114,7 +102,7 @@ public sealed class KeymapService : IKeymapResolver
         return null;
     }
 
-    public string? GetHotkey(int? unit, long spellId, string? macroCondition = null)
+    public string? GetHotkey(int? unit, long spellId, string? macroCondition = "")
         => _spellNames.TryGetValue(spellId, out var spell)
             ? GetHotkey(unit, spell, macroCondition)
             : null;

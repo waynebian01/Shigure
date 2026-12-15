@@ -12,6 +12,16 @@ local STATE_FINISHED = EventState.Finished or 2
 local STATE_CANCELED = EventState.Canceled or 3
 
 local eventColors = {}
+local pixelCandidates = {}
+local pixelCandidatePool = {}
+local function ClearPixelCandidates()
+    wipe(pixelCandidates)
+    wipe(pixelCandidatePool)
+end
+local function ComparePixelCandidates(a, b)
+    if a.remaining ~= b.remaining then return a.remaining < b.remaining end
+    return a.id < b.id
+end
 Fuyutsui.EncounterTimelineSlotCount = 5
 Fuyutsui.EncounterTimelinePixelCount = Fuyutsui.EncounterTimelineSlotCount * 3
 
@@ -170,20 +180,30 @@ end
 
 function Fuyutsui:RefreshEncounterTimelinePixels()
     local start = self.blocks.encounterTimeline
-    if not start then return end
+    if not start then
+        if #pixelCandidatePool > 0 then ClearPixelCandidates() end
+        return
+    end
 
-    local sorted = {}
+    local sorted, count = pixelCandidates, 0
     for eventID, record in pairs(self.encounterTimeline.events) do
         local remaining = self:GetEncounterTimelineTimeRemaining(eventID)
         if remaining ~= nil then
-            sorted[#sorted + 1] = { id = eventID, record = record, remaining = remaining }
+            count = count + 1
+            local candidate = pixelCandidatePool[count]
+            if not candidate then candidate = {}; pixelCandidatePool[count] = candidate end
+            candidate.id, candidate.record, candidate.remaining = eventID, record, remaining
+            sorted[count] = candidate
         end
     end
-    -- 不读取秘密 spellID 作为排序条件；同一剩余时间用公开事件 ID 保持顺序稳定。
-    table.sort(sorted, function(a, b)
-        if a.remaining ~= b.remaining then return a.remaining < b.remaining end
-        return a.id < b.id
-    end)
+    for i = count + 1, #sorted do sorted[i] = nil end
+    -- 池只保留容量，不保留已移除事件及其秘密载荷的引用。
+    for i = count + 1, #pixelCandidatePool do
+        local candidate = pixelCandidatePool[i]
+        candidate.id, candidate.record, candidate.remaining = nil, nil, nil
+    end
+    -- 仍逐帧排序；暂停事件与运行事件可能交叉，不能只在增删时更新顺序。
+    table.sort(sorted, ComparePixelCandidates)
 
     for slot = 1, self.EncounterTimelineSlotCount do
         local index = start + (slot - 1) * 3
@@ -258,6 +278,7 @@ end
 function Fuyutsui:ClearEncounterTimelineEvents()
     wipe(self.encounterTimeline.events)
     wipe(eventColors)
+    ClearPixelCandidates()
     self:RefreshEncounterTimelinePixels()
 end
 

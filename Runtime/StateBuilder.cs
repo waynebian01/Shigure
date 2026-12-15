@@ -1,47 +1,211 @@
-﻿using System.Text.Json.Nodes;
+using System.Text.Json.Nodes;
 
-namespace Shigure;
+namespace Core;
 
 public sealed class StateBuilder : IRuntimeStateBuilder
 {
+    private enum PixelRowKind
+    {
+        Main,
+        Group
+    }
+
+    private static PixelRowKind ParseRowKind(string? rowName) => rowName switch
+    {
+        MainPixelLayout.GroupRowName => PixelRowKind.Group,
+        _ => PixelRowKind.Main
+    };
+
     private readonly ConfigService _config;
+    private readonly BoundedCache<(int Class, int Spec), DecodeLayout> _layouts;
+    private sealed record FieldLayout(string Name, int? Step, bool Bar, string? Type, string[] Aliases, bool AuraValue, PixelRowKind Row);
+    private sealed record TraitsDecodeLayout(int Start, bool Spent, bool Ranks)
+    {
+        public int RanksStart => Start + TraitsLayout.CountPixels + (Spent ? TraitsLayout.SpentPixels : 0);
+    }
+    private sealed record GroupHealthRowLayout(bool Health, bool HealthMax, bool IncomingHeals, bool HealAbsorbs, string Type);
+    private sealed record GroupLayout(int Start, int Stride, FieldLayout[] Fields, GroupHealthRowLayout? HealthRow, PixelRowKind Row);
+    private sealed record DecodeLayout(FieldLayout[] Fields, FieldLayout[] Spells, FieldLayout[] Auras,
+        TraitsDecodeLayout? Traits, GroupLayout? Group, NameplateLayout? Nameplates, bool HasSpells, bool HasAuras, IReadOnlyDictionary<string, long> ItemIds,
+        IReadOnlyDictionary<string, string> OverrideNames, IReadOnlyDictionary<string, string> SpellTypes,
+        IReadOnlyDictionary<string, IReadOnlyList<long>> AuraIds, IReadOnlyDictionary<string, string[]> GroupAliases);
+
+    private sealed record PlateAura(string Key, int Offset, int? AppsOffset, string? Type, string? Name, string[] Values, string[] Applications, string[] Exists);
+    private sealed record NameplateLayout(int Start, int Count, int? Garrote, int? Threat, int? Cast, int? Countdown, PlateAura[] Auras);
+
+    private static NameplateLayout? PlateLayout(JsonObject? config)
+    {
+        if (config is null) return null;
+        var auras = (config["auras"] as JsonArray)?.Select((node, index) =>
+        {
+            var aura = node as JsonObject;
+            string[] Aliases(string metric)
+            {
+                var aliases = new Dictionary<string, object?>();
+                if (aura is not null) AddNameplateAuraIds(aliases, aura, null, metric);
+                return aliases.Keys.ToArray();
+            }
+            return new PlateAura($"光环{index + 1}", JsonHelpers.GetInt(aura?["valueOffset"]) ?? NameplateStateLayout.AuraStartOffset + index,
+                JsonHelpers.GetInt(aura?["appsOffset"]), JsonHelpers.GetString(aura?["type"]), JsonHelpers.GetString(aura?["name"]),
+                Aliases(SpellFieldKey.AuraValue), Aliases(SpellFieldKey.AuraApplications), Aliases(SpellFieldKey.AuraExists));
+        }).ToArray() ?? [];
+        return new(JsonHelpers.GetInt(config["start"]) ?? 0, JsonHelpers.GetInt(config["num"]) ?? 0,
+            JsonHelpers.GetInt(config["improvedGarroteOffset"]), JsonHelpers.GetInt(config["threatOffset"]),
+            JsonHelpers.GetInt(config["castSpellOffset"]), JsonHelpers.GetInt(config["castCountdownOffset"]), auras);
+    }
+
+    private static FieldLayout[] Fields(JsonObject? config, bool scope = true)
+        => config is null ? [] : config.Where(pair => pair.Value is JsonObject field && field.ContainsKey("step"))
+            .Select(pair =>
+            {
+                var field = (JsonObject)pair.Value!;
+                var bar = JsonHelpers.GetString(field["step"]) == "bar";
+                var aliases = new Dictionary<string, object?>();
+                AddAuraAliases(aliases, field, null, scope);
+                return new FieldLayout(scope ? pair.Key : GroupDispelCatalog.NormalizeFieldName(pair.Key),
+                    JsonHelpers.GetInt(field[bar ? "bar" : "step"]), bar, JsonHelpers.GetString(field["type"]), aliases.Keys.ToArray(),
+                    JsonHelpers.GetString(field["metric"]) == SpellFieldKey.AuraValue && pair.Key.EndsWith(".value", StringComparison.Ordinal),
+                    ParseRowKind(JsonHelpers.GetString(field["row"])));
+            }).ToArray();
+
+    private DecodeLayout CreateLayout(int classId, int specId)
+    {
+        var config = _config.BuildStateConfig(classId, specId);
+        var spells = config["spells"] as JsonObject;
+        var auras = config["auras"] as JsonObject;
+        var group = config["group"] as JsonObject;
+        var items = new Dictionary<string, long>(StringComparer.Ordinal);
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var field in Fields(config))
+        {
+            var definition = (JsonObject)config[field.Name]!;
+            if (JsonHelpers.GetLong(definition["itemId"]) is > 0 and var id) items[field.Name] = id;
+            if (field.Name.StartsWith(OverrideSpellLayout.Prefix, StringComparison.Ordinal)
+                || field.Name.StartsWith("talent.", StringComparison.Ordinal))
+                names[field.Name] = $"{JsonHelpers.GetString(definition["displayName"]) ?? field.Name} / {JsonHelpers.GetLong(definition["spellId"])}";
+        }
+        TraitsDecodeLayout? traits = null;
+        if (config["traits"] is JsonObject traitsJson && JsonHelpers.GetInt(traitsJson["start"]) is > 0 and var traitsStart)
+        {
+            var spent = traitsJson["spent"]?.GetValue<bool>() == true;
+            var ranks = traitsJson["ranks"]?.GetValue<bool>() == true;
+            if (spent || ranks) traits = new(traitsStart, spent, ranks);
+        }
+        GroupHealthRowLayout? groupHealthRow = null;
+        if (group?["healthRow"] is JsonObject hr)
+        {
+            groupHealthRow = new(
+                hr["health"]?.GetValue<bool>() == true,
+                hr["healthMax"]?.GetValue<bool>() == true,
+                hr["incomingHeals"]?.GetValue<bool>() == true,
+                hr["healAbsorbs"]?.GetValue<bool>() == true,
+                JsonHelpers.GetString(hr["type"]) ?? "int");
+        }
+        GroupLayout? groupLayout = null;
+        if (group is not null)
+        {
+            var groupFields = Fields(group, false);
+            var groupStride = JsonHelpers.GetInt(group["num"]) ?? groupFields.Length;
+            groupLayout = new(JsonHelpers.GetInt(group["start"]) ?? 26, groupStride, groupFields, groupHealthRow,
+                ParseRowKind(JsonHelpers.GetString(group["row"])));
+        }
+        return new(Fields(config), Fields(spells), Fields(auras),
+            traits,
+            groupLayout,
+            PlateLayout(config["nameplates"] as JsonObject), spells is not null, auras is not null, items, names,
+            spells is null ? new Dictionary<string, string>() : BuildSpellDisplayTypes(spells),
+            auras is null ? new Dictionary<string, IReadOnlyList<long>>() : BuildAuraDisplayIds(auras),
+            group is null ? new Dictionary<string, string[]>() : BuildGroupFieldAliases(group));
+    }
+
+    private static Dictionary<string, object?> DecodeFields(FieldLayout[] fields,
+        IReadOnlyDictionary<int, int> row, IReadOnlyDictionary<int, int> bars, int offset = 0,
+        int dynamicThreshold = int.MaxValue, int dynamicOffset = 0,
+        IReadOnlyDictionary<int, int>? groupRow = null)
+    {
+        var values = new Dictionary<string, object?>(fields.Length, StringComparer.Ordinal);
+        foreach (var field in fields)
+        {
+            var data = field.Bar
+                ? bars
+                : field.Row == PixelRowKind.Group
+                    ? groupRow ?? System.Collections.Frozen.FrozenDictionary<int, int>.Empty
+                    : row;
+            var applyDynamicOffset = !field.Bar && field.Row == PixelRowKind.Main && dynamicOffset > 0;
+            int? raw = field.Step is { } step
+                && data.TryGetValue(
+                    step + (field.Bar ? 0 : offset + (applyDynamicOffset && step >= dynamicThreshold ? dynamicOffset : 0)),
+                    out var number)
+                ? number
+                : null;
+            var value = raw is null && (field.AuraValue || field.Type == TimeValueEncoding.PowerRegenTenths)
+                ? null : ConvertRawValue(raw, field.Type);
+            values[field.Name] = value;
+            foreach (var alias in field.Aliases) values[alias] = value;
+            if (field.AuraValue)
+            {
+                var exists = raw.HasValue ? 1 : 0;
+                values[field.Name[..^SpellFieldKey.AuraValue.Length] + SpellFieldKey.AuraExists] = exists;
+                foreach (var alias in field.Aliases)
+                    values[alias[..^SpellFieldKey.AuraValue.Length] + SpellFieldKey.AuraExists] = exists;
+            }
+        }
+        return values;
+    }
 
     public StateBuilder(ConfigService config)
     {
         _config = config;
+        _layouts = new(64, key => CreateLayout(key.Class, key.Spec));
     }
 
     public GameState Build(
         IReadOnlyDictionary<int, int> rowData,
         IReadOnlyDictionary<int, int> barData,
-        IReadOnlyDictionary<int, int>? healAbsorbData = null)
+        IReadOnlyDictionary<int, GroupMemberHealthRaw>? groupHealthData = null,
+        IReadOnlyDictionary<int, int>? groupRowData = null)
     {
+        using var measurement = RuntimeMetrics.Measure("state");
         var classId = rowData.TryGetValue(2, out var cid) ? cid : 0;
         var specId = rowData.TryGetValue(3, out var sid) ? sid : 0;
-        var stateConfig = _config.BuildStateConfig(classId, specId);
-        var result = new Dictionary<string, object?>();
-        healAbsorbData ??= new Dictionary<int, int>();
-
-        var itemIds = new Dictionary<string, long>(StringComparer.Ordinal);
-        var overrideNames = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var (key, node) in stateConfig)
+        var layout = _layouts.Get((classId, specId));
+        var dynamicOffset = 0;
+        var dynamicThreshold = int.MaxValue;
+        Dictionary<long, int>? traitRanks = null;
+        if (layout.Traits is { } traits)
         {
-            if (key is "group" or "spells" or "auras" || node is not JsonObject field || !field.ContainsKey("step"))
+            var traitCount = rowData.TryGetValue(traits.Start, out var rawCount)
+                ? Math.Clamp(rawCount, 0, TraitsLayout.MaxCount)
+                : 0;
+            if (traits.Ranks)
             {
-                continue;
-            }
-
-            result[key] = ConvertRawValue(ResolveRaw(field, rowData, barData), JsonHelpers.GetString(JsonHelpers.Get(field, "type")));
-            if (key.StartsWith(OverrideSpellLayout.Prefix, StringComparison.Ordinal))
-                overrideNames[key] = $"{JsonHelpers.GetString(field["displayName"]) ?? key} / {JsonHelpers.GetLong(field["spellId"])}";
-            var itemId = JsonHelpers.GetLong(JsonHelpers.Get(field, "itemId"));
-            if (itemId is > 0)
-            {
-                itemIds[key] = itemId.Value;
+                dynamicThreshold = traits.RanksStart;
+                dynamicOffset = traitCount * TraitsLayout.PixelsPerRank;
+                traitRanks = new Dictionary<long, int>(traitCount);
+                for (var i = 0; i < traitCount; i++)
+                {
+                    var baseStep = traits.RanksStart + i * TraitsLayout.PixelsPerRank;
+                    var spellId = rowData.TryGetValue(baseStep, out var rawSpell) ? (long)rawSpell : 0L;
+                    var rank = rowData.TryGetValue(baseStep + TraitsLayout.RankValueOffset, out var rawRank) ? rawRank : 0;
+                    if (spellId > 0)
+                    {
+                        traitRanks[spellId] = rank;
+                    }
+                }
             }
         }
-
-        if (overrideNames.Count > 0) result["$overrideDisplayNames"] = overrideNames;
+        var emptyRow = System.Collections.Frozen.FrozenDictionary<int, int>.Empty;
+        var result = DecodeFields(layout.Fields, rowData, barData, 0, dynamicThreshold, dynamicOffset, groupRowData);
+        if (traitRanks is not null)
+        {
+            result["$traitRanks"] = traitRanks;
+            foreach (var (spellId, rank) in traitRanks)
+            {
+                result[TraitsLayout.RankField(spellId)] = rank;
+            }
+        }
+        groupHealthData ??= System.Collections.Frozen.FrozenDictionary<int, GroupMemberHealthRaw>.Empty;
+        if (layout.OverrideNames.Count > 0) result["$overrideDisplayNames"] = layout.OverrideNames;
 
         if (result.TryGetValue("战斗计时(分)", out var combatMinutes)
             && result.TryGetValue("战斗计时(秒)", out var combatSeconds)
@@ -49,159 +213,86 @@ public sealed class StateBuilder : IRuntimeStateBuilder
             && combatSeconds is int seconds)
         {
             var totalSeconds = (long)minutes * 60 + seconds;
-            result[ShigureConditionFields.TotalCombatTimeSeconds] = (int)Math.Clamp(
+            result[BuiltinConditionFields.TotalCombatTimeSeconds] = (int)Math.Clamp(
                 totalSeconds,
                 int.MinValue,
                 int.MaxValue);
         }
 
-        if (itemIds.Count > 0)
+        if (layout.ItemIds.Count > 0) result["$itemIds"] = layout.ItemIds;
+        if (layout.HasSpells)
         {
-            result["$itemIds"] = itemIds;
+            result["spells"] = DecodeFields(layout.Spells, rowData, barData);
+            result["$spellDisplayTypes"] = layout.SpellTypes;
         }
-
-        if (JsonHelpers.Get(stateConfig, "spells") is JsonObject spellsConfig)
+        if (layout.HasAuras)
         {
-            result["spells"] = BuildFieldMap(spellsConfig, rowData, barData);
-            result["$spellDisplayTypes"] = BuildSpellDisplayTypes(spellsConfig);
+            result["auras"] = DecodeFields(layout.Auras, rowData, barData);
+            result["$auraDisplayIds"] = layout.AuraIds;
         }
-
-        if (JsonHelpers.Get(stateConfig, "auras") is JsonObject aurasConfig)
+        if (layout.Group is { } group)
         {
-            result["auras"] = BuildFieldMap(aurasConfig, rowData, barData);
-            result["$auraDisplayIds"] = BuildAuraDisplayIds(aurasConfig);
+            var groupSource = group.Row == PixelRowKind.Group ? (groupRowData ?? emptyRow) : rowData;
+            var groupDynamicOffset = group.Row == PixelRowKind.Main ? dynamicOffset : 0;
+            result["group"] = BuildGroup(group, groupSource, barData, groupHealthData, groupDynamicOffset);
+            result["$groupFieldAliases"] = layout.GroupAliases;
         }
-
-        if (JsonHelpers.Get(stateConfig, "group") is JsonObject groupConfig)
+        if (layout.Nameplates is { } nameplates)
         {
-            var group = BuildGroup(groupConfig, rowData, barData, healAbsorbData);
-            result["group"] = group;
-            result["$groupFieldAliases"] = BuildGroupFieldAliases(groupConfig);
-        }
-
-        if (JsonHelpers.Get(stateConfig, "nameplates") is JsonObject nameplateConfig)
-        {
-            result["nameplates"] = BuildNameplates(nameplateConfig, rowData);
+            result["nameplates"] = BuildNameplates(nameplates, rowData, dynamicOffset);
         }
 
         return new GameState(result);
     }
 
     private static Dictionary<string, IReadOnlyDictionary<string, object?>> BuildNameplates(
-        JsonObject config,
-        IReadOnlyDictionary<int, int> rowData)
+        NameplateLayout layout, IReadOnlyDictionary<int, int> rowData, int dynamicOffset = 0)
     {
-        var result = new Dictionary<string, IReadOnlyDictionary<string, object?>>();
-        var start = JsonHelpers.GetInt(JsonHelpers.Get(config, "start")) ?? 0;
-        var fieldCount = JsonHelpers.GetInt(JsonHelpers.Get(config, "num")) ?? 0;
-        // 生命值/距离/战斗/光环起点都是固定偏移，与插件分配一致；槽位数据接在 7 格映射之后。
-        const int healthOffset = NameplateStateLayout.HealthPercentOffset;
-        const int rangeOffset = NameplateStateLayout.RangeOffset;
-        const int combatOffset = NameplateStateLayout.CombatOffset;
-        const int auraStart = NameplateStateLayout.AuraStartOffset;
-        var auraConfigs = JsonHelpers.Get(config, "auras") as JsonArray;
-
+        var regionStart = layout.Start + dynamicOffset;
+        var result = new Dictionary<string, IReadOnlyDictionary<string, object?>>(NameplateStateLayout.SlotCount);
         for (var slot = 1; slot <= NameplateStateLayout.SlotCount; slot++)
         {
-            var firstPixel = NameplateStateLayout.SlotPixelIndex(start, fieldCount, slot, 1);
-            var present = start > 0 && fieldCount > 0 && rowData.ContainsKey(firstPixel);
-            int ReadField(int offset) => present && offset > 0 && offset <= fieldCount
-                && rowData.TryGetValue(
-                    NameplateStateLayout.SlotPixelIndex(start, fieldCount, slot, offset),
-                    out var value)
-                    ? value
-                    : 0;
-            var values = new Dictionary<string, object?>
+            var firstPixel = NameplateStateLayout.SlotPixelIndex(regionStart, layout.Count, slot, 1);
+            var present = regionStart > 0 && layout.Count > 0 && rowData.ContainsKey(firstPixel);
+            int ReadField(int offset) => present && offset > 0 && offset <= layout.Count
+                && rowData.TryGetValue(NameplateStateLayout.SlotPixelIndex(regionStart, layout.Count, slot, offset), out var value) ? value : 0;
+            var values = new Dictionary<string, object?>(8 + layout.Auras.Length * 4)
             {
                 ["存在"] = present,
-                ["生命值"] = ReadField(healthOffset),
-                ["距离"] = ReadField(rangeOffset),
-                // 插件用 1 表示 UnitAffectingCombat 为真，这里还原成布尔值。
-                ["战斗"] = ReadField(combatOffset) != 0
+                ["生命值"] = ReadField(NameplateStateLayout.HealthPercentOffset),
+                ["距离"] = ReadField(NameplateStateLayout.RangeOffset),
+                ["战斗"] = ReadField(NameplateStateLayout.CombatOffset) != 0
             };
-
-            if (JsonHelpers.GetInt(JsonHelpers.Get(config, "improvedGarroteOffset"))
-                is > 0 and var garroteOffset && garroteOffset <= fieldCount)
+            void Optional(string key, int? offset)
+            { if (offset is > 0 && offset <= layout.Count) values[key] = ReadField(offset.Value); }
+            Optional(NameplateStateLayout.ImprovedGarroteField, layout.Garrote);
+            Optional(NameplateStateLayout.ThreatField, layout.Threat);
+            Optional(NameplateStateLayout.CastSpellField, layout.Cast);
+            if (layout.Countdown is > 0 and var countdown && countdown <= layout.Count)
+                values[NameplateStateLayout.CastCountdownField] = TimeValueEncoding.Decode(ReadField(countdown), TimeValueEncoding.Deciseconds);
+            foreach (var aura in layout.Auras)
             {
-                values[NameplateStateLayout.ImprovedGarroteField] = ReadField(garroteOffset);
-            }
-
-            if (JsonHelpers.GetInt(JsonHelpers.Get(config, "threatOffset"))
-                is > 0 and var threatOffset && threatOffset <= fieldCount)
-            {
-                values[NameplateStateLayout.ThreatField] = ReadField(threatOffset);
-            }
-            if (JsonHelpers.GetInt(JsonHelpers.Get(config, "castSpellOffset"))
-                is > 0 and var castSpellOffset && castSpellOffset <= fieldCount)
-            {
-                values[NameplateStateLayout.CastSpellField] = ReadField(castSpellOffset);
-            }
-            if (JsonHelpers.GetInt(JsonHelpers.Get(config, "castCountdownOffset"))
-                is > 0 and var castCountdownOffset && castCountdownOffset <= fieldCount)
-            {
-                values[NameplateStateLayout.CastCountdownField] = ReadField(castCountdownOffset);
-            }
-
-            if (auraConfigs is not null)
-            {
-                for (var auraIndex = 0; auraIndex < auraConfigs.Count; auraIndex++)
+                var rawAura = 0;
+                var hasAura = present && aura.Offset > 0 && aura.Offset <= layout.Count
+                    && rowData.TryGetValue(NameplateStateLayout.SlotPixelIndex(regionStart, layout.Count, slot, aura.Offset), out rawAura);
+                object? value = hasAura ? TimeValueEncoding.Decode(rawAura, aura.Type) : null;
+                values[aura.Key] = value;
+                if (!string.IsNullOrWhiteSpace(aura.Name)) values.TryAdd(aura.Name, value);
+                foreach (var alias in aura.Values) values[alias] = value;
+                values[aura.Key + "存在"] = hasAura ? 1 : 0;
+                if (!string.IsNullOrWhiteSpace(aura.Name)) values.TryAdd(aura.Name + "存在", hasAura ? 1 : 0);
+                foreach (var alias in aura.Exists) values[alias] = hasAura ? 1 : 0;
+                if (aura.AppsOffset is > 0 and var apps)
                 {
-                    var aura = auraConfigs[auraIndex] as JsonObject;
-                    var valueOffset = aura is null
-                        ? auraStart + auraIndex
-                        : JsonHelpers.GetInt(JsonHelpers.Get(aura, "valueOffset")) ?? auraStart + auraIndex;
-                    var value = ReadField(valueOffset);
-                    var ordinalKey = $"光环{auraIndex + 1}";
-                    values[ordinalKey] = value;
-                    if (aura is not null)
-                    {
-                        var name = JsonHelpers.GetString(JsonHelpers.Get(aura, "name"));
-                        if (!string.IsNullOrWhiteSpace(name) && !values.ContainsKey(name))
-                        {
-                            values[name] = value;
-                        }
-
-                        // 按 spellId 再暴露一份, 供敌人数量字段与队伍光环用同一套键查找。
-                        AddNameplateAuraIds(values, aura, value, SpellFieldKey.AuraValue);
-                        if (JsonHelpers.GetInt(JsonHelpers.Get(aura, "appsOffset")) is > 0 and var appsOffset)
-                        {
-                            var applications = ReadField(appsOffset);
-                            values[ordinalKey + "层数"] = applications;
-                            if (!string.IsNullOrWhiteSpace(name) && !values.ContainsKey(name + "层数"))
-                            {
-                                values[name + "层数"] = applications;
-                            }
-                            AddNameplateAuraIds(values, aura, applications, SpellFieldKey.AuraApplications);
-                        }
-                    }
+                    var applications = ReadField(apps);
+                    values[aura.Key + "层数"] = applications;
+                    if (!string.IsNullOrWhiteSpace(aura.Name)) values.TryAdd(aura.Name + "层数", applications);
+                    foreach (var alias in aura.Applications) values[alias] = applications;
                 }
             }
-
             result[slot.ToString()] = values;
         }
-
         return result;
-    }
-
-    private static Dictionary<string, object?> BuildFieldMap(
-        JsonObject fieldsConfig,
-        IReadOnlyDictionary<int, int> rowData,
-        IReadOnlyDictionary<int, int> barData)
-    {
-        var values = new Dictionary<string, object?>();
-        foreach (var (fieldName, node) in fieldsConfig)
-        {
-            if (node is not JsonObject field || !field.ContainsKey("step"))
-            {
-                continue;
-            }
-
-            var value = ConvertRawValue(ResolveRaw(field, rowData, barData), JsonHelpers.GetString(JsonHelpers.Get(field, "type")));
-            values[fieldName] = value;
-            AddAuraAliases(values, field, value, includeScope: true);
-        }
-
-        return values;
     }
 
     // 显示按配置字段保留一份 ID 列表；别名仍留在运行状态中供条件查询。
@@ -275,62 +366,31 @@ public sealed class StateBuilder : IRuntimeStateBuilder
     }
 
     private static Dictionary<string, IReadOnlyDictionary<string, object?>> BuildGroup(
-        JsonObject groupConfig,
+        GroupLayout layout,
         IReadOnlyDictionary<int, int> rowData,
         IReadOnlyDictionary<int, int> barData,
-        IReadOnlyDictionary<int, int> healAbsorbData)
+        IReadOnlyDictionary<int, GroupMemberHealthRaw> groupHealthData,
+        int dynamicOffset = 0)
     {
-        var start = JsonHelpers.GetInt(JsonHelpers.Get(groupConfig, "start")) ?? 26;
-        var numParams = groupConfig
-            .Where(pair => pair.Key is not "start" and not "num" && pair.Value is JsonObject field && field.ContainsKey("step"))
-            .Count();
-        var group = new Dictionary<string, IReadOnlyDictionary<string, object?>>();
-
+        var group = new Dictionary<string, IReadOnlyDictionary<string, object?>>(GroupStateLayout.SlotCount);
         for (var i = 1; i <= GroupStateLayout.SlotCount; i++)
         {
-            var baseStep = start + (i - 1) * numParams;
-            var sub = new Dictionary<string, object?>();
-            foreach (var (fieldName, node) in groupConfig)
+            var baseStep = layout.Start + dynamicOffset + (i - 1) * layout.Stride;
+            var sub = DecodeFields(layout.Fields, rowData, barData, baseStep);
+
+            if (layout.HealthRow is { } healthRow)
             {
-                if (fieldName is "start" or "num" || node is not JsonObject field || !field.ContainsKey("step"))
-                {
-                    continue;
-                }
-
-                int? raw;
-                var stepNode = JsonHelpers.Get(field, "step");
-                if (JsonHelpers.GetString(stepNode) == "bar")
-                {
-                    raw = ResolveRaw(field, rowData, barData);
-                }
-                else
-                {
-                    var relStep = JsonHelpers.GetInt(stepNode);
-                    raw = relStep is null
-                        ? null
-                        : rowData.TryGetValue(baseStep + relStep.Value, out var rawValue) ? rawValue : null;
-                }
-
-                var value = ConvertRawValue(raw, JsonHelpers.GetString(JsonHelpers.Get(field, "type")));
-                sub[GroupDispelCatalog.NormalizeFieldName(fieldName)] = value;
-                AddAuraAliases(sub, field, value, includeScope: false);
-            }
-
-            foreach (var entry in GroupDispelCatalog.Entries)
-                if (sub.TryGetValue(entry.FieldName, out var duration))
-                    sub[entry.LegacyFieldName] = duration;
-
-            if (GroupDispelCatalog.Entries.Any(entry => sub.ContainsKey(entry.FieldName)))
-                sub["驱散"] = GroupDispelCatalog.ReadLegacyType(sub);
-
-            // 治疗吸收来自网格扫描：白块右侧像素的 B=单位编号，G-1=吸收值。
-            // 插件像素里的生命值含吸收盾，这里折算为真实生命：生命值 -= 治疗吸收。
-            // 保留 0 和负数，供最低生命值选择器比较治疗吸收后的有效生命值。
-            var absorb = healAbsorbData.TryGetValue(i, out var absorbValue) ? absorbValue : 0;
-            sub["治疗吸收"] = absorb;
-            if (absorb != 0 && sub.TryGetValue("生命值", out var healthObj) && healthObj is int health)
-            {
-                sub["生命值"] = health - absorb;
+                var raw = groupHealthData.TryGetValue(i, out var sample) ? sample : default;
+                // 分子分母在正式服同除 256，直接用原始 RGB 计数算百分比可避免千单位舍入误差。
+                // 保留 0、负数和 >100，供模块最低/最高生命值选择器精确排序。
+                var healthPercent = raw.HealthMax > 0
+                    ? (int)Math.Round(((double)raw.Health + raw.IncomingHeals - raw.HealAbsorbs) * 100.0 / raw.HealthMax)
+                    : 0;
+                sub["生命值"] = healthPercent;
+                if (healthRow.Health) sub["当前生命值"] = ConvertRawValue(raw.Health, healthRow.Type);
+                if (healthRow.HealthMax) sub["最大生命值"] = ConvertRawValue(raw.HealthMax, healthRow.Type);
+                if (healthRow.IncomingHeals) sub["治疗预估"] = ConvertRawValue(raw.IncomingHeals, healthRow.Type);
+                if (healthRow.HealAbsorbs) sub["治疗吸收"] = ConvertRawValue(raw.HealAbsorbs, healthRow.Type);
             }
 
             group[i.ToString()] = sub;
@@ -397,26 +457,15 @@ public sealed class StateBuilder : IRuntimeStateBuilder
         }
     }
 
-    private static int? ResolveRaw(JsonObject field, IReadOnlyDictionary<int, int> rowData, IReadOnlyDictionary<int, int> barData)
-    {
-        var stepNode = JsonHelpers.Get(field, "step");
-        if (JsonHelpers.GetString(stepNode) == "bar")
-        {
-            var barIndex = JsonHelpers.GetInt(JsonHelpers.Get(field, "bar"));
-            return barIndex is not null && barData.TryGetValue(barIndex.Value, out var barValue) ? barValue : null;
-        }
-
-        var step = JsonHelpers.GetInt(stepNode);
-        return step is not null && rowData.TryGetValue(step.Value, out var value) ? value : null;
-    }
-
     private static object ConvertRawValue(int? raw, string? type)
     {
         return type switch
         {
             "bool" => raw.GetValueOrDefault() != 0,
             "string" => raw?.ToString() ?? string.Empty,
-            "deciseconds" => raw.GetValueOrDefault() / 10d,
+            TimeValueEncoding.Deciseconds or TimeValueEncoding.Centiseconds
+                or TimeValueEncoding.PowerRegenTenths or TimeValueEncoding.Health256ToThousands
+                => TimeValueEncoding.Decode(raw.GetValueOrDefault(), type),
             _ => raw.GetValueOrDefault()
         };
     }

@@ -138,6 +138,7 @@ Fuyutsui.ClassMacros = {
             "虔诚光环",
             "圣洁武器",
             "戒卫",
+            "[@target,help,nodead]保护祝福",
         },
         specialSpells = {
             "/stopcasting", -- 停止施法
@@ -145,6 +146,9 @@ Fuyutsui.ClassMacros = {
             "/use 货运者水壶", -- 货运者水壶
             "/use 治疗石", -- 治疗石
             "/use 复仇之怒 \n/use 13", -- 翅膀
+            "/use 盘魂者仪式容器", -- 盘魂者仪式容器
+            "/cast [@boss1target,help,nodead]保护祝福", -- 处斩保护
+            "/target boss1target", -- 首领1目标
         },
     },
 
@@ -218,7 +222,6 @@ Fuyutsui.ClassMacros = {
             "影分身",
             "暗影步",
             "赤喉之咬",
-            "暗影之刃",
             "死亡印记",
             "暗影之舞",
             "背刺",
@@ -262,15 +265,21 @@ Fuyutsui.ClassMacros = {
             "斩击",
             "时运继延",
             "伺机待发",
-            "/cast 暗影之刃\n/use 13", -- 暗影之刃
             "影袭",
             "致命一击",
             "银月城生命药水",
+            "/cast 暗影之刃\n/use 13", -- 暗影之刃
+            "幽暗之刃",
         },
         specialSpells = {
             "/castsequence reset=1 潜行,x", -- 潜行
             "/use 13", -- 饰品1
-            "/use 14", -- 饰品2
+            "/cast 死亡印记\n/use 13", -- 死亡饰品
+            "/use 不寻常的指南针", -- 不寻常的指南针
+            "/cancelaura 1269163", -- 取消诡谋
+            "/castsequence reset=1 暗影之舞,影分身", -- 舞分身
+            "/castsequence reset=1 暗影之舞,刺骨", -- 舞大刺骨
+            "/use 鲁莽药水", -- 鲁莽药水
         },
     },
 
@@ -467,9 +476,12 @@ Fuyutsui.ClassMacros = {
             "盘魂者仪式容器",
             "货运者水壶",
             "动荡的邪心水晶",
+            "达萨的束风纹章",
+            "[@target]风剪",
         },
         specialSpells = {
             "/stopcasting", -- 停止施法
+            "/cast 升腾\n/use 13", -- 升腾饰品
         },
     },
 

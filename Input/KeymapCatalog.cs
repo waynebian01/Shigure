@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 从职业 keymap 文件构建模块编辑器可选择的技能与目标(unit)目录。
@@ -241,7 +241,7 @@ public sealed class KeymapCatalog
                     }
 
                     var rawUnit = JsonHelpers.GetInt(JsonHelpers.Get(entry, "unit")) ?? 0;
-                    var normalizedMacro = MacroConditionText.NormalizeKeymapUnit(
+                    var normalizedMacro = KeymapCompatibility.NormalizeKeymapUnit(
                         rawUnit,
                         JsonHelpers.GetString(JsonHelpers.Get(entry, "宏条件")),
                         unitMappingVersion);

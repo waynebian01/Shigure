@@ -1,8 +1,8 @@
-namespace Shigure;
+namespace Core;
 
 internal static class Program
 {
-    private const string SingleInstanceMutexName = @"Global\ArasakaCorporation.Shigure.SingleInstance";
+    private static readonly string SingleInstanceMutexName = $@"Global\ArasakaCorporation.{AppInfo.AppName}.SingleInstance";
 
     [STAThread]
     private static void Main(string[] args)
@@ -43,8 +43,8 @@ internal static class Program
         if (!OperatingSystem.IsWindows())
         {
             MessageBox.Show(
-                "Shigure 需要在 Windows 上运行。",
-                "Shigure",
+                $"{AppInfo.AppName} 需要在 Windows 上运行。",
+                AppInfo.AppName,
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);
             return;
@@ -59,9 +59,9 @@ internal static class Program
             out var createdNew);
         if (!createdNew)
         {
-            MessageBox.Show(
-                "Shigure 已经在运行。",
-                "Shigure",
+            UiContentDialog.Show(
+                $"{AppInfo.AppName} 已经在运行。",
+                AppInfo.AppName,
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
             return;
@@ -87,7 +87,7 @@ internal static class Program
                 StringComparer.OrdinalIgnoreCase);
             ShowModuleMigrationHint(baseDirectory, workspaces[initialProfile.AddonName].Modules);
             var triggerKeyState = new WindowsTriggerKeyState();
-            var runtimeFactory = new ShigureRuntimeFactory(
+            var runtimeFactory = new RuntimeFactory(
                 profile => workspaces[profile.AddonName].Modules,
                 triggerKeyState, processLocator, activeProfile);
             var runtimeSession = new RuntimeSessionCoordinator(runtimeFactory);
@@ -129,11 +129,11 @@ internal static class Program
                 return;
             }
 
-            MessageBox.Show(
+            UiContentDialog.Show(
                 $"模块目录已迁移到我的文档目录。\n\n" +
                 $"新的模块目录：\n{moduleStore.ModuleDirectory}\n\n" +
                 $"请将旧目录 {oldDirectory} 中的模块文件手动移动到新目录。",
-                "Shigure",
+                AppInfo.AppName,
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
         }

@@ -98,6 +98,12 @@ function Shingen:OnEnable()
     self:RegisterEvent("CHALLENGE_MODE_COMPLETED")
     self:RegisterEvent("CHALLENGE_MODE_RESET")
     self:RegisterEvent("PLAYER_TALENT_UPDATE")
+    if not C_EventUtils or C_EventUtils.IsEventValid("TRAIT_CONFIG_UPDATED") then
+        self:RegisterEvent("TRAIT_CONFIG_UPDATED")
+    end
+    if not C_EventUtils or C_EventUtils.IsEventValid("TRAIT_TREE_CHANGED") then
+        self:RegisterEvent("TRAIT_TREE_CHANGED")
+    end
     self:RegisterEvent("PLAYER_DEAD")
     self:RegisterEvent("PLAYER_ALIVE")
     self:RegisterEvent("PLAYER_UNGHOST")
@@ -107,6 +113,9 @@ function Shingen:OnEnable()
     self:RegisterEvent("PLAYER_REGEN_ENABLED")
     self:RegisterEvent("PLAYER_STARTED_MOVING")
     self:RegisterEvent("PLAYER_STOPPED_MOVING")
+    self:RegisterEvent("PLAYER_SWING")
+    self:RegisterEvent("PLAYER_LEAVE_COMBAT")
+    self:RegisterEvent("STOP_AUTOREPEAT_SPELL")
     self:RegisterEvent("UNIT_SPELLCAST_SENT")
     self:RegisterEvent("UNIT_SPELLCAST_START")
     self:RegisterEvent("UNIT_SPELLCAST_STOP")
@@ -120,6 +129,8 @@ function Shingen:OnEnable()
     self:RegisterEvent("UNIT_POWER_UPDATE")
     self:RegisterEvent("UNIT_MAXPOWER")
     self:RegisterEvent("UNIT_POWER_POINT_CHARGE")
+    self:RegisterEvent("UNIT_FLAGS")
+    self:RegisterEvent("UNIT_FACTION")
     self:RegisterEvent("UNIT_HEALTH")
     self:RegisterEvent("UNIT_MAXHEALTH")
     self:RegisterEvent("UNIT_HEAL_ABSORB_AMOUNT_CHANGED")
@@ -131,6 +142,7 @@ function Shingen:OnEnable()
     self:RegisterEvent("ACTION_RANGE_CHECK_UPDATE")
     self:RegisterEvent("UI_ERROR_MESSAGE")
     self:RegisterEvent("PLAYER_TARGET_CHANGED")
+    self:RegisterEvent("UNIT_TARGET")
     self:RegisterEvent("PLAYER_FOCUS_CHANGED")
     self:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
     self:RegisterEvent("NAME_PLATE_UNIT_ADDED")
@@ -151,6 +163,8 @@ function Shingen:OnEnable()
     self:RegisterEvent("ITEM_COUNT_CHANGED")
     self:RegisterEvent("BAG_UPDATE")
     self:RegisterEvent("PLAYERBANKSLOTS_CHANGED")
+    self:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+    self:RegisterEvent("GET_ITEM_INFO_RECEIVED")
     self:RegisterEvent("ENCOUNTER_TIMELINE_EVENT_ADDED")
     self:RegisterEvent("ENCOUNTER_TIMELINE_EVENT_REMOVED")
     self:RegisterEvent("ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED")
@@ -176,6 +190,10 @@ Shingen.state = {
 
 local function CreateUnitState()
     return {
+        unit = 0,
+        attackable = false,
+        assistable = false,
+        deadOrGhost = true,
         casting = false,
         channeling = false,
         empowering = false,

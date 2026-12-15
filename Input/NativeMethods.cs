@@ -1,7 +1,7 @@
 ﻿using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Shigure;
+namespace Core;
 
 internal static class NativeMethods
 {

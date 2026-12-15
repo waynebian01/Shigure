@@ -7,6 +7,54 @@ local state = Fuyutsui.state
 local EnumPowerType = Fuyutsui.EnumPowerType
 local spellsList = Fuyutsui.spellsList
 
+-- 以两格 RGB24 编码每秒速率的十分之一，秘密数值只交给原生曲线和字体。
+local powerRegenScaleCurve = nil
+local function WritePowerRegen(self, index, value)
+    if not index then return end
+    local function Clear()
+        self:ClearRgbSpellPixel(index)
+        self:ClearNameplateTexture(index)
+        self:ClearNameplateTexture(index + 1)
+    end
+    if not issecretvalue(value) then
+        if type(value) ~= "number" or value ~= value then Clear(); return end
+        self:ClearRgbSpellPixel(index)
+        self:CreateNumberTexture(index, math.floor(math.max(0, math.min(value, 1677721.5)) * 10))
+        return
+    end
+    if not powerRegenScaleCurve and C_CurveUtil and C_CurveUtil.CreateCurve then
+        local ok, curve = pcall(C_CurveUtil.CreateCurve)
+        if ok and curve then
+            curve:SetType(Enum.LuaCurveType.Linear)
+            curve:AddPoint(0, 0)
+            curve:AddPoint(1677721.5, 16777215)
+            powerRegenScaleCurve = curve
+        end
+    end
+    if not powerRegenScaleCurve then Clear(); return end
+    local ok, encoded = pcall(powerRegenScaleCurve.Evaluate, powerRegenScaleCurve, value)
+    if not ok or not self:RefreshRgbNumberPixel(index, encoded) then Clear() end
+end
+
+function Fuyutsui:RefreshPlayerPowerRegen()
+    local fields = self.blocks and self.blocks.state
+    if not fields then return end
+    for powerType, name in pairs(self.powerNameMap) do
+        local baseIndex = fields[name .. "基础恢复"]
+        local castingIndex = fields[name .. "施法恢复"]
+        if baseIndex or castingIndex then
+            local powerId = EnumPowerType[powerType]
+            local ok, base, casting = false, nil, nil
+            if type(GetPowerRegenForPowerType) == "function" and powerId ~= nil then
+                ok, base, casting = pcall(GetPowerRegenForPowerType, powerId)
+            end
+            if not ok then base, casting = nil, nil end
+            WritePowerRegen(self, baseIndex, base)
+            WritePowerRegen(self, castingIndex, casting)
+        end
+    end
+end
+
 local drinkStatusTimer = nil
 
 function Fuyutsui:InitializeCharacterState()
@@ -117,6 +165,15 @@ function Fuyutsui:RefreshMythicPlusState()
     self:UpdateStateBlock("区域", "大秘境时间(秒)")
 end
 
+-- 首领战由事件计时；没有开始事件时输出零。
+function Fuyutsui:RefreshEncounterDuration()
+    local elapsed = state.encounterStartTime and math.max(0, math.floor(GetTime() - state.encounterStartTime)) or 0
+    state.encounterMinutes = math.min(255, math.floor(elapsed / 60)) / 255
+    state.encounterSeconds = (elapsed % 60) / 255
+    self:UpdateStateBlock("区域", "首领战时间(分)")
+    self:UpdateStateBlock("区域", "首领战时间(秒)")
+end
+
 function Fuyutsui:RefreshPlayerValidity()
     local valid = not state.isDead and not state.mounted and not state.isChatOpen and not state.drinkStatus and
         not state.mountCasting
@@ -158,7 +215,7 @@ function Fuyutsui:SetPlayerMoving(isMoving)
     self:UpdateStateBlock("状态", "移动")
 end
 
-function Fuyutsui:RefreshPlayerCastStateBlocks()
+local function RefreshPlayerCastPixels(self)
     if state.casting then
         self:RefreshPlayerCastingStateBlocks()
     end
@@ -170,22 +227,38 @@ function Fuyutsui:RefreshPlayerCastStateBlocks()
     end
 end
 
-function Fuyutsui:RefreshPlayerCastingStateBlocks()
+function Fuyutsui:RefreshPlayerCastStateBlocks()
+    return self:WithUnitSample("player", RefreshPlayerCastPixels)
+end
+
+local function RefreshPlayerCastingPixels(self)
     self:UpdateStateBlock("状态", "施法(正计时)")
     self:UpdateStateBlock("状态", "施法(倒计时)")
 end
 
-function Fuyutsui:RefreshPlayerChannelStateBlock()
+function Fuyutsui:RefreshPlayerCastingStateBlocks()
+    return self:WithUnitSample("player", RefreshPlayerCastingPixels)
+end
+
+local function RefreshPlayerChannelPixel(self)
     self:UpdateStateBlock("状态", "引导")
 end
 
-function Fuyutsui:RefreshPlayerEmpowerStateBlocks()
+function Fuyutsui:RefreshPlayerChannelStateBlock()
+    return self:WithUnitSample("player", RefreshPlayerChannelPixel)
+end
+
+local function RefreshPlayerEmpowerPixels(self)
     self:UpdateStateBlock("状态", "蓄力")
     self:UpdateStateBlock("状态", "蓄力层数")
 end
 
+function Fuyutsui:RefreshPlayerEmpowerStateBlocks()
+    return self:WithUnitSample("player", RefreshPlayerEmpowerPixels)
+end
+
 function Fuyutsui:UpdatePlayerHealth()
-    local healthPercent = UnitHealthPercent("player", true, self.curve100)
+    local healthPercent = Fuyutsui:ReadUnitValue("player", "predictedHealthColor", UnitHealthPercent, "player", true, self.curve100)
     ---@diagnostic disable-next-line: param-type-mismatch
     local _, _, b = healthPercent:GetRGB()
     state.healthPercent = b
@@ -314,13 +387,13 @@ function Fuyutsui:RefreshPlayerBars()
     end
     if blocks and blocks.counts then
         for _, v in ipairs(blocks.counts) do
-            self:CreateCountPixel(v.valueType, v.spellId, v.index)
+            self:CreateCountPixel(v.valueType, v.spellId, v.index, v)
         end
     end
 end
 
 function Fuyutsui:RefreshPlayerPetState()
-    self:RefreshUnitTypeState("pet")
+    self:RefreshUnitIdentityState("pet")
     self:RefreshUnitHealthState("pet")
     self:RefreshUnitPowerState("pet")
 end

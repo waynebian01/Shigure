@@ -2,6 +2,7 @@ local addon, ns = ...
 
 local GetSpellName = C_Spell.GetSpellName
 local GetSpellCooldown = C_Spell.GetSpellCooldown
+local IsSpellUsable = C_Spell.IsSpellUsable
 local GetSpellChargeDuration = C_Spell.GetSpellChargeDuration
 local GetSpellCooldownDuration = C_Spell.GetSpellCooldownDuration
 local EvaluateColorFromBoolean = C_CurveUtil.EvaluateColorFromBoolean
@@ -17,6 +18,8 @@ local insertSpellTimer, insertSpellIndex = nil, nil
 local insertItemTimer, insertItemIndex, insertItemId = nil, nil, nil
 
 local ColorValue255 = CreateColor(0, 0, 1, 1)
+local CooldownValue = CreateColor(0, 0, 0, 1)
+local UnusableCooldown = CreateColor(0, 0, 1, 1)
 
 local dispelCurve = C_CurveUtil.CreateColorCurve()
 target.enemyCurve = C_CurveUtil.CreateColorCurve()
@@ -65,6 +68,15 @@ function Fuyutsui:IsSpellKnown(spellID)
         isKnown = IsSpellKnown(overrideSpellID)
     end
     return isKnown
+end
+
+-- 技能名称仅用于查询；像素和配置身份仍使用原始 spellId。
+function Fuyutsui:ResolveCooldownSpell(spellID, info)
+    if info.useSpellName and type(info.name) == "string" and info.name:match("%S") then
+        local spellInfo = C_Spell.GetSpellInfo(info.name)
+        return info.name, spellInfo and spellInfo.spellID
+    end
+    return spellID, spellID
 end
 
 function Fuyutsui:ClearInsertSpell()
@@ -153,9 +165,10 @@ local function UpdateCooldownSpellKnown()
         local blocks = Fuyutsui.blocks
         if not blocks or not blocks.spells then return end
         for spellID, info in pairs(blocks.spells) do
-            local isKnown = Fuyutsui:IsSpellKnown(spellID)
+            local _, knownSpellID = Fuyutsui:ResolveCooldownSpell(spellID, info)
+            local isKnown = knownSpellID and Fuyutsui:IsSpellKnown(knownSpellID)
             if info.inSpellBook then
-                isKnown = IsSpellInSpellBook(spellID)
+                isKnown = knownSpellID and IsSpellInSpellBook(knownSpellID)
             end
             if isKnown or info.forcedKnown then
                 spells[spellID] = info
@@ -165,6 +178,9 @@ local function UpdateCooldownSpellKnown()
                 end
                 if info.charge then
                     Fuyutsui:CreateTexture(info.charge, 1)
+                end
+                if info.duration then
+                    Fuyutsui:CreateTexture(info.duration, 1)
                 end
             end
         end
@@ -251,29 +267,46 @@ function Fuyutsui:UpdateSpellCooldown()
     if not spells then return end
     local curve255 = self.curve255
     for spellID, info in pairs(spells) do
+        local spellIdentifier = self:ResolveCooldownSpell(spellID, info)
         local index = info.index
+        local curve = info.highPrecision and self.castCurve or curve255
         -- charge-only 条目只有 .charge，没有冷却像素索引
+        local cdDurationObj = (index or info.duration) and GetSpellCooldownDuration(spellIdentifier)
         if index then
-            local cdDurationObj = GetSpellCooldownDuration(spellID)
-            local cdInfo = GetSpellCooldown(spellID)
+            local cdInfo = GetSpellCooldown(spellIdentifier)
             if cdDurationObj and cdInfo then
-                local result = cdDurationObj:EvaluateRemainingDuration(curve255, 1)
+                local result = cdDurationObj:EvaluateRemainingDuration(curve, 1)
                 ColorValue255:SetRGBA(0, index / 255, 254 / 255)
                 ---@diagnostic disable-next-line: param-type-mismatch
                 local value = EvaluateColorFromBoolean(cdInfo.isEnabled, result, ColorValue255)
                 local _, _, b = value:GetRGB()
                 ---@diagnostic disable-next-line: undefined-field
                 if cdInfo.isOnGCD then b = 0 end
+                local isUsable, insufficientPower = IsSpellUsable(spellIdentifier)
+                CooldownValue:SetRGBA(0, 0, b, 1)
+                -- 两个返回值都为 false 时标记不可用；能量不足仍保留原冷却。
+                local powerValue = EvaluateColorFromBoolean(insufficientPower, CooldownValue, UnusableCooldown)
+                local usableValue = EvaluateColorFromBoolean(isUsable, CooldownValue, powerValue)
+                _, _, b = usableValue:GetRGB()
                 self:CreateTexture(index, b)
             else
                 self:CreateTexture(index, 1)
             end
         end
+        if info.duration then
+            if cdDurationObj and cdDurationObj.EvaluateTotalDuration then
+                local color = cdDurationObj:EvaluateTotalDuration(curve)
+                local _, _, b = color:GetRGB()
+                self:CreateTexture(info.duration, b)
+            else
+                self:CreateTexture(info.duration, 1)
+            end
+        end
         local chargeIndex = info.charge
         if chargeIndex then
-            local chDurationObj = GetSpellChargeDuration(spellID)
+            local chDurationObj = GetSpellChargeDuration(spellIdentifier)
             if chDurationObj then
-                local result = chDurationObj:EvaluateRemainingDuration(curve255)
+                local result = chDurationObj:EvaluateRemainingDuration(curve)
                 ---@diagnostic disable-next-line: param-type-mismatch
                 local _, _, b = result:GetRGB()
                 self:CreateTexture(chargeIndex, b)
@@ -284,7 +317,7 @@ function Fuyutsui:UpdateSpellCooldown()
     end
 end
 
-function Fuyutsui:GetItemRemainingTime(itemID, isEquipped)
+function Fuyutsui:GetItemRemainingTime(itemID, isEquipped, highPrecision)
     local itemExists
     if isEquipped then
         itemExists = itemID and C_Item.IsEquippedItem(itemID)
@@ -305,14 +338,164 @@ function Fuyutsui:GetItemRemainingTime(itemID, isEquipped)
     end
     local remainingTime = durationSeconds - (GetTime() - startTimeSeconds)
     if remainingTime <= 0 then return 0 end
-    return math.min(254, math.ceil(remainingTime))
+    -- 254/255 保留原有不可用协议；普通精度仍向上取整。
+    local encoded = highPrecision and math.floor(remainingTime * 10 + 0.5) or math.ceil(remainingTime)
+    return math.min(254, encoded)
 end
 
 function Fuyutsui:UpdateItemCooldown()
     local items = self.blocks and self.blocks.items
-    if not items then return end
-    for itemID, info in pairs(items) do
-        self:CreateTexture(info.index, self:GetItemRemainingTime(itemID, info.isEquipped) / 255)
+    if items then
+        for itemID, info in pairs(items) do
+            self:CreateTexture(info.index, self:GetItemRemainingTime(itemID, info.isEquipped, info.highPrecision) / 255)
+        end
+    end
+    self:UpdateEquippedItemCooldowns()
+end
+
+local function WriteEquippedRgbNumber(self, index, value)
+    if issecretvalue and issecretvalue(value) then
+        self:RefreshRgbNumberPixel(index, value)
+        return
+    end
+    self:ClearRgbSpellPixel(index)
+    self:CreateNumberTexture(index, type(value) == "number" and value or 0)
+end
+
+local function GetTemporaryWeaponEnchantSeconds(slot)
+    local milliseconds = nil
+    if C_PaperDollInfo and C_PaperDollInfo.GetTemporaryEnchantmentInfo then
+        local info = C_PaperDollInfo.GetTemporaryEnchantmentInfo(slot)
+        milliseconds = info and info.remainingTimeMs
+    elseif type(GetWeaponEnchantInfo) == "function" then
+        local hasMH, mhExp, _, _, hasOH, ohExp = GetWeaponEnchantInfo()
+        if slot == INVSLOT_MAINHAND and hasMH then
+            milliseconds = mhExp
+        elseif slot == INVSLOT_OFFHAND and hasOH then
+            milliseconds = ohExp
+        end
+    end
+    if not (issecretvalue and issecretvalue(milliseconds)) and type(milliseconds) == "number" then
+        return math.ceil(math.max(0, milliseconds) / 1000)
+    end
+    return 0
+end
+
+function Fuyutsui:GetEquippedItemRemainingTime(slot)
+    local itemID = GetInventoryItemID("player", slot)
+    if not itemID then
+        return 255
+    end
+    local startTimeSeconds, durationSeconds, enableCooldownTimer = GetInventoryItemCooldown("player", slot)
+    if (issecretvalue and (issecretvalue(startTimeSeconds) or issecretvalue(durationSeconds) or issecretvalue(enableCooldownTimer))) then
+        return 255
+    end
+    if startTimeSeconds == nil or durationSeconds == nil
+        or enableCooldownTimer == nil or enableCooldownTimer == false or enableCooldownTimer == 0 then
+        return 255
+    end
+    if startTimeSeconds <= 0 or durationSeconds <= 0 then
+        return 0
+    end
+    local remainingTime = durationSeconds - (GetTime() - startTimeSeconds)
+    if remainingTime <= 0 then return 0 end
+    return math.min(254, math.ceil(remainingTime))
+end
+
+local function RefreshEquippedItemSlot(self, slot, entry)
+    local itemID = GetInventoryItemID("player", slot)
+    local isSecretId = issecretvalue and issecretvalue(itemID)
+    if entry.itemId then
+        WriteEquippedRgbNumber(self, entry.itemId, itemID or 0)
+    end
+    local classID, subclassID = nil, nil
+    if (entry.itemType or entry.itemSubType) and itemID and not isSecretId and C_Item and C_Item.GetItemInfoInstant then
+        local _, _, _, _, _, cid, subid = C_Item.GetItemInfoInstant(itemID)
+        classID, subclassID = cid, subid
+    end
+    if entry.itemType then
+        local typeValue = (type(classID) == "number" and classID >= 0 and classID <= 254) and classID or 255
+        self:CreateTexture(entry.itemType, typeValue / 255)
+    end
+    if entry.itemSubType then
+        local subTypeValue = (type(subclassID) == "number" and subclassID >= 0 and subclassID <= 254) and subclassID or 255
+        self:CreateTexture(entry.itemSubType, subTypeValue / 255)
+    end
+    if entry.setID then
+        local setID = 0
+        if itemID and not isSecretId and C_Item and C_Item.GetItemInfo then
+            local itemLink = GetInventoryItemLink("player", slot)
+            local rawSetID = select(16, C_Item.GetItemInfo(itemLink or itemID))
+            if not (issecretvalue and issecretvalue(rawSetID)) and type(rawSetID) == "number" and rawSetID > 0 then
+                setID = rawSetID
+            end
+        end
+        WriteEquippedRgbNumber(self, entry.setID, setID)
+    end
+end
+
+function Fuyutsui:RefreshEquippedItems(slotFilter)
+    local equipped = self.blocks and self.blocks.equippedItems
+    if not equipped then return end
+    if slotFilter then
+        local entry = equipped[slotFilter]
+        if entry then
+            RefreshEquippedItemSlot(self, slotFilter, entry)
+        end
+        return
+    end
+    for slot, entry in pairs(equipped) do
+        RefreshEquippedItemSlot(self, slot, entry)
+    end
+end
+
+function Fuyutsui:RefreshEquippedItemByItemID(loadedItemID)
+    local equipped = self.blocks and self.blocks.equippedItems
+    if not equipped then return end
+    for slot, entry in pairs(equipped) do
+        if entry.setID then
+            local itemID = GetInventoryItemID("player", slot)
+            if not (issecretvalue and issecretvalue(itemID)) and itemID == loadedItemID then
+                RefreshEquippedItemSlot(self, slot, entry)
+            end
+        end
+    end
+end
+
+function Fuyutsui:UpdateEquippedItemCooldowns(slotFilter)
+    local equipped = self.blocks and self.blocks.equippedItems
+    if not equipped then return end
+    if slotFilter then
+        local entry = equipped[slotFilter]
+        if entry and entry.cooldown then
+            self:CreateTexture(entry.cooldown, self:GetEquippedItemRemainingTime(slotFilter) / 255)
+        end
+        return
+    end
+    for slot, entry in pairs(equipped) do
+        if entry.cooldown then
+            self:CreateTexture(entry.cooldown, self:GetEquippedItemRemainingTime(slot) / 255)
+        end
+    end
+end
+
+function Fuyutsui:UpdateEquippedItemEnchants()
+    local equipped = self.blocks and self.blocks.equippedItems
+    if not equipped then return end
+    for _, slot in ipairs({ 16, 17 }) do
+        local entry = equipped[slot]
+        if entry and entry.enchantInfo then
+            WriteEquippedRgbNumber(self, entry.enchantInfo, GetTemporaryWeaponEnchantSeconds(slot))
+        end
+    end
+end
+
+-- 直接判断配置的法术 ID，不使用会查询替换技的 IsSpellKnown 包装。
+function Fuyutsui:RefreshTalents()
+    local talents = self.blocks and self.blocks.talents
+    if not talents then return end
+    for _, talent in ipairs(talents) do
+        self:CreateTexture(talent.index, IsSpellKnown(talent.spellId) and 1 / 255 or 0)
     end
 end
 
@@ -337,5 +520,18 @@ function Fuyutsui:RefreshOverrideSpells()
             end
         end
         self:CreateTexture(info.index, value / 255)
+    end
+end
+
+-- 秘密布尔值只交给原生颜色求值，不参与 Lua 判断。
+local currentFalseColor = CreateColor(0, 0, 0, 1)
+local currentTrueColor = CreateColor(0, 0, 1 / 255, 1)
+function Fuyutsui:RefreshCurrentSpells()
+    local current = self.blocks and self.blocks.current
+    if not current then return end
+    for _, entry in ipairs(current) do
+        local color = C_CurveUtil.EvaluateColorFromBoolean(C_Spell.IsCurrentSpell(entry.identifier), currentTrueColor, currentFalseColor)
+        local _, _, blue = color:GetRGB()
+        self:CreateTexture(entry.index, blue)
     end
 end

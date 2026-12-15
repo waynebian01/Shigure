@@ -45,14 +45,7 @@ function Shingen:CreatePowerCurve(powerType)
     end
 end
 
--- 队伍生命曲线必须在进入战斗前创建。战斗中只选择既有曲线，
--- 避免首次施放对应治疗法术时临时调用 C_CurveUtil.CreateColorCurve。
 Shingen.curve100 = Shingen:CreateColorCurveScaling(100)
-Shingen.groupHealthCurves = {
-    default = Shingen.curve100,
-    incoming15 = Shingen:CreateColorCurveScaling(115),
-    incoming40 = Shingen:CreateColorCurveScaling(140),
-}
 Shingen.curve255 = Shingen:CreateColorCurve(255, 255)
 Shingen.castCurve = Shingen:CreateColorCurve(25.5, 255)
 Shingen.curveMs = Shingen:CreateColorCurve(2.55, 255)

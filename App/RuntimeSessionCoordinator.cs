@@ -1,11 +1,11 @@
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 串行管理运行时会话，确保并发的启动、重启和停止请求不会清理到错误的实例。
 /// </summary>
 internal sealed class RuntimeSessionCoordinator : IAsyncDisposable
 {
-    private readonly IShigureRuntimeFactory _runtimeFactory;
+    private readonly IRuntimeFactory _runtimeFactory;
     private readonly SemaphoreSlim _lifecycleGate = new(1, 1);
     private readonly object _requestSync = new();
     private RuntimeSession? _current;
@@ -14,7 +14,7 @@ internal sealed class RuntimeSessionCoordinator : IAsyncDisposable
     private long _latestRequestVersion;
     private bool _disposed;
 
-    public RuntimeSessionCoordinator(IShigureRuntimeFactory runtimeFactory)
+    public RuntimeSessionCoordinator(IRuntimeFactory runtimeFactory)
     {
         _runtimeFactory = runtimeFactory;
     }
@@ -65,6 +65,9 @@ internal sealed class RuntimeSessionCoordinator : IAsyncDisposable
             _lifecycleGate.Release();
         }
     }
+
+    internal void SetVolumeObservation(bool enabled)
+        => Volatile.Read(ref _current)?.Runtime.SetVolumeObservation(enabled);
 
     public void ToggleEnabled()
     {
@@ -170,6 +173,7 @@ internal sealed class RuntimeSessionCoordinator : IAsyncDisposable
             if (requestVersion != _latestRequestVersion)
             {
                 cancellation.Dispose();
+                runtime.DisposeUnstarted();
                 return;
             }
 
@@ -185,6 +189,7 @@ internal sealed class RuntimeSessionCoordinator : IAsyncDisposable
             {
                 runtime.SnapshotUpdated -= snapshotHandler;
                 cancellation.Dispose();
+                runtime.DisposeUnstarted();
                 throw;
             }
         }
@@ -216,7 +221,7 @@ internal sealed class RuntimeSessionCoordinator : IAsyncDisposable
 
     private async Task RunRuntimeAsync(
         long sessionId,
-        ShigureRuntime runtime,
+        AppRuntime runtime,
         CancellationToken cancellationToken)
     {
         try
@@ -241,7 +246,7 @@ internal sealed class RuntimeSessionCoordinator : IAsyncDisposable
     private sealed record RuntimeSession(
         long Id,
         AppOptions Options,
-        ShigureRuntime Runtime,
+        AppRuntime Runtime,
         CancellationTokenSource Cancellation,
         Task RunTask,
         Action<RenderSnapshot> SnapshotHandler);

@@ -16,6 +16,92 @@ local COMBAT_UNIT_REFRESH_ORDER = {
     "boss5",
 }
 
+local HEALTH_RGB_CATEGORIES = {
+    { "状态", "" },
+    { "目标", "目标" },
+    { "焦点", "焦点" },
+    { "鼠标", "鼠标" },
+    { "宠物", "宠物" },
+    { "首领1", "首领1" },
+    { "首领2", "首领2" },
+    { "首领3", "首领3" },
+    { "首领4", "首领4" },
+    { "首领5", "首领5" },
+}
+
+local HEALTH_RGB_FIELD_NAMES = {
+    "当前生命值",
+    "最大生命值",
+    "治疗预估",
+    "治疗吸收",
+}
+
+local UNIT_TO_HEALTH_CATEGORY = {
+    player = "状态",
+    target = "目标",
+    focus = "焦点",
+    mouseover = "鼠标",
+    pet = "宠物",
+    boss1 = "首领1",
+    boss2 = "首领2",
+    boss3 = "首领3",
+    boss4 = "首领4",
+    boss5 = "首领5",
+}
+
+-- 配置切换后一次性生成轮询需求；事件维护的基础状态仍沿用原路径。
+function Fuyutsui:RebuildPixelUpdateNeeds()
+    local fields = self.blocks and self.blocks.state or {}
+    local needs = { identity = {}, casts = {} }
+    local function Any(prefix, names)
+        for _, name in ipairs(names) do if fields[prefix .. name] then return true end end
+        return false
+    end
+    for unit, category in pairs({ target = "目标", focus = "焦点", mouseover = "鼠标",
+        boss1 = "首领1", boss2 = "首领2", boss3 = "首领3", boss4 = "首领4", boss5 = "首领5" }) do
+        needs.identity[unit] = Any(category, { "单位", "可攻击", "可协助", "存活" })
+            or (unit == "target" and fields["目标的目标单位"] ~= nil)
+        needs.casts[unit] = Any(category, { "施法技能", "施法(倒计时)", "施法(正计时)",
+            "施法可打断", "引导", "引导可打断" })
+    end
+    needs.playerCast = Any("", { "施法(正计时)", "施法(倒计时)", "引导", "蓄力", "蓄力层数" })
+    needs.assistant = fields["一键辅助"] ~= nil
+    needs.runes = fields["符文"] ~= nil
+    needs.mythicPlus = Any("", { "大秘境层数", "大秘境时间(分)", "大秘境时间(秒)" })
+    needs.encounterDuration = Any("", { "首领战时间(分)", "首领战时间(秒)" })
+    needs.knights = fields["天启骑士数量"] ~= nil
+    needs.combatDuration = Any("", { "战斗时间", "战斗计时(秒)", "战斗计时(分)" })
+    needs.weaponEnchant = Any("", { "主手临时附魔", "副手临时附魔" })
+    local equipped = self.blocks and self.blocks.equippedItems
+    needs.equippedItemEnchant = equipped ~= nil
+        and ((equipped[16] and equipped[16].enchantInfo ~= nil)
+            or (equipped[17] and equipped[17].enchantInfo ~= nil))
+    needs.powerRegen = false
+    for name in pairs(fields) do
+        if name:match("基础恢复$") or name:match("施法恢复$") then needs.powerRegen = true; break end
+    end
+    local healthRgbFields = {}
+    for _, entry in ipairs(HEALTH_RGB_CATEGORIES) do
+        local category, prefix = entry[1], entry[2]
+        for _, fieldName in ipairs(HEALTH_RGB_FIELD_NAMES) do
+            if fields[prefix .. fieldName] then
+                healthRgbFields[#healthRgbFields + 1] = { category, fieldName }
+            end
+        end
+    end
+    needs.healthRgbFields = healthRgbFields
+    self.pixelUpdateNeeds = needs
+end
+
+function Fuyutsui:RefreshHealthRgbStateBlocks()
+    local list = self.pixelUpdateNeeds and self.pixelUpdateNeeds.healthRgbFields
+    if not list then return end
+    for i = 1, #list do
+        local item = list[i]
+        self:UpdateStateBlock(item[1], item[2])
+    end
+end
+
 local function SyncPlayerCountdownPixel()
     state.playerCountdown = math.min(255, playerCountdownRemaining) / 255
     Fuyutsui:UpdateStateBlock("特殊", "倒数")
@@ -86,6 +172,8 @@ function Fuyutsui:ZONE_CHANGED_NEW_AREA()
 end
 
 function Fuyutsui:PLAYER_ENTERING_WORLD()
+    state.encounterStartTime = nil
+    self:RefreshEncounterDuration()
     state.mythicPlusStopped = false
     self:RefreshMythicPlusState()
     self:RefreshOverrideSpells()
@@ -94,6 +182,8 @@ function Fuyutsui:PLAYER_ENTERING_WORLD()
     self:UpdateHeroTalent()
     self:CacheCollectedMountSpells()
     self:RefreshChargedComboPoints()
+    self:RefreshEquippedItems()
+    self:UpdateEquippedItemEnchants()
     if self.SyncEncounterTimeline then
         self:SyncEncounterTimeline()
     end
@@ -101,6 +191,8 @@ function Fuyutsui:PLAYER_ENTERING_WORLD()
         self:RefreshAllPlayerPowers()
         self:RebuildGroupRoster()
         self:LoadPlayerMacros()
+        self:RefreshEquippedItems()
+        self:UpdateEquippedItemEnchants()
     end)
 end
 
@@ -242,7 +334,6 @@ end
 function Fuyutsui:UNIT_SPELLCAST_START(_, unitTarget, castGUID, spellID, castBarID)
     SetUnitCastState(self, unitTarget, "casting", true)
     if unitTarget == "player" then
-        self:RecordIncomingHealEstimate(spellID)
         self:SetPlayerCastingSpell(spellID)
         self:SetMountSpellCasting(spellID, true)
     end
@@ -251,7 +342,6 @@ end
 function Fuyutsui:UNIT_SPELLCAST_STOP(_, unitTarget, castGUID, spellID, castBarID)
     SetUnitCastState(self, unitTarget, "casting", false)
     if unitTarget == "player" then
-        self:ClearIncomingHealEstimates()
         ClearPlayerCastTarget(self)
         self:SetMountSpellCasting(spellID, false)
     end
@@ -260,7 +350,6 @@ end
 function Fuyutsui:UNIT_SPELLCAST_INTERRUPTED(_, unitTarget, castGUID, spellID, castBarID)
     SetUnitCastState(self, unitTarget, "casting", false)
     if unitTarget == "player" then
-        self:ClearIncomingHealEstimates()
         ClearPlayerCastTarget(self)
         self:SetMountSpellCasting(spellID, false)
     end
@@ -348,13 +437,46 @@ function Fuyutsui:BAG_UPDATE()
     self:UpdateItemCooldown()
 end
 
+function Fuyutsui:PLAYER_EQUIPMENT_CHANGED(_, equipmentSlot)
+    self:RefreshEquippedItems(equipmentSlot)
+    self:UpdateEquippedItemCooldowns(equipmentSlot)
+    if equipmentSlot == 16 or equipmentSlot == 17 then
+        self:UpdateEquippedItemEnchants()
+    end
+    self:UpdateItemCooldown()
+end
+
+function Fuyutsui:GET_ITEM_INFO_RECEIVED(_, itemID, success)
+    if success and not isSec(itemID) and type(itemID) == "number" then
+        self:RefreshEquippedItemByItemID(itemID)
+    end
+end
+
+-- 单位关系、死亡或复活变化只更新身份状态，不清空施法缓存。
+function Fuyutsui:UNIT_FLAGS(_, unit)
+    self:RefreshTrackedUnitIdentityStates()
+end
+
+function Fuyutsui:UNIT_FACTION(_, unit)
+    self:RefreshTrackedUnitIdentityStates()
+end
+
+function Fuyutsui:RefreshTrackedUnitIdentityStates()
+    for _, unit in ipairs(COMBAT_UNIT_REFRESH_ORDER) do
+        if not self.pixelUpdateNeeds or self.pixelUpdateNeeds.identity[unit] then
+            self:RefreshUnitIdentityState(unit)
+        end
+    end
+end
+
 function Fuyutsui:UNIT_HEALTH(_, unit)
+    self:RefreshUnitIdentityState(unit)
     if unit == "player" then
         self:UpdatePlayerHealth()
         self:UpdatePlayerStagger()
     end
     if self.group[unit] then
-        self:RefreshGroupMemberHealth(unit)
+        self:RefreshGroupMemberHealthField(unit, "health")
         self:RefreshGroupMemberDeath(unit, "health")
     end
     if unit == "target" then
@@ -372,6 +494,10 @@ function Fuyutsui:UNIT_HEALTH(_, unit)
     if self:IsBossUnit(unit) then
         self:RefreshUnitHealthState(unit)
     end
+    local healthCategory = UNIT_TO_HEALTH_CATEGORY[unit]
+    if healthCategory then
+        self:UpdateStateBlock(healthCategory, "当前生命值")
+    end
 end
 
 function Fuyutsui:UNIT_MAXHEALTH(_, unit)
@@ -379,7 +505,7 @@ function Fuyutsui:UNIT_MAXHEALTH(_, unit)
         self:UpdatePlayerHealth()
     end
     if self.group[unit] then
-        self:RefreshGroupMemberHealth(unit)
+        self:RefreshGroupMemberHealthField(unit, "healthMax")
         self:RefreshGroupMemberDeath(unit, "health")
     end
     if unit == "mouseover" then
@@ -391,6 +517,10 @@ function Fuyutsui:UNIT_MAXHEALTH(_, unit)
     if self:IsBossUnit(unit) then
         self:RefreshUnitHealthState(unit)
     end
+    local healthCategory = UNIT_TO_HEALTH_CATEGORY[unit]
+    if healthCategory then
+        self:UpdateStateBlock(healthCategory, "最大生命值")
+    end
 end
 
 function Fuyutsui:UNIT_HEAL_ABSORB_AMOUNT_CHANGED(_, unit)
@@ -398,8 +528,11 @@ function Fuyutsui:UNIT_HEAL_ABSORB_AMOUNT_CHANGED(_, unit)
         self:UpdatePlayerHealth()
     end
     if self.group[unit] then
-        self:RefreshGroupMemberHealth(unit)
-        self:RefreshGroupMemberDeath(unit, "health")
+        self:RefreshGroupMemberHealthField(unit, "healAbsorbs")
+    end
+    local healthCategory = UNIT_TO_HEALTH_CATEGORY[unit]
+    if healthCategory then
+        self:UpdateStateBlock(healthCategory, "治疗吸收")
     end
 end
 
@@ -408,8 +541,11 @@ function Fuyutsui:UNIT_HEAL_PREDICTION(_, unit)
         self:UpdatePlayerHealth()
     end
     if self.group[unit] then
-        self:RefreshGroupMemberHealth(unit)
-        self:RefreshGroupMemberDeath(unit, "health")
+        self:RefreshGroupMemberHealthField(unit, "incomingHeals")
+    end
+    local healthCategory = UNIT_TO_HEALTH_CATEGORY[unit]
+    if healthCategory then
+        self:UpdateStateBlock(healthCategory, "治疗预估")
     end
 end
 
@@ -463,6 +599,7 @@ function Fuyutsui:GROUP_ROSTER_UPDATE()
 end
 
 function Fuyutsui:UNIT_DIED(_, unitGUID)
+    self:RefreshTrackedUnitIdentityStates()
     if not isSec(unitGUID) then
         self:RefreshGroupMemberDeath(unitGUID, "guid")
     end
@@ -497,9 +634,14 @@ function Fuyutsui:ACTIONBAR_HIDEGRID()
     self:ReadKeybindings()
 end
 
+function Fuyutsui:UNIT_TARGET(_, unit)
+    if unit == "target" and (not self.pixelUpdateNeeds or self.pixelUpdateNeeds.identity.target) then
+        self:RefreshUnitIdentityState("target")
+    end
+end
+
 function Fuyutsui:PLAYER_TARGET_CHANGED()
     self:RefreshTargetState()
-    self:UpdateStateBlock("状态", "生物类型")
     self:UpdateUnitAuraContainer("target")
     if self.RefreshNameplateUnitMappings then
         self:RefreshNameplateUnitMappings()
@@ -532,6 +674,8 @@ function Fuyutsui:STOP_MOVIE()
 end
 
 function Fuyutsui:NAME_PLATE_UNIT_ADDED(_, unit)
+    -- 同一 token 可以代表新单位；不以 GUID 或秘密值比较判断是否重用。
+    self:ClearNameplatePixelSlot(unit)
     if self.RefreshNameplatePixels then
         self:RefreshNameplatePixels()
     end
@@ -570,6 +714,8 @@ function Fuyutsui:UPDATE_SHAPESHIFT_FORMS()
 end
 
 function Fuyutsui:ENCOUNTER_START(_, encounterID, encounterName, difficultyID, groupSize)
+    state.encounterStartTime = GetTime()
+    self:RefreshEncounterDuration()
     self:SetEncounterState(encounterID, difficultyID)
     self:RefreshBossAuraContainers()
     if self.SyncEncounterTimeline then
@@ -578,6 +724,8 @@ function Fuyutsui:ENCOUNTER_START(_, encounterID, encounterName, difficultyID, g
 end
 
 function Fuyutsui:ENCOUNTER_END(_, encounterID, encounterName, difficultyID, groupSize, success)
+    state.encounterStartTime = nil
+    self:RefreshEncounterDuration()
     self:SetEncounterState(0, 0)
     self:RefreshBossAuraContainers()
     if self.SyncEncounterTimeline then
@@ -607,17 +755,22 @@ local updateErrorTimes = {}
 local UPDATE_ERROR_THROTTLE_SECONDS = 10
 
 local function RunUpdateSafely(self, methodName, ...)
+    local needs = self.pixelUpdateNeeds
+    if needs then
+        if methodName == "RefreshPlayerCastStateBlocks" and not needs.playerCast then return end
+        if methodName == "RefreshUnitCastStateBlocks" and not needs.casts[select(1, ...)] then return end
+    end
     local method = self[methodName]
     if type(method) ~= "function" then return end
+
+    local success, errorMessage = pcall(method, self, ...)
+    if success then return end
 
     local errorKey = methodName
     local context = select(1, ...)
     if type(context) == "string" then
         errorKey = methodName .. "(" .. context .. ")"
     end
-
-    local success, errorMessage = pcall(method, self, ...)
-    if success then return end
 
     local now = GetTime()
     local lastErrorTime = updateErrorTimes[errorKey]
@@ -631,17 +784,31 @@ function Fuyutsui:OnUpdate(elapsed)
     RunUpdateSafely(self, "RefreshEncounterTimelinePixels")
     RunUpdateSafely(self, "RefreshNextGroupMemberState")
     RunUpdateSafely(self, "UpdateStateBlock", "状态", "公共冷却")
+    RunUpdateSafely(self, "UpdateStateBlock", "状态", "公共冷却max")
 
     self.timeElapsed = self.timeElapsed + elapsed
     if self.timeElapsed > 0.2 then
+        RunUpdateSafely(self, "RefreshTrackedUnitIdentityStates")
         RunUpdateSafely(self, "UpdateSpellCooldown")
+        if not self.pixelUpdateNeeds or self.pixelUpdateNeeds.powerRegen then
+            RunUpdateSafely(self, "RefreshPlayerPowerRegen")
+        end
+        RunUpdateSafely(self, "RefreshTalents")
         RunUpdateSafely(self, "RefreshOverrideSpells")
-        RunUpdateSafely(self, "UpdateStateBlock", "状态", "生物类型")
+        RunUpdateSafely(self, "RefreshCurrentSpells")
+        RunUpdateSafely(self, "RefreshCreatureTypePixel")
         RunUpdateSafely(self, "UpdateStateBlock", "状态", "等级")
         RunUpdateSafely(self, "UpdateStateBlock", "状态", "自动射击")
         RunUpdateSafely(self, "UpdateStateBlock", "状态", "自动攻击")
-        RunUpdateSafely(self, "RefreshAssistedCombatSuggestion")
-        RunUpdateSafely(self, "UpdateRune")
+        if self.pixelUpdateNeeds and #self.pixelUpdateNeeds.healthRgbFields > 0 then
+            RunUpdateSafely(self, "RefreshHealthRgbStateBlocks")
+        end
+        if not self.pixelUpdateNeeds or self.pixelUpdateNeeds.assistant then
+            RunUpdateSafely(self, "RefreshAssistedCombatSuggestion")
+        end
+        if not self.pixelUpdateNeeds or self.pixelUpdateNeeds.runes then
+            RunUpdateSafely(self, "UpdateRune")
+        end
         RunUpdateSafely(self, "RefreshTargetRangeState")
         RunUpdateSafely(self, "RefreshFocusRangeState")
         RunUpdateSafely(self, "RefreshMouseoverRangeState")
@@ -653,9 +820,25 @@ function Fuyutsui:OnUpdate(elapsed)
 
     self.timeElapsed1 = self.timeElapsed1 + elapsed
     if self.timeElapsed1 >= 1 then
-        RunUpdateSafely(self, "RefreshPlayerCombatDuration")
-        RunUpdateSafely(self, "RefreshMythicPlusState")
-        RunUpdateSafely(self, "RefreshActiveKnightCount")
+        if not self.pixelUpdateNeeds or self.pixelUpdateNeeds.weaponEnchant then
+            RunUpdateSafely(self, "UpdateStateBlock", "特殊", "主手临时附魔")
+            RunUpdateSafely(self, "UpdateStateBlock", "特殊", "副手临时附魔")
+        end
+        if not self.pixelUpdateNeeds or self.pixelUpdateNeeds.equippedItemEnchant then
+            RunUpdateSafely(self, "UpdateEquippedItemEnchants")
+        end
+        if not self.pixelUpdateNeeds or self.pixelUpdateNeeds.combatDuration then
+            RunUpdateSafely(self, "RefreshPlayerCombatDuration")
+        end
+        if not self.pixelUpdateNeeds or self.pixelUpdateNeeds.encounterDuration then
+            RunUpdateSafely(self, "RefreshEncounterDuration")
+        end
+        if not self.pixelUpdateNeeds or self.pixelUpdateNeeds.mythicPlus then
+            RunUpdateSafely(self, "RefreshMythicPlusState")
+        end
+        if not self.pixelUpdateNeeds or self.pixelUpdateNeeds.knights then
+            RunUpdateSafely(self, "RefreshActiveKnightCount")
+        end
         self.timeElapsed1 = 0
     end
 

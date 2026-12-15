@@ -29,6 +29,7 @@ __pycache__/
 /.mean
 /.plan
 
+output/
 outputs/
 
 # Local spell icon package sources, tools, and generated data

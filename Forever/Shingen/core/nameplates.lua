@@ -17,6 +17,15 @@ local MAPPING_UNITS = {
 
 local auraContainers = {}
 local pixelConfig
+local slotInitialized = {}
+local existingSlots = {}
+local slotExists = {}
+local nameplateUnits = Shingen.unitTokens.nameplate
+
+function Shingen:InvalidateNameplatePixels()
+    wipe(slotInitialized)
+    for _, unit in ipairs(nameplateUnits) do self:InvalidateUnitCache(unit) end
+end
 
 local function PixelIndex(config, slot, offset)
     return config.start + NAMEPLATE_MAPPING_COUNT + (slot - 1) * config.num + offset - 1
@@ -32,6 +41,9 @@ end
 
 local function ClearSlot(slot)
     if not pixelConfig then return end
+    if slotInitialized[slot] == false then return end
+    slotInitialized[slot] = false
+    Shingen:InvalidateUnitCache(nameplateUnits[slot])
     if pixelConfig.castSpellOffset then
         Shingen:ClearRgbSpellPixel(PixelIndex(pixelConfig, slot, pixelConfig.castSpellOffset))
     end
@@ -74,7 +86,7 @@ local function CreateNameplateAuraContainer(slot, unit, config)
         end
         local index = PixelIndex(config, slot, aura.valueOffset)
         Shingen:AddNameplateAuraPixelSlots(
-            container, "nameplate_" .. slot .. "_aura_" .. auraIndex, includeSpellIDs, index, aura.isPlayer, aura.maxApps
+            container, "nameplate_" .. slot .. "_aura_" .. auraIndex, includeSpellIDs, index, aura.isPlayer, aura.maxApps, aura.highPrecision
         )
     end
     container:Show()
@@ -87,12 +99,7 @@ local function RefreshAuraContainer(slot, unit, config)
         return
     end
     local current = auraContainers[slot]
-    if current then
-        current:SetUnit(unit)
-        current:SetEnabled(true)
-        current:Show()
-        return
-    end
+    if current then return end
     auraContainers[slot] = CreateNameplateAuraContainer(slot, unit, config)
 end
 
@@ -105,8 +112,8 @@ local function FindNameplateSlot(unit)
         return 0
     end
 
-    for slot = 1, NAMEPLATE_SLOT_COUNT do
-        local isSame = UnitIsUnit(unit, "nameplate" .. slot)
+    for _, slot in ipairs(existingSlots) do
+        local isSame = UnitIsUnit(unit, nameplateUnits[slot])
         if issecretvalue and issecretvalue(isSame) then
             -- 该对不可读，继续找可读匹配；全部不可读则最终为 0。
         elseif isSame then
@@ -124,6 +131,13 @@ function Shingen:RefreshNameplateUnitMappings()
     local config = pixelConfig
     if not config or not config.start then return end
 
+    -- 同一次刷新只采集一次存在性，按原槽位顺序筛掉不存在的候选。
+    wipe(existingSlots)
+    for slot = 1, NAMEPLATE_SLOT_COUNT do
+        local unit = nameplateUnits[slot]
+        slotExists[slot] = self:ReadUnitValue(unit, "exists", UnitExists, unit)
+        if slotExists[slot] then existingSlots[#existingSlots + 1] = slot end
+    end
     for mappingIndex = 1, NAMEPLATE_MAPPING_COUNT do
         local slot = FindNameplateSlot(MAPPING_UNITS[mappingIndex])
         self:CreateTexture(MappingPixelIndex(config, mappingIndex), slot / 255)
@@ -132,7 +146,6 @@ end
 
 function Shingen:LoadNameplatePixels(config)
     self:ReleaseNameplateAuraContainers()
-    -- 旧分配可能已被新专精使用，恢复普通零值索引。
     if pixelConfig then
         if pixelConfig.castSpellOffset then
             for slot = 1, NAMEPLATE_SLOT_COUNT do
@@ -144,6 +157,7 @@ function Shingen:LoadNameplatePixels(config)
         end
     end
     pixelConfig = config
+    self:InvalidateNameplatePixels()
     if not pixelConfig then return end
     for mappingIndex = 1, NAMEPLATE_MAPPING_COUNT do
         self:CreateTexture(MappingPixelIndex(pixelConfig, mappingIndex), 0)
@@ -152,54 +166,67 @@ function Shingen:LoadNameplatePixels(config)
     self:RefreshNameplateUnitMappings()
 end
 
+-- 只采集已配置字段，原生结果原样保存；不比较原始业务值。
+local function RefreshNameplateSlot(self, slot, unit, config)
+    local values = self.unitCache[unit].values
+    if config.healthPercent then
+        self:ReadUnitValue(unit, "healthColor", UnitHealthPercent, unit, false, self.curve100)
+    end
+    if config.range then
+        self:ReadUnitValue(unit, "attackable", UnitCanAttack, "player", unit)
+    end
+    if config.combat then
+        self:ReadUnitValue(unit, "combat", UnitAffectingCombat, unit)
+    end
+    if config.threatOffset then
+        self:ReadUnitValue(unit, "threat", UnitThreatSituation, "player", unit)
+    end
+
+    if not slotInitialized[slot] then
+        -- 只在槽位首次使用或重用时初始化底色，不能每轮先清零再写值。
+        for offset = 1, config.num do self:CreateTexture(PixelIndex(config, slot, offset), 0) end
+        for _, aura in ipairs(config.auras) do
+            self:ClearNameplateTexture(PixelIndex(config, slot, aura.valueOffset))
+        end
+        slotInitialized[slot] = true
+    end
+    if config.healthPercent then
+        local _, _, value = values.healthColor:GetRGB()
+        self:CreateTexture(PixelIndex(config, slot, config.healthPercent), value)
+    end
+    if config.range then
+        local maxRange = 0
+        if values.attackable then maxRange = select(2, self:GetUnitRangeBounds(unit)) end
+        self:CreateTexture(PixelIndex(config, slot, config.range),
+            math.max(0, math.min(255, maxRange or 0)) / 255)
+    end
+    if config.combat then
+        self:CreateTexture(PixelIndex(config, slot, config.combat), values.combat and 1 / 255 or 0)
+    end
+    if config.threatOffset then
+        self:CreateTexture(PixelIndex(config, slot, config.threatOffset), (values.threat or 0) / 255)
+    end
+    if config.castSpellOffset then
+        self:RefreshRgbSpellPixel(PixelIndex(config, slot, config.castSpellOffset), unit)
+    end
+    if config.castCountdownOffset then
+        self:CreateTexture(PixelIndex(config, slot, config.castCountdownOffset), self:GetUnitCastCountdownPixel(unit))
+    end
+    RefreshAuraContainer(slot, unit, config)
+end
+
 function Shingen:RefreshNameplatePixels()
     local config = pixelConfig
     if not config or config.num <= 0 then return end
-
     self:RefreshNameplateUnitMappings()
-
     for slot = 1, NAMEPLATE_SLOT_COUNT do
-        local unit = "nameplate" .. slot
-        local hostile = UnitExists(unit) and not UnitIsFriend("player", unit)
-        if not hostile then
+        local unit = nameplateUnits[slot]
+        local hostile = slotExists[slot] and not UnitIsFriend("player", unit)
+        if hostile then
+            self:WithUnitSample(unit, RefreshNameplateSlot, slot, unit, config)
+        else
             ReleaseAuraContainer(slot)
             ClearSlot(slot)
-        else
-            -- 即使所有数值都是 0，索引仍表示该单位存在。
-            for offset = 1, config.num do
-                self:CreateTexture(PixelIndex(config, slot, offset), 0)
-            end
-            if config.healthPercent then
-                local health = UnitHealthPercent(unit, false, self.curve100)
-                local _, _, value = health:GetRGB()
-                -- 已归一化的秘密颜色通道原样传给主像素，禁止计算、比较或布尔判断。
-                self:CreateTexture(PixelIndex(config, slot, config.healthPercent), value)
-            end
-            if config.range then
-                local maxRange = 0
-                if UnitCanAttack("player", unit) then
-                    maxRange = select(2, self:GetUnitRangeBounds(unit))
-                end
-                self:CreateTexture(PixelIndex(config, slot, config.range),
-                    math.max(0, math.min(255, maxRange or 0)) / 255)
-            end
-            if config.combat then
-                -- 战斗状态只有 0/1 两种取值，用 1/255 表示「战斗中」。
-                self:CreateTexture(PixelIndex(config, slot, config.combat), UnitAffectingCombat(unit) and 1 / 255 or 0)
-            end
-            if config.threatOffset then
-                local status = UnitThreatSituation("player", unit)
-                -- 无仇恨记录时 API 返回 nil，与状态 0 一并表示未坦克该单位。
-                self:CreateTexture(PixelIndex(config, slot, config.threatOffset), (status or 0) / 255)
-            end
-            if config.castSpellOffset then
-                self:RefreshRgbSpellPixel(PixelIndex(config, slot, config.castSpellOffset), unit)
-            end
-            if config.castCountdownOffset then
-                self:CreateTexture(PixelIndex(config, slot, config.castCountdownOffset),
-                    self:GetUnitCastCountdownPixel(unit))
-            end
-            RefreshAuraContainer(slot, unit, config)
         end
     end
 end

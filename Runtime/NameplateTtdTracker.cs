@@ -1,4 +1,4 @@
-namespace Shigure;
+namespace Core;
 
 /// <summary>
 /// 为每个姓名板槽位维护最近 15 秒生命值样本，自适应窗口回归并平滑掉血速度。

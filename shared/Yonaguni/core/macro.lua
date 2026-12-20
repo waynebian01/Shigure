@@ -35,7 +35,7 @@ local keys = {
 do
     local i = 1
     if IsMacClient and IsMacClient() then
-        -- macOS 专属热键池（1146 槽，对齐 Senkoh macOS KeymapCatalog）：
+        -- macOS 专属热键池（1146 槽，对齐 Shigure macOS KeymapCatalog）：
         -- Tier 1 (690 槽): 15 组 CTRL/ALT/SHIFT/META × 46 个非字母数字主键
         -- Tier 2 (456 槽): 扩展功能键与安全多修饰字母数字组合，确保容量 >= Windows 1143 槽
         local macModifiers = {

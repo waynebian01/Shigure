@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import SenkohCore
+@testable import ShigureCore
 
 @Suite("模块模型 v1.2.4.0、DAG 计算、APL、延迟追踪与依赖快照")
 struct ModuleTests {

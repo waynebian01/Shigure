@@ -1,6 +1,6 @@
 import Foundation
 
-/// 双行 1530 格 + RGB24 + 合并队伍行 → GameState（完整对齐 Senkoh-Forever StateBuilder.cs）。
+/// 双行 1530 格 + RGB24 + 合并队伍行 → GameState（完整对齐 Shigure-Forever StateBuilder.cs）。
 public final class StateBuilder: @unchecked Sendable {
     private enum PixelRowKind {
         case main

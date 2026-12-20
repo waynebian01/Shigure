@@ -1,6 +1,6 @@
 import AppKit
 import CoreGraphics
-import SenkohCore
+import ShigureCore
 
 /// 用 CGEvent 向游戏投递按键（对应 C# KeySender.PostMessage）。
 /// 顺序与 Windows 版一致：修饰键依次按下 → 主键按下/抬起 → 修饰键逆序抬起；修饰状态同时写在事件 flags 上。

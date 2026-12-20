@@ -121,7 +121,7 @@ public enum ConditionOperand {
     public static func ruleField(id: String) -> String { "rule.\(id)" }
 }
 
-/// 模块条件语言求值器（完整对齐 Senkoh-Forever 1.2.4.0）：
+/// 模块条件语言求值器（完整对齐 Shigure-Forever 1.2.4.0）：
 /// 支持 `&&`/`||`/`!`/`(...)`、`== != > >= < <= in not in`、模块数组、`$field[...]`、`$calc[...]`、
 /// `rule.<id>` 规则引用、`timeline.any.*` 同槽存在量词、spellId/itemId 本地索引转换与 `始终命中`。
 public enum ModuleConditionEvaluator {

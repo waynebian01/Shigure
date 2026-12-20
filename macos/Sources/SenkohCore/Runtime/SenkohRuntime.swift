@@ -1,7 +1,7 @@
 import Foundation
 
 /// 运行循环（对应 C# AppRuntime）。支持独立扫描间隔与逻辑间隔、双行像素、TTD 追踪、持续命中/延迟命中与双版本。
-public actor SenkohRuntime {
+public actor ShigureRuntime {
     public let options: AppOptions
     public let sessionId: UInt64
     public let runningVersion: GameVersion

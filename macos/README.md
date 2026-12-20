@@ -1,6 +1,6 @@
-# Senkoh for macOS
+# Shigure for macOS
 
-Senkoh 的 macOS 原生实现（Swift + SwiftUI）。功能对齐 Windows 版（WinForms / .NET），
+Shigure 的 macOS 原生实现（Swift + SwiftUI）。功能对齐 Windows 版（WinForms / .NET），
 但界面与交互按 macOS 习惯重做，不是逐行翻译。
 
 工作方式：读取 Yonaguni 插件绘制在游戏画面顶部的双行像素条 → 还原游戏状态 →
@@ -28,15 +28,15 @@ scripts/bootstrap.sh --test    # 只跑核心逻辑测试（swift test）
 scripts/bootstrap.sh --install # Release 构建并安装到 /Applications
 ```
 
-日常使用装一次 `--install` 即可，之后从启动台或聚焦打开 `Senkoh`。
+日常使用装一次 `--install` 即可，之后从启动台或聚焦打开 `Shigure`。
 `--build` / `--run` 产出的是 Debug 构建，放在 `$TMPDIR` 里会被系统定期清理，只适合开发时用。
 注意：屏幕录制与辅助功能权限按 App 的路径 + 签名授予，先装到 `/Applications` 再授权，
 否则换位置后可能需要重新授权。
 
-`Senkoh.xcodeproj` 由 `project.yml` 生成，不纳入版本控制。
-`Sources/SenkohApp/` 只属于这个 Xcode 工程、不在 `Package.swift` 里，
-所以用只认 SwiftPM 的编辑器打开时，那些文件的 `import SenkohCore` 会被误标为错误；
-编辑应用层代码请用 Xcode 打开 `Senkoh.xcodeproj`。
+`Shigure.xcodeproj` 由 `project.yml` 生成，不纳入版本控制。
+`Sources/ShigureApp/` 只属于这个 Xcode 工程、不在 `Package.swift` 里，
+所以用只认 SwiftPM 的编辑器打开时，那些文件的 `import ShigureCore` 会被误标为错误；
+编辑应用层代码请用 Xcode 打开 `Shigure.xcodeproj`。
 仓库位于 iCloud Drive 时 DerivedData 必须放在 iCloud 之外（脚本默认放 `$TMPDIR`），
 否则 iCloud 写入的扩展属性会让 `codesign` 失败。
 
@@ -44,18 +44,18 @@ scripts/bootstrap.sh --install # Release 构建并安装到 /Applications
 
 | 路径 | 说明 |
 |---|---|
-| `Sources/SenkohCore/` | 纯逻辑，只依赖 Foundation，可独立 `swift test`：Lua 解析与写回、config/keymap 转换、条件与公式求值、模块选择、单位选择、像素解码、运行时、依赖导入、图标包 |
-| `Sources/SenkohApp/` | SwiftUI + AppKit 应用层：主窗口、菜单栏图标、各编辑器、平台适配（ScreenCaptureKit 截屏、CGEvent 按键、NSWorkspace 定位游戏） |
+| `Sources/ShigureCore/` | 纯逻辑，只依赖 Foundation，可独立 `swift test`：Lua 解析与写回、config/keymap 转换、条件与公式求值、模块选择、单位选择、像素解码、运行时、依赖导入、图标包 |
+| `Sources/ShigureApp/` | SwiftUI + AppKit 应用层：主窗口、菜单栏图标、各编辑器、平台适配（ScreenCaptureKit 截屏、CGEvent 按键、NSWorkspace 定位游戏） |
 | `Resources/` | macOS 专属资源：`Assets.xcassets`、`Localizable.xcstrings`、`Icons/` |
 | `../shared/` | 与 Windows 端共享的唯一数据源：`Yonaguni/`、`Retail/`、`Forever/`、`game_profiles.json` |
-| `Tests/SenkohCoreTests/` | 语义对齐测试，直接验证 `../shared/` 中的真实双版本配置与插件 |
+| `Tests/ShigureCoreTests/` | 语义对齐测试，直接验证 `../shared/` 中的真实双版本配置与插件 |
 
-平台相关能力都在 `SenkohCore` 里以协议表达（`ScreenScanner`、`KeyOutput`、`TriggerKeyState`、
+平台相关能力都在 `ShigureCore` 里以协议表达（`ScreenScanner`、`KeyOutput`、`TriggerKeyState`、
 `GameLocator`），应用层提供 macOS 实现，测试里换成假实现，因此核心逻辑不需要真机、真游戏即可验证。
 
 ## 用户数据
 
-运行期数据在 `~/Library/Application Support/Senkoh/`，首次启动从 App 内置资源播种：
+运行期数据在 `~/Library/Application Support/Shigure/`，首次启动从 App 内置资源播种：
 
 ```
 Yonaguni/          双版本统一插件源码（同步到游戏 Interface/AddOns/Yonaguni）
@@ -66,7 +66,7 @@ game_profiles.json 版本与插件映射
 settings.json    应用设置
 ```
 
-日志在 `~/Library/Logs/Senkoh/`。
+日志在 `~/Library/Logs/Shigure/`。
 
 ## 权限
 

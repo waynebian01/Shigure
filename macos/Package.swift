@@ -2,23 +2,23 @@
 import PackageDescription
 
 let package = Package(
-    name: "SenkohCore",
+    name: "ShigureCore",
     platforms: [.macOS(.v15)],
     products: [
-        .library(name: "SenkohCore", targets: ["SenkohCore"])
+        .library(name: "ShigureCore", targets: ["ShigureCore"])
     ],
     targets: [
         .target(
-            name: "SenkohCore",
-            path: "Sources/SenkohCore",
+            name: "ShigureCore",
+            path: "Sources/ShigureCore",
             swiftSettings: [
                 .enableUpcomingFeature("StrictConcurrency")
             ]
         ),
         .testTarget(
-            name: "SenkohCoreTests",
-            dependencies: ["SenkohCore"],
-            path: "Tests/SenkohCoreTests",
+            name: "ShigureCoreTests",
+            dependencies: ["ShigureCore"],
+            path: "Tests/ShigureCoreTests",
             resources: [.copy("Fixtures")]
         )
     ]

@@ -1,6 +1,6 @@
 local addon, ns = ...
 -- 命名宏体：出现在 staticSpells/specialSpells 中的名称若在此表，则用表内文本创建宏
-Senkoh.MacroBodies = {
+Shigure.MacroBodies = {
     ["光注法力药水"] = "item:241300\n/cast item:241301",
     ["鲁莽药水"] = "item:241288\n/cast item:241289",
     ["圣光潜力"] = "item:241308\n/cast item:241309",
@@ -13,7 +13,7 @@ Senkoh.MacroBodies = {
 -- 由 LoadPlayerMacros 按当前职业与专精选取
 -- dynamicSpells 支持：纯数组（旧），或 { common = {...}, [specIndex] = {...} }
 -- 创建顺序：dynamicSpells（每组 30 键）→ staticSpells → specialSpells
-Senkoh.ClassMacros = {
+Shigure.ClassMacros = {
     WARRIOR = {
         dynamicSpells = {},
         staticSpells = {

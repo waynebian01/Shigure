@@ -1,6 +1,6 @@
 import AppKit
 import Observation
-import SenkohCore
+import ShigureCore
 
 /// 模块编辑器状态（v1.2.4.0，按游戏版本隔离，支持次逻辑、7 分页、DAG/环检测与 Schema v4 依赖捕获）。
 @MainActor

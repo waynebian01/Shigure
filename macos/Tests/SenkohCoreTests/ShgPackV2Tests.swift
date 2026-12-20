@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import SenkohCore
+@testable import ShigureCore
 
 @Suite("图标包 v2 ZIP 双版本读取")
 struct ShgPackV2Tests {

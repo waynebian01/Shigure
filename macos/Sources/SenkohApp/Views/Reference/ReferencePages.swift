@@ -1,5 +1,5 @@
 import SwiftUI
-import SenkohCore
+import ShigureCore
 
 // MARK: - 1. 首领编号参考页（两行筛选条，避免下拉与搜索框互相挤压）
 

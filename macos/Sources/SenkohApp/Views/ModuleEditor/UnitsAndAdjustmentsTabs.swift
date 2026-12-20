@@ -1,5 +1,5 @@
 import SwiftUI
-import SenkohCore
+import ShigureCore
 
 // MARK: - 1. 列表（模块数字数组）
 

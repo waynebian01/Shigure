@@ -786,104 +786,104 @@
     "Rank" : {
 
     },
-    "Senkoh" : {
+    "Shigure" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Senkoh"
+            "value" : "Shigure"
           }
         }
       }
     },
-    "Senkoh - 已关闭" : {
+    "Shigure - 已关闭" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Senkoh — Disabled"
+            "value" : "Shigure — Disabled"
           }
         }
       }
     },
-    "Senkoh - 已开启" : {
+    "Shigure - 已开启" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Senkoh — Enabled"
+            "value" : "Shigure — Enabled"
           }
         }
       }
     },
-    "Senkoh - 未运行" : {
+    "Shigure - 未运行" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Senkoh — Not running"
+            "value" : "Shigure — Not running"
           }
         }
       }
     },
-    "Senkoh %@ 已启动，数据目录: %@" : {
+    "Shigure %@ 已启动，数据目录: %@" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Senkoh %1$@ 已启动，数据目录: %2$@"
+            "value" : "Shigure %1$@ 已启动，数据目录: %2$@"
           }
         }
       }
     },
-    "Senkoh 已启动，数据目录: %@" : {
+    "Shigure 已启动，数据目录: %@" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Senkoh started. Data directory: %@"
+            "value" : "Shigure started. Data directory: %@"
           }
         }
       }
     },
-    "Senkoh 是荒坂公司（Arasaka Corporation）开发的冲锋枪。有时人们只想把子弹全打出去，在硝烟过后品味眼前的一片狼藉。" : {
+    "Shigure 是荒坂公司（Arasaka Corporation）开发的冲锋枪。有时人们只想把子弹全打出去，在硝烟过后品味眼前的一片狼藉。" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Senkoh is a submachine gun made by the Arasaka Corporation. Sometimes you just want to empty the magazine and savour the mess once the smoke clears."
+            "value" : "Shigure is a submachine gun made by the Arasaka Corporation. Sometimes you just want to empty the magazine and savour the mess once the smoke clears."
           }
         }
       }
     },
-    "Senkoh 通过截取游戏窗口像素来读取插件渲染的状态点阵。画面只在本机内存中解析，不录制、不保存、不上传任何内容。" : {
+    "Shigure 通过截取游戏窗口像素来读取插件渲染的状态点阵。画面只在本机内存中解析，不录制、不保存、不上传任何内容。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Senkoh captures game window pixels to read the status dots rendered by the addon. Frames are parsed in memory on this Mac only — nothing is recorded, saved, or uploaded."
+            "value" : "Shigure captures game window pixels to read the status dots rendered by the addon. Frames are parsed in memory on this Mac only — nothing is recorded, saved, or uploaded."
           }
         }
       }
     },
-    "Senkoh 通过系统事件向游戏进程发送键盘按键。授权后立即生效，无需重启。" : {
+    "Shigure 通过系统事件向游戏进程发送键盘按键。授权后立即生效，无需重启。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Senkoh sends keyboard events to the game process via system events. Takes effect immediately after granting — no restart needed."
+            "value" : "Shigure sends keyboard events to the game process via system events. Takes effect immediately after granting — no restart needed."
           }
         }
       }
     },
-    "Senkoh 需要读取游戏画面并向游戏发送按键才能工作。接下来的几步会引导你在系统设置中授予所需权限，全程约一分钟。" : {
+    "Shigure 需要读取游戏画面并向游戏发送按键才能工作。接下来的几步会引导你在系统设置中授予所需权限，全程约一分钟。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Senkoh needs to read the game screen and send keystrokes to the game. The next few steps will guide you through granting the required permissions in System Settings — it takes about a minute."
+            "value" : "Shigure needs to read the game screen and send keystrokes to the game. The next few steps will guide you through granting the required permissions in System Settings — it takes about a minute."
           }
         }
       }
@@ -3338,19 +3338,19 @@
     "已从旧版 Shigure 迁移数据：%@" : {
 
     },
-    "已从项目 Senkoh 更新配置: %lld 个 config、%lld 个 keymap" : {
+    "已从项目 Shigure 更新配置: %lld 个 config、%lld 个 keymap" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Updated from the project Senkoh: %lld config files, %lld keymap files"
+            "value" : "Updated from the project Shigure: %lld config files, %lld keymap files"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "已从项目 Senkoh 更新配置: %1$lld 个 config、%2$lld 个 keymap"
+            "value" : "已从项目 Shigure 更新配置: %1$lld 个 config、%2$lld 个 keymap"
           }
         }
       }
@@ -3585,12 +3585,12 @@
         }
       }
     },
-    "已授权，但需要重启 Senkoh 才能生效。可以先完成剩余步骤，最后一起重启。" : {
+    "已授权，但需要重启 Shigure 才能生效。可以先完成剩余步骤，最后一起重启。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Granted, but Senkoh must be restarted to take effect. You can finish the remaining steps first and restart at the end."
+            "value" : "Granted, but Shigure must be restarted to take effect. You can finish the remaining steps first and restart at the end."
           }
         }
       }
@@ -4173,17 +4173,17 @@
         }
       }
     },
-    "打开 Senkoh 主窗口" : {
+    "打开 Shigure 主窗口" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open the Senkoh Window"
+            "value" : "Open the Shigure Window"
           }
         }
       }
     },
-    "打开 Senkoh 完成配置初始化后自动启动运行会话" : {
+    "打开 Shigure 完成配置初始化后自动启动运行会话" : {
 
     },
     "打开上方开关以启用 40 人队伍实时生命值、驱散与光环扫描。" : {
@@ -4560,12 +4560,12 @@
         }
       }
     },
-    "授权后从系统设置切回 Senkoh，状态会自动刷新。" : {
+    "授权后从系统设置切回 Shigure，状态会自动刷新。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "After granting, switch back to Senkoh from System Settings and the status will refresh automatically."
+            "value" : "After granting, switch back to Shigure from System Settings and the status will refresh automatically."
           }
         }
       }
@@ -5355,13 +5355,13 @@
     "未找到 Retail/spell_icons.json" : {
 
     },
-    "未找到 Senkoh/class，请确认数据目录中包含插件源后点击刷新。" : {
+    "未找到 Shigure/class，请确认数据目录中包含插件源后点击刷新。" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Senkoh/class not found. Make sure the add-on source is in the data directory, then click Refresh."
+            "value" : "Shigure/class not found. Make sure the add-on source is in the data directory, then click Refresh."
           }
         }
       }
@@ -5635,13 +5635,13 @@
     "条件组 %lld" : {
 
     },
-    "来自当前职业 Lua 的 Senkoh.itemsList" : {
+    "来自当前职业 Lua 的 Shigure.itemsList" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Senkoh.itemsList from the current class Lua"
+            "value" : "Shigure.itemsList from the current class Lua"
           }
         }
       }
@@ -5678,13 +5678,13 @@
         }
       }
     },
-    "检测到 config 或 keymap 缺失或不完整，正在从项目 Senkoh 自动生成" : {
+    "检测到 config 或 keymap 缺失或不完整，正在从项目 Shigure 自动生成" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The config or keymap is missing or incomplete; regenerating them from the project Senkoh"
+            "value" : "The config or keymap is missing or incomplete; regenerating them from the project Shigure"
           }
         }
       }
@@ -5959,12 +5959,12 @@
     "次逻辑名称" : {
 
     },
-    "欢迎使用 Senkoh" : {
+    "欢迎使用 Shigure" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Welcome to Senkoh"
+            "value" : "Welcome to Shigure"
           }
         }
       }
@@ -6143,30 +6143,30 @@
         }
       }
     },
-    "每条规则只能设置一个「%@」。请删除多余的 Senkoh %@行。" : {
+    "每条规则只能设置一个「%@」。请删除多余的 Shigure %@行。" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A rule can have only one \"%@\". Remove the extra Senkoh %@ rows."
+            "value" : "A rule can have only one \"%@\". Remove the extra Shigure %@ rows."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "每条规则只能设置一个「%1$@」。请删除多余的 Senkoh %2$@行。"
+            "value" : "每条规则只能设置一个「%1$@」。请删除多余的 Shigure %2$@行。"
           }
         }
       }
     },
-    "每条规则只能设置一个「继续逻辑」。请删除多余的 Senkoh 继续逻辑行。" : {
+    "每条规则只能设置一个「继续逻辑」。请删除多余的 Shigure 继续逻辑行。" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A rule can have only one \"Continue logic\". Remove the extra Senkoh continue-logic rows."
+            "value" : "A rule can have only one \"Continue logic\". Remove the extra Shigure continue-logic rows."
           }
         }
       }
@@ -6752,24 +6752,24 @@
     "点击刷新以加载 Yonaguni/class" : {
 
     },
-    "点击刷新以加载 Senkoh/class" : {
+    "点击刷新以加载 Shigure/class" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Click Refresh to load Senkoh/class"
+            "value" : "Click Refresh to load Shigure/class"
           }
         }
       }
     },
-    "点击刷新以加载 Senkoh/core/classmacros.lua" : {
+    "点击刷新以加载 Shigure/core/classmacros.lua" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Click Refresh to load Senkoh/core/classmacros.lua"
+            "value" : "Click Refresh to load Shigure/core/classmacros.lua"
           }
         }
       }
@@ -8682,12 +8682,12 @@
         }
       }
     },
-    "退出 Senkoh" : {
+    "退出 Shigure" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quit Senkoh"
+            "value" : "Quit Shigure"
           }
         }
       }
@@ -8894,12 +8894,12 @@
     "部位" : {
 
     },
-    "部分权限是在 Senkoh 运行中途授予的，需要重启应用才能生效。" : {
+    "部分权限是在 Shigure 运行中途授予的，需要重启应用才能生效。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Some permissions were granted while Senkoh was running; restart the app for them to take effect."
+            "value" : "Some permissions were granted while Shigure was running; restart the app for them to take effect."
           }
         }
       }
@@ -8990,12 +8990,12 @@
         }
       }
     },
-    "重启 Senkoh" : {
+    "重启 Shigure" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restart Senkoh"
+            "value" : "Restart Shigure"
           }
         }
       }
@@ -9228,23 +9228,23 @@
     "音量识别不可用：%@" : {
 
     },
-    "音量识别不可用：%@失败（错误码 %d），请在「系统设置 → 隐私与安全性 → 仅系统音频录制」中允许 Senkoh" : {
+    "音量识别不可用：%@失败（错误码 %d），请在「系统设置 → 隐私与安全性 → 仅系统音频录制」中允许 Shigure" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "音量识别不可用：%1$@失败（错误码 %2$d），请在「系统设置 → 隐私与安全性 → 仅系统音频录制」中允许 Senkoh"
+            "value" : "音量识别不可用：%1$@失败（错误码 %2$d），请在「系统设置 → 隐私与安全性 → 仅系统音频录制」中允许 Shigure"
           }
         }
       }
     },
-    "项目 Senkoh 中未找到 core/classmacros.lua，已跳过 keymap 更新" : {
+    "项目 Shigure 中未找到 core/classmacros.lua，已跳过 keymap 更新" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "core/classmacros.lua was not found in the project Senkoh; the keymap update was skipped"
+            "value" : "core/classmacros.lua was not found in the project Shigure; the keymap update was skipped"
           }
         }
       }

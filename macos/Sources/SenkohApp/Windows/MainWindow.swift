@@ -1,5 +1,5 @@
 import SwiftUI
-import SenkohCore
+import ShigureCore
 
 enum AppPage: String, CaseIterable, Identifiable {
     // 设置（配置已整合职业宏，与 Windows 版一致）

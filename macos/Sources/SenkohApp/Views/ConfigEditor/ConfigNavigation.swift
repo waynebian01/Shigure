@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import SenkohCore
+import ShigureCore
 
 // MARK: - 配置与宏整合树节点定义（参考 Windows ClassConfigEditorControl + ConfigTreeSidebar）
 

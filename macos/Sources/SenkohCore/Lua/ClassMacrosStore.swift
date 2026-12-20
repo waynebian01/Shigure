@@ -1,6 +1,6 @@
 import Foundation
 
-/// 从 Lua 源码自动识别插件全局表名（`Yonaguni` / `Senkoh` / `Shingen`），默认 `Yonaguni`。
+/// 从 Lua 源码自动识别插件全局表名（`Yonaguni` / `Shigure` / `Shingen`），默认 `Yonaguni`。
 public enum AddonLuaNames {
     public static func assignment(in source: String, member: String) -> String {
         if let regex = try? NSRegularExpression(pattern: #"(?m)^[ \t]*([A-Za-z_][A-Za-z0-9_]*)\.(?:ClassBlocks|ClassMacros)[ \t]*="#),

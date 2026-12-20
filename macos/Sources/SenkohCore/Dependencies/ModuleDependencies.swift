@@ -1,6 +1,6 @@
 import Foundation
 
-/// 随模块分发的职业配置与宏快照（Schema v4，对齐 Senkoh-Forever 1.2.4.0）。
+/// 随模块分发的职业配置与宏快照（Schema v4，对齐 Shigure-Forever 1.2.4.0）。
 public struct ModuleDependencySnapshot: Sendable, Equatable {
     public static let currentSchemaVersion = 4
 

@@ -1,5 +1,5 @@
 import SwiftUI
-import SenkohCore
+import ShigureCore
 
 /// 通用页「图标数据包」：macOS 系统设置风格行布局（左图标徽章+状态，右操作按钮，下方展开双版本统计）。
 struct IconPackCard: View {

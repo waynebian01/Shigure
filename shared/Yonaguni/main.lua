@@ -311,7 +311,7 @@ local function LoadSpellBlocks(spells, blocks, index)
     return index
 end
 
--- 天赋按配置顺序占用像素，与 Senkoh 转换器保持一致。
+-- 天赋按配置顺序占用像素，与 Shigure 转换器保持一致。
 local function LoadTalentBlocks(talents, blocks, index)
     if type(talents) ~= "table" then return index end
     for _, talent in ipairs(talents) do
@@ -326,7 +326,7 @@ local function LoadTalentBlocks(talents, blocks, index)
     return index
 end
 
--- 替换技与 Senkoh 转换器一致，按原始 ID 升序，每行占一个像素。
+-- 替换技与 Shigure 转换器一致，按原始 ID 升序，每行占一个像素。
 local function LoadOverrideBlocks(override, blocks, index)
     if type(override) ~= "table" then return index end
     local originalIDs = {}

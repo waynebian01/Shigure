@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import SenkohCore
+import ShigureCore
 
 // MARK: - 语义状态胶囊
 

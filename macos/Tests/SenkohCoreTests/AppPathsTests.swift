@@ -1,12 +1,12 @@
 import Foundation
 import Testing
-@testable import SenkohCore
+@testable import ShigureCore
 
 @Suite("用户数据目录种子、框架升级与旧版迁移")
 struct AppPathsTests {
     private func makeTempDir() throws -> URL {
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("senkoh-apppaths-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("Shigure-apppaths-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }
@@ -86,7 +86,7 @@ struct AppPathsTests {
     func legacyMigration() throws {
         let fm = FileManager.default
         let legacy = try makeTempDir()
-        let target = try makeTempDir().appendingPathComponent("Senkoh", isDirectory: true)
+        let target = try makeTempDir().appendingPathComponent("Shigure", isDirectory: true)
         defer {
             try? fm.removeItem(at: legacy)
             try? fm.removeItem(at: target.deletingLastPathComponent())

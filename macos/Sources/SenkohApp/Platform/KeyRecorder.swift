@@ -1,5 +1,5 @@
 import AppKit
-import SenkohCore
+import ShigureCore
 
 /// 触发键 / 动作热键录制：本地事件监视器捕获下一次键盘按键（可选修饰键）或鼠标按键。
 @MainActor

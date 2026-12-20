@@ -1,6 +1,6 @@
 if UnitClassBase("player") ~= "EVOKER" then return end
 local addon, ns = ...
-Senkoh.ClassBlocks = {
+Shigure.ClassBlocks = {
     [1] = {
         states = {
             ["状态"] = {
@@ -299,7 +299,7 @@ Senkoh.ClassBlocks = {
     },
 }
 
-Senkoh.spellsList = {
+Shigure.spellsList = {
     -- 唤魔师
     [365585]  = { index = 1, name = "净除" },
     [382266]  = { index = 2, name = "火焰吐息" },
@@ -403,7 +403,7 @@ Senkoh.spellsList = {
 
 }
 
-Senkoh.itemsList = {
+Shigure.itemsList = {
     [241288] = { index = 1, name = "鲁莽药水" },
     [241289] = { index = 2, name = "鲁莽药水" },
     [241300] = { index = 3, name = "光注法力药水" },

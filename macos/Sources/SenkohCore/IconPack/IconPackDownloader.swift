@@ -42,7 +42,7 @@ public struct IconPackDownloader: Sendable {
 
     private var sessionConfiguration: URLSessionConfiguration {
         let config = URLSessionConfiguration.ephemeral
-        config.httpAdditionalHeaders = ["User-Agent": "Senkoh/1.0", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"]
+        config.httpAdditionalHeaders = ["User-Agent": "Shigure/1.0", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"]
         config.timeoutIntervalForRequest = 15
         config.timeoutIntervalForResource = 3600
         return config

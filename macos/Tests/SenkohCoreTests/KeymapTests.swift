@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import SenkohCore
+@testable import ShigureCore
 
 @Suite("Keymap 解析、热键与鼠标按键")
 struct KeymapTests {

@@ -1,6 +1,6 @@
 if UnitClassBase("player") ~= "PRIEST" then return end
 local addon, ns = ...
-Senkoh.ClassBlocks = {
+Shigure.ClassBlocks = {
     [1] = {
         states = {
             ["状态"] = {
@@ -354,7 +354,7 @@ Senkoh.ClassBlocks = {
     },
 }
 
-Senkoh.spellsList = {
+Shigure.spellsList = {
     [8122]    = { index = 1, name = "心灵尖啸" },
     [32375]   = { index = 2, name = "群体驱散" },
     [62618]   = { index = 3, name = "真言术：障" },
@@ -444,7 +444,7 @@ Senkoh.spellsList = {
     [436344]  = { index = 255, name = "艾泽里特涌动" },
 }
 
-Senkoh.itemsList = {
+Shigure.itemsList = {
     [241288] = { index = 1, name = "鲁莽药水" },
     [241289] = { index = 2, name = "鲁莽药水" },
     [241300] = { index = 3, name = "光注法力药水" },

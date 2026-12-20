@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import SenkohCore
+@testable import ShigureCore
 
 @Suite("动态单位、队友/敌人数量、平均血量与动态队友调整")
 struct UnitSelectorTests {

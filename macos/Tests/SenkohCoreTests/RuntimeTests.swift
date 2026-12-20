@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import SenkohCore
+@testable import ShigureCore
 
 @Suite("状态构建、双行 1530 像素解码与姓名板 TTD")
 struct StateAndPixelTests {
@@ -306,9 +306,9 @@ struct RuntimeLoopTests {
         let keys = FakeKeyOutput()
         let snapshots = SnapshotSink()
 
-        func runtime(mode: SendMode, decisions: [LogicDecision], toggleKey: String = "XBUTTON2") throws -> SenkohRuntime {
+        func runtime(mode: SendMode, decisions: [LogicDecision], toggleKey: String = "XBUTTON2") throws -> ShigureRuntime {
             let sink = snapshots
-            return SenkohRuntime(options: AppOptions(toggleKey: toggleKey, mode: mode), sessionId: 7, scanner: scanner,
+            return ShigureRuntime(options: AppOptions(toggleKey: toggleKey, mode: mode), sessionId: 7, scanner: scanner,
                                  stateBuilder: StateBuilder(config: try Self.config()), keyOutput: keys, trigger: trigger,
                                  logic: FakeLogic(decisions: decisions), clock: clock) { sink.append($0) }
         }
@@ -387,7 +387,7 @@ struct RuntimeLoopTests {
         let clock = ManualClock()
         clock.stopAfter = .seconds(3600)
         let coordinator = RuntimeCoordinator { options, id, publish in
-            SenkohRuntime(options: options, sessionId: id, scanner: FakeScanner(), stateBuilder: StateBuilder(config: try! RuntimeLoopTests.makeConfig()),
+            ShigureRuntime(options: options, sessionId: id, scanner: FakeScanner(), stateBuilder: StateBuilder(config: try! RuntimeLoopTests.makeConfig()),
                           keyOutput: FakeKeyOutput(), trigger: FakeTrigger(), logic: FakeLogic(decisions: []), clock: clock, onSnapshot: publish)
         }
         let events = await coordinator.events()
@@ -462,7 +462,7 @@ struct RuntimeLoopTests {
         let keys = FakeKeyOutput()
         let volume = FakeVolumeInput()
         let sink = SnapshotSink()
-        let runtime = SenkohRuntime(
+        let runtime = ShigureRuntime(
             options: AppOptions(mode: .switch),
             sessionId: 9,
             scanner: FakeScanner(),
@@ -486,7 +486,7 @@ struct RuntimeLoopTests {
         let unusedVolume = FakeVolumeInput()
         let clock2 = ManualClock()
         clock2.stopAfter = .milliseconds(300)
-        let runtime2 = SenkohRuntime(
+        let runtime2 = ShigureRuntime(
             options: AppOptions(mode: .switch),
             sessionId: 10,
             scanner: FakeScanner(),

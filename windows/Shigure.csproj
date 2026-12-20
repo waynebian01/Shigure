@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>Senkoh</AssemblyName>
+    <AssemblyName>Shigure</AssemblyName>
     <RootNamespace>Core</RootNamespace>
     <Company>Arasaka Corporation</Company>
     <Version>1.2.4.0</Version>

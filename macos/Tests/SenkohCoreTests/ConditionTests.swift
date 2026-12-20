@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import SenkohCore
+@testable import ShigureCore
 
 @Suite("条件语言与 v1.2.4.0 扩展")
 struct ConditionTests {

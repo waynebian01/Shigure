@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import SenkohCore
+@testable import ShigureCore
 
 @Suite("Yonaguni Lua 解析与 round-trip")
 struct LuaStoreTests {

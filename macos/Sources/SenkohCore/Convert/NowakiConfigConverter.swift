@@ -20,7 +20,7 @@ public struct PixelBudgetSummary: Sendable, Equatable {
     public var isGroupOverflow: Bool { groupRowUsed > groupRowMax }
 }
 
-/// 将 Yonaguni `class/{retail|forever}_*.lua` 编译为 `{Retail|Forever}/config/*.json`（对齐 Senkoh-Forever YonaguniConfigConverter）。
+/// 将 Yonaguni `class/{retail|forever}_*.lua` 编译为 `{Retail|Forever}/config/*.json`（对齐 Shigure-Forever YonaguniConfigConverter）。
 public enum YonaguniConfigConverter {
     public struct UpdateResult: Sendable {
         public let sourceDirectory: URL
@@ -1032,4 +1032,4 @@ public enum YonaguniConfigConverter {
     }
 }
 
-public typealias SenkohConfigConverter = YonaguniConfigConverter
+public typealias ShigureConfigConverter = YonaguniConfigConverter

@@ -1,10 +1,10 @@
 import Foundation
 
-/// 用户数据根目录布局（默认 ~/Library/Application Support/Senkoh）。
+/// 用户数据根目录布局（默认 ~/Library/Application Support/Shigure）。
 /// 所有可变数据（Yonaguni 源、Retail/Forever 运行时目录、module/module-Forever、data、settings）都在这里；
 /// .app 内置资源只作为首次启动的种子，框架文件随 app 更新自动升级。
 public struct AppPaths: Sendable {
-    public static let appName = "Senkoh"
+    public static let appName = "Shigure"
 
     public let root: URL
 
@@ -32,7 +32,7 @@ public struct AppPaths: Sendable {
         }
     }
 
-    /// 首次从旧版 Shigure 升级到 Senkoh 时，迁移设置与图标包，并将旧版模块备份至 `module-legacy-backup/`。
+    /// 首次从旧版 Shigure 升级到 Shigure 时，迁移设置与图标包，并将旧版模块备份至 `module-legacy-backup/`。
     /// 仅在目标根目录尚不存在且旧版目录存在时执行一次，不修改或删除旧目录。
     @discardableResult
     public func migrateLegacyDataIfNeeded(from legacyRoot: URL = AppPaths.legacyShigureRoot()) throws -> LegacyMigrationResult {
@@ -126,8 +126,8 @@ public struct AppPaths: Sendable {
 
     // MARK: 正式服便捷别名（兼容旧调用方过渡）
 
-    public var senkohDirectory: URL { yonaguniDirectory }
-    public var senkohClassDirectory: URL { yonaguniClassDirectory }
+    public var ShigureDirectory: URL { yonaguniDirectory }
+    public var ShigureClassDirectory: URL { yonaguniClassDirectory }
     public var classMacrosFile: URL { classMacrosFile(isForever: false) }
     public var configDirectory: URL { configDirectory(for: .retail) }
     public var keymapDirectory: URL { keymapDirectory(for: .retail) }
@@ -192,7 +192,7 @@ public struct AppPaths: Sendable {
             let relative = String(file.standardizedFileURL.path.dropFirst(basePath.count + 1))
             if Self.isUserEditableAddonFile(relative) { continue }
             let target = yonaguniDirectory.appendingPathComponent(relative)
-            if fm.fileExists(atPath: target.path), try SenkohAddonSync.sha256(file) == SenkohAddonSync.sha256(target) { continue }
+            if fm.fileExists(atPath: target.path), try ShigureAddonSync.sha256(file) == ShigureAddonSync.sha256(target) { continue }
             try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
             if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
             try fm.copyItem(at: file, to: target)
@@ -203,7 +203,7 @@ public struct AppPaths: Sendable {
 }
 
 public enum AppInfo {
-    /// 与模块 `Version` 字段比较（ordinal）。与 Windows 版 Senkoh-Forever 保持一致以便共享模块文件。
+    /// 与模块 `Version` 字段比较（ordinal）。与 Windows 版 Shigure-Forever 保持一致以便共享模块文件。
     public static let version = "1.2.4.0"
     public static let company = "Arasaka Corporation"
 }

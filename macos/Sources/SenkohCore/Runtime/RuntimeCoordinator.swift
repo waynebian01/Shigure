@@ -9,12 +9,12 @@ public enum RuntimeEvent: Sendable {
 /// 串行管理运行时的启动/重启/停止（对应 C# RuntimeSessionCoordinator）。
 /// 请求带版本号，过期请求被丢弃；快照带 sessionId，UI 丢弃非当前会话的快照。
 public actor RuntimeCoordinator {
-    public typealias Factory = @Sendable (AppOptions, UInt64, @escaping @Sendable (RenderSnapshot) -> Void) -> SenkohRuntime
+    public typealias Factory = @Sendable (AppOptions, UInt64, @escaping @Sendable (RenderSnapshot) -> Void) -> ShigureRuntime
 
     private struct Session {
         let id: UInt64
         let options: AppOptions
-        let runtime: SenkohRuntime
+        let runtime: ShigureRuntime
         let task: Task<Void, Never>
     }
 

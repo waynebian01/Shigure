@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import SenkohCore
+import ShigureCore
 
 /// 条件编辑器上下文：字段目录、技能/物品选项与模块数组。
 @MainActor

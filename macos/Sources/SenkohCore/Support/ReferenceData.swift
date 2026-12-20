@@ -114,15 +114,15 @@ public enum ReferenceData {
         ("宠物", ClassStateCatalog.names(in: ClassStateCatalog.categoryPet))
     ]
 
-    public static let productName = "Senkoh"
-    public static let productTagline = "Senkoh 是荒坂公司（Arasaka Corporation）开发的冲锋枪。有时人们只想把子弹全打出去，在硝烟过后品味眼前的一片狼藉。"
+    public static let productName = "Shigure"
+    public static let productTagline = "Shigure 是荒坂公司（Arasaka Corporation）开发的冲锋枪。有时人们只想把子弹全打出去，在硝烟过后品味眼前的一片狼藉。"
     public static let moduleSiteURL = URL(string: "https://www.shigure.club")!
     public static let releasesPageURL = URL(string: "https://github.com/waynebian01/Shigure/releases")!
 
     public static let disclaimer = """
     1. 合规责任
 
-    Senkoh 仅供技术研究、学习交流和个人实验使用。下载、安装、复制、修改、分发或使用本软件前，用户应自行确认相关行为符合所在地法律法规，以及目标软件、游戏平台或服务提供商的用户协议、服务条款和社区规则。
+    Shigure 仅供技术研究、学习交流和个人实验使用。下载、安装、复制、修改、分发或使用本软件前，用户应自行确认相关行为符合所在地法律法规，以及目标软件、游戏平台或服务提供商的用户协议、服务条款和社区规则。
 
     2. 账号与处罚风险
 

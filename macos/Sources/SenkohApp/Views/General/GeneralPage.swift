@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
-import SenkohCore
+import ShigureCore
 
 /// 通用设置页：遵循 macOS「系统设置」设计语言（居中阅读宽度、左标题+副标题/右控件对齐、Section Footer 说明、语义图标徽章）。
 struct GeneralPage: View {
@@ -106,7 +106,7 @@ struct GeneralPage: View {
                 Toggle(isOn: $model.settings.autoStartRuntime) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("启动时自动开始运行")
-                        Text("打开 Senkoh 完成配置初始化后自动启动运行会话")
+                        Text("打开 Shigure 完成配置初始化后自动启动运行会话")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

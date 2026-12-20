@@ -1,5 +1,5 @@
 import SwiftUI
-import SenkohCore
+import ShigureCore
 
 enum MacroSectionKind {
     case dynamicMacros

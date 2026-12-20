@@ -1,5 +1,5 @@
 import SwiftUI
-import SenkohCore
+import ShigureCore
 
 struct ModuleEditorPage: View {
     @Environment(AppModel.self) private var model

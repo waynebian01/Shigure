@@ -11,7 +11,7 @@ $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $artifactRoot = [IO.Path]::GetFullPath((Join-Path $repositoryRoot 'artifacts\sparse-package'))
 $layoutDirectory = Join-Path $artifactRoot 'layout'
 $publishDirectory = Join-Path $artifactRoot 'publish'
-$packagePath = Join-Path $artifactRoot 'Senkoh.Identity.msix'
+$packagePath = Join-Path $artifactRoot 'Shigure.Identity.msix'
 
 if (-not $artifactRoot.StartsWith($repositoryRoot, [StringComparison]::OrdinalIgnoreCase)) {
     throw '打包输出目录不在仓库内，已停止。'
@@ -24,14 +24,14 @@ if (Test-Path -LiteralPath $artifactRoot) {
 New-Item -ItemType Directory -Path (Join-Path $layoutDirectory 'Assets') -Force | Out-Null
 New-Item -ItemType Directory -Path $publishDirectory -Force | Out-Null
 
-dotnet publish (Join-Path $repositoryRoot 'Senkoh.csproj') `
+dotnet publish (Join-Path $repositoryRoot 'Shigure.csproj') `
     -c $Configuration `
     -o $publishDirectory
 if ($LASTEXITCODE -ne 0) {
     throw 'dotnet publish 失败。'
 }
 
-[xml]$project = Get-Content -LiteralPath (Join-Path $repositoryRoot 'Senkoh.csproj')
+[xml]$project = Get-Content -LiteralPath (Join-Path $repositoryRoot 'Shigure.csproj')
 $version = [string](
     $project.Project.PropertyGroup |
         Where-Object { -not [string]::IsNullOrWhiteSpace($_.Version) } |
@@ -121,7 +121,7 @@ elseif ($Register) {
 
 if ($Register) {
     Add-AppxPackage -Path $packagePath -ExternalLocation $publishDirectory -ForceApplicationShutdown
-    Write-Host '身份包已注册。请从 publish 目录重新启动 Senkoh.exe，并在系统弹窗中允许无边框捕获。'
+    Write-Host '身份包已注册。请从 publish 目录重新启动 Shigure.exe，并在系统弹窗中允许无边框捕获。'
 }
 
 Write-Host "发布目录：$publishDirectory"

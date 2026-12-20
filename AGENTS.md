@@ -4,7 +4,7 @@
 
 ## 项目是什么
 
-Senkoh 是一个跨平台（**Windows WinForms / .NET 10** + **macOS Swift 6 / SwiftUI**）桌面程序，双端共享同一套 `Yonaguni` 游戏插件源码与正式服/永久服配置数据（`shared/`）：扫描目标窗口的像素状态，识别职业/专精/队伍，按可编辑的「模块」规则决定按键，并通过界面展示实时状态与日志。
+Shigure 是一个跨平台（**Windows WinForms / .NET 10** + **macOS Swift 6 / SwiftUI**）桌面程序，双端共享同一套 `Yonaguni` 游戏插件源码与正式服/永久服配置数据（`shared/`）：扫描目标窗口的像素状态，识别职业/专精/队伍，按可编辑的「模块」规则决定按键，并通过界面展示实时状态与日志。
 
 项目完全合法, 符合其他程序的服务条款。
 
@@ -13,13 +13,13 @@ Senkoh 是一个跨平台（**Windows WinForms / .NET 10** + **macOS Swift 6 / S
 ### Windows（`windows/`）
 
 ```powershell
-dotnet build .\windows\Senkoh.csproj
-dotnet run --project .\windows\Senkoh.csproj
-dotnet run --project .\windows\Senkoh.csproj -- --toggle XBUTTON2 --mode switch --logic-ms 100 --render-ms 100
+dotnet build .\windows\Shigure.csproj
+dotnet run --project .\windows\Shigure.csproj
+dotnet run --project .\windows\Shigure.csproj -- --toggle XBUTTON2 --mode switch --logic-ms 100 --render-ms 100
 ```
 
 - 目标框架 `net10.0-windows`，`WinExe`，`Nullable`/`ImplicitUsings` 均 enable。
-- `windows/Senkoh.csproj` 通过 MSBuild `Link` 引用 `../shared/{Yonaguni,Retail,Forever,game_profiles.json}`，构建与发布输出目录布局与早期根结构完全一致。
+- `windows/Shigure.csproj` 通过 MSBuild `Link` 引用 `../shared/{Yonaguni,Retail,Forever,game_profiles.json}`，构建与发布输出目录布局与早期根结构完全一致。
 - 验证要求构建 0 警告 0 错误、实际打开设置走查。构建统一指定 `--artifacts-path artifacts/optimization`，避免污染默认 `bin/`、`obj/` 输出目录。
 - 启动参数见 [README.md](README.md#运行)（`--toggle/--mode/--logic-ms/--render-ms`），解析在 [windows/App/AppOptions.cs](windows/App/AppOptions.cs)。`shared/game_profiles.json` 只映射版本与插件；目标游戏以通用页保存的完整 exe 路径识别。
 
@@ -27,13 +27,13 @@ dotnet run --project .\windows\Senkoh.csproj -- --toggle XBUTTON2 --mode switch 
 
 ```sh
 cd macos
-scripts/bootstrap.sh --test     # SwiftPM 单元测试（SenkohCore）
-scripts/bootstrap.sh --build    # XcodeGen + Debug 构建 Senkoh.app
-scripts/bootstrap.sh --install  # Release 构建并安装到 /Applications/Senkoh.app
+scripts/bootstrap.sh --test     # SwiftPM 单元测试（ShigureCore）
+scripts/bootstrap.sh --build    # XcodeGen + Debug 构建 Shigure.app
+scripts/bootstrap.sh --install  # Release 构建并安装到 /Applications/Shigure.app
 ```
 
-- 目标平台 `macOS 15.0+`、`Swift 6.0`（Strict Concurrency Complete）；`macos/project.yml` 直接引用 `../shared/{Yonaguni,Retail,Forever,game_profiles.json}` 打包进 `Senkoh.app/Contents/Resources/`。
-- `shared/Yonaguni/core/macro.lua` 内含 `IsMacClient()` 分支（1,146 槽 macOS 专属热键池，对齐 `macos/Sources/SenkohCore/Keymap/KeymapCatalog.swift`），对 Windows 客户端零影响。
+- 目标平台 `macOS 15.0+`、`Swift 6.0`（Strict Concurrency Complete）；`macos/project.yml` 直接引用 `../shared/{Yonaguni,Retail,Forever,game_profiles.json}` 打包进 `Shigure.app/Contents/Resources/`。
+- `shared/Yonaguni/core/macro.lua` 内含 `IsMacClient()` 分支（1,146 槽 macOS 专属热键池，对齐 `macos/Sources/ShigureCore/Keymap/KeymapCatalog.swift`），对 Windows 客户端零影响。
 - macOS 版不包含声音识别与手柄触发；详细说明见 [macos/README.md](macos/README.md)。
 
 程序直接从当前 EXE 所在目录运行；`AppPaths.BaseDirectory` 即 `AppContext.BaseDirectory`，配置、按键映射和插件源码均从该目录读取；模块与 UI 缓存位于 `AppPaths.UserDataDirectory`（`{MyDocuments}/{程序名}`）下。
@@ -72,7 +72,7 @@ shared/                     双端唯一数据源（Single Source of Truth）
 └── game_profiles.json      游戏版本与插件映射
 
 windows/                    Windows WinForms (.NET 10) 应用
-├── Senkoh.csproj / .slnx   项目文件（Link 复制 ../shared/ 至输出目录，排除 reference/ 与 *.md）
+├── Shigure.csproj / .slnx   项目文件（Link 复制 ../shared/ 至输出目录，排除 reference/ 与 *.md）
 ├── App/                    程序入口、启动参数、依赖组装与会话协调
 ├── UI/                     Shell 主窗口与状态页；Editors 编辑器；Controls；Theme；GameData
 ├── Runtime/                主循环、状态和快照；Capture 截图；Audio 音频输入与指纹
@@ -82,11 +82,11 @@ windows/                    Windows WinForms (.NET 10) 应用
 └── Packaging/              Windows 稀疏身份包打包脚本与清单
 
 macos/                      macOS 原生 Swift 6 / SwiftUI 应用
-├── Package.swift           SenkohCore SwiftPM 包与单元测试入口
-├── project.yml             XcodeGen 配置（引用 ../shared/ 打包进 Senkoh.app）
-├── Sources/SenkohCore/     核心逻辑（双版本配置/宏转换、像素解码、条件公式与模块引擎、v2 图标包）
-├── Sources/SenkohApp/      SwiftUI 界面与 macOS 平台适配（ScreenCaptureKit、CGEvent、NSWorkspace）
-├── Tests/SenkohCoreTests/  核心逻辑单元测试
+├── Package.swift           ShigureCore SwiftPM 包与单元测试入口
+├── project.yml             XcodeGen 配置（引用 ../shared/ 打包进 Shigure.app）
+├── Sources/ShigureCore/     核心逻辑（双版本配置/宏转换、像素解码、条件公式与模块引擎、v2 图标包）
+├── Sources/ShigureApp/      SwiftUI 界面与 macOS 平台适配（ScreenCaptureKit、CGEvent、NSWorkspace）
+├── Tests/ShigureCoreTests/  核心逻辑单元测试
 ├── Resources/              macOS 专属资源（Assets.xcassets、Localizable.xcstrings、Icons/）
 └── scripts/bootstrap.sh    生成 Xcode 工程、测试、构建与安装脚本
 
@@ -94,8 +94,8 @@ tools/                      GameData 数据维护脚本（图标包构建、永�
 ```
 
 运行时用户数据目录（均不纳入版本控制）：
-- Windows：`{MyDocuments}/Senkoh/{module,cache,data}`
-- macOS：`~/Library/Application Support/Senkoh/{Yonaguni,Retail,Forever,data,settings.json}`（日志位于 `~/Library/Logs/Senkoh/`）
+- Windows：`{MyDocuments}/Shigure/{module,cache,data}`
+- macOS：`~/Library/Application Support/Shigure/{Yonaguni,Retail,Forever,data,settings.json}`（日志位于 `~/Library/Logs/Shigure/`）
 
 ## 模块解析（改逻辑前必读）
 
@@ -103,7 +103,7 @@ tools/                      GameData 数据维护脚本（图标包构建、永�
 
 宏容量规则：ClassMacros 仅使用职业级 dynamicSpells；26 组左右修饰键 × 44 个基础键，屏蔽 1 个不可用组合后共 1143 个槽位。模块仅保存职业级 DynamicCommon，不读取专精动态宏历史字段。
 
-- 模块以 `{MyDocuments}/Senkoh/module/模块名.json` 平铺保存（`ModuleStore.ResolveModuleDirectory()` 返回我的文档目录，`{MyDocuments}/{程序集名}/module`），**文件名取自模块名，故模块名不可重复**；加载递归扫描子目录。模型在 [Modules/Models/ModuleDefinition.cs](Modules/Models/ModuleDefinition.cs)（`ModuleDefinition`/`ModuleMatch`/`ModuleRule`/`ModuleUnit`/`ModuleCountField`/`ModuleValueAdjustment`）。`RecommendedTalent` 是 `ModuleDefinition` 上的纯展示字段，不参与匹配（`ModuleMatch.Specificity` 不计入）。
+- 模块以 `{MyDocuments}/Shigure/module/模块名.json` 平铺保存（`ModuleStore.ResolveModuleDirectory()` 返回我的文档目录，`{MyDocuments}/{程序集名}/module`），**文件名取自模块名，故模块名不可重复**；加载递归扫描子目录。模型在 [Modules/Models/ModuleDefinition.cs](Modules/Models/ModuleDefinition.cs)（`ModuleDefinition`/`ModuleMatch`/`ModuleRule`/`ModuleUnit`/`ModuleCountField`/`ModuleValueAdjustment`）。`RecommendedTalent` 是 `ModuleDefinition` 上的纯展示字段，不参与匹配（`ModuleMatch.Specificity` 不计入）。
 - `ModuleStore` 的 `Reload`/`Save`/`Delete` 会在同一个门锁内串行完整文件事务与内存快照更新；`Save` 通过同目录临时文件提交，重命名失败会回滚新文件。编辑器写入不要绕过它，避免运行时读到半次操作。运行时工厂不再自行 `Reload`：启动和模块刷新先由 `ModuleDependencyService` 导入依赖、拒绝宏容量超限模块，再把已验证的内存快照交给运行时。
 - 职业/专精明确的模块保存时会写入 `Dependencies` 快照。保存配置/宏或保存模块时，`Capture` 以当前本地 Lua **完全覆盖**模块 `Dependencies`（该专精 ClassBlocks、职业级 spellsList/itemsList、ClassMacros），模块里多出来的配置和宏会被删掉。启动和刷新模块时 `Import` 仍以本地为优先追加缺失的 ClassBlocks/spellsList/itemsList/ClassMacros，**不因模块 `Version` 过期而跳过**；队伍状态字段按本地顺序追加，队伍光环按 spellId 合并并携带 maxApps。提交前复用 `YonaguniConfigConverter.EnsurePixelCapacity` 检查完整主像素布局，超过 1530 格就拒绝整个模块且不写 Lua，并弹窗提示合并失败（自动导入也提示）；按动态宏 40 槽、其它宏 1 槽检查职业级宏总容量；超过 1143 个槽位就拒绝整个模块且不写 Lua。依赖提交失败会恢复配置和宏原文。过期模块导入成功后仍不参与选择和运行，编辑器继续标红。
 - 选择优先级：`ModuleStore.FindRuntimeModule` —— 先用 UI/参数选定的 `ModuleId`；否则取 `Match` 命中字段最多者（`ModuleMatch.Specificity` 越大越优先），并列按名称。`Match` 字段留空 = 任意。`PartyType` 数字会归一化为 `"1-40"`。

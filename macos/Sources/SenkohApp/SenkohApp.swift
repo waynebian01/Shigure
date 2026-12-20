@@ -1,9 +1,9 @@
 import AppKit
 import SwiftUI
-import SenkohCore
+import ShigureCore
 
 @main
-struct SenkohApp: App {
+struct ShigureApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model: AppModel
 
@@ -14,7 +14,7 @@ struct SenkohApp: App {
     }
 
     var body: some Scene {
-        Window("Senkoh", id: "main") {
+        Window("Shigure", id: "main") {
             MainWindow()
                 .environment(model)
                 .frame(minWidth: Layout.windowMin, minHeight: Layout.windowMinHeight)
@@ -92,7 +92,7 @@ struct MenuBarLabel: View {
         let color = model.snapshot.enabled ? Color.green : Color.primary
         Image(systemName: model.snapshot.enabled ? "bolt.fill" : "bolt")
             .foregroundStyle(color)
-            .accessibilityLabel(model.snapshot.enabled ? "Senkoh - 已开启" : "Senkoh - 已关闭")
+            .accessibilityLabel(model.snapshot.enabled ? "Shigure - 已开启" : "Shigure - 已关闭")
     }
 }
 

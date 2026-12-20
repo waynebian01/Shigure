@@ -1,6 +1,6 @@
 import Foundation
 
-/// 动态队友单位、队友数量、敌人数量、平均血量筛选器及动态队友数值调整（完整对齐 Senkoh-Forever v1.2.4.0）。
+/// 动态队友单位、队友数量、敌人数量、平均血量筛选器及动态队友数值调整（完整对齐 Shigure-Forever v1.2.4.0）。
 public enum UnitSelector {
     /// 有效队伍单位：职责不为 0（未配置职责时按有效处理）。
     public static func isValidTeammate(_ member: [String: StateValue?]) -> Bool {

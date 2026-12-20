@@ -1,6 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
-import SenkohCore
+import ShigureCore
 
 /// 规则列表（支持主逻辑 + 次逻辑切换、紧凑/舒展视图、按键录制、调用/运行次逻辑、拖拽排序与 ⌘D 复制）。
 struct RulesTab: View {
@@ -471,12 +471,12 @@ private struct ModuleRuleDrag: Codable, Transferable {
     let ruleId: String
 
     static var transferRepresentation: some TransferRepresentation {
-        CodableRepresentation(contentType: .senkohModuleRule)
+        CodableRepresentation(contentType: .ShigureModuleRule)
     }
 }
 
 private extension UTType {
-    static let senkohModuleRule = UTType(exportedAs: "club.senkoh.module-rule")
+    static let ShigureModuleRule = UTType(exportedAs: "club.Shigure.module-rule")
 }
 
 /// 延迟弹出选择器：仅在用户点击时构建选项列表，使用可滚动画布（长列表附带搜索过滤），

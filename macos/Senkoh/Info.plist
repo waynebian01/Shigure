@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>zh-Hans</string>
 	<key>CFBundleDisplayName</key>
-	<string>Senkoh</string>
+	<string>Shigure</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIconName</key>
@@ -20,7 +20,7 @@
 		<string>en</string>
 	</array>
 	<key>CFBundleName</key>
-	<string>Senkoh</string>
+	<string>Shigure</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -32,7 +32,7 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>15.0</string>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>Senkoh 需要读取魔兽世界进程的系统音频音量，以支持模块中的「音量识别」条件。</string>
+	<string>Shigure 需要读取魔兽世界进程的系统音频音量，以支持模块中的「音量识别」条件。</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2026 waynebian01. MIT License.</string>
 	<key>NSPrincipalClass</key>
@@ -49,9 +49,9 @@
 				<string>public.data</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>Senkoh 模块规则</string>
+			<string>Shigure 模块规则</string>
 			<key>UTTypeIdentifier</key>
-			<string>club.senkoh.module-rule</string>
+			<string>club.Shigure.module-rule</string>
 		</dict>
 		<dict>
 			<key>UTTypeConformsTo</key>
@@ -59,9 +59,9 @@
 				<string>public.data</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>Senkoh 条件</string>
+			<string>Shigure 条件</string>
 			<key>UTTypeIdentifier</key>
-			<string>club.senkoh.condition-drag</string>
+			<string>club.Shigure.condition-drag</string>
 		</dict>
 	</array>
 </dict>

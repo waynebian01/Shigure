@@ -1,6 +1,6 @@
 import AppKit
 import Observation
-import SenkohCore
+import ShigureCore
 
 /// 宏编辑器状态：编辑 Yonaguni/core/{retail|forever}_classmacros.lua 的 ClassMacros（40 槽/动态宏，macOS 1,146 槽上限）。
 @MainActor

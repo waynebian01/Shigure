@@ -81,12 +81,12 @@ public enum BuiltinConditionFields {
 }
 
 /// 条件编辑器承载规则级配置的伪字段，不会写入条件表达式。
-public enum SenkohConditionFields {
-    public static let delay = "$senkoh.delay"
-    public static let logicDelay = "$senkoh.logicDelay"
-    public static let hitDelay = "$senkoh.hitDelay"
-    public static let matchDelay = "$senkoh.matchDelay"
-    public static let continueLogic = "$senkoh.continueLogic"
+public enum ShigureConditionFields {
+    public static let delay = "$Shigure.delay"
+    public static let logicDelay = "$Shigure.logicDelay"
+    public static let hitDelay = "$Shigure.hitDelay"
+    public static let matchDelay = "$Shigure.matchDelay"
+    public static let continueLogic = "$Shigure.continueLogic"
 }
 
 /// 值以 spellId 保存、运行时转换为本地技能索引再比较的状态字段。

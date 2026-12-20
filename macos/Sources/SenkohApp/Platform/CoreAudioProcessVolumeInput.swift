@@ -1,7 +1,7 @@
 import AudioToolbox
 import CoreAudio
 import Foundation
-import SenkohCore
+import ShigureCore
 
 /// 基于 macOS 14.2+ Core Audio Process Tap 的单进程音量峰值采集器（对应 Windows WasapiProcessVolumeInput）。
 /// - 仅采集目标魔兽世界进程的输出音频，不混入其他应用声音；
@@ -10,7 +10,7 @@ import SenkohCore
 final class CoreAudioProcessVolumeInput: VolumeInput, @unchecked Sendable {
     private let locator: WorkspaceGameLocator
     private let lock = NSLock()
-    private let ioQueue = DispatchQueue(label: "club.senkoh.process-volume-tap", qos: .userInteractive)
+    private let ioQueue = DispatchQueue(label: "club.Shigure.process-volume-tap", qos: .userInteractive)
     private let accumulator = PeakAccumulator()
 
     private var activePID: pid_t = 0
@@ -98,7 +98,7 @@ final class CoreAudioProcessVolumeInput: VolumeInput, @unchecked Sendable {
 
     private func startTapLocked(processObjectID: AudioObjectID) {
         let tapDesc = CATapDescription(monoMixdownOfProcesses: [processObjectID])
-        tapDesc.name = "Senkoh Process Volume Tap"
+        tapDesc.name = "Shigure Process Volume Tap"
         tapDesc.muteBehavior = .unmuted
         tapDesc.isPrivate = true
 
@@ -140,8 +140,8 @@ final class CoreAudioProcessVolumeInput: VolumeInput, @unchecked Sendable {
         outputDeviceUID: String?
     ) -> OSStatus {
         var desc: [String: Any] = [
-            kAudioAggregateDeviceNameKey: "Senkoh Process Volume Tap",
-            kAudioAggregateDeviceUIDKey: "club.senkoh.process-tap.\(UUID().uuidString)",
+            kAudioAggregateDeviceNameKey: "Shigure Process Volume Tap",
+            kAudioAggregateDeviceUIDKey: "club.Shigure.process-tap.\(UUID().uuidString)",
             kAudioAggregateDeviceIsPrivateKey: true,
             kAudioAggregateDeviceIsStackedKey: false,
             kAudioAggregateDeviceTapAutoStartKey: true,
@@ -333,7 +333,7 @@ final class CoreAudioProcessVolumeInput: VolumeInput, @unchecked Sendable {
     }
 
     private static func formatPermissionOrError(status: OSStatus, action: String) -> String {
-        String(localized: "音量识别不可用：\(action)失败（错误码 \(status)），请在「系统设置 → 隐私与安全性 → 仅系统音频录制」中允许 Senkoh")
+        String(localized: "音量识别不可用：\(action)失败（错误码 \(status)），请在「系统设置 → 隐私与安全性 → 仅系统音频录制」中允许 Shigure")
     }
 
     // MARK: - 峰值窗口累加器（跨音频回调保峰，防短促水花声漏检）

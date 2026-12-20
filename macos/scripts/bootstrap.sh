@@ -6,16 +6,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
-DD="${SENKOH_DERIVED_DATA:-${TMPDIR:-/tmp}/Senkoh-DerivedData}"
+DD="${Shigure_DERIVED_DATA:-${TMPDIR:-/tmp}/Shigure-DerivedData}"
 xcodegen generate
 case "${1:-}" in
   --build)
-    xcodebuild -project Senkoh.xcodeproj -scheme Senkoh -configuration Debug -derivedDataPath "$DD" build | tail -3
-    echo "App: $DD/Build/Products/Debug/Senkoh.app"
+    xcodebuild -project Shigure.xcodeproj -scheme Shigure -configuration Debug -derivedDataPath "$DD" build | tail -3
+    echo "App: $DD/Build/Products/Debug/Shigure.app"
     ;;
   --run)
-    xcodebuild -project Senkoh.xcodeproj -scheme Senkoh -configuration Debug -derivedDataPath "$DD" build | tail -1
-    open "$DD/Build/Products/Debug/Senkoh.app"
+    xcodebuild -project Shigure.xcodeproj -scheme Shigure -configuration Debug -derivedDataPath "$DD" build | tail -1
+    open "$DD/Build/Products/Debug/Shigure.app"
     ;;
   --test)
     swift test
@@ -23,13 +23,13 @@ case "${1:-}" in
   --install)
     # Release 构建并安装到 /Applications，之后可从启动台/聚焦直接打开。
     # 必须先退出正在运行的实例，否则替换正在使用的 bundle 会留下损坏的副本。
-    xcodebuild -project Senkoh.xcodeproj -scheme Senkoh -configuration Release -derivedDataPath "$DD" build | tail -1
-    pkill -x Senkoh 2>/dev/null || true
+    xcodebuild -project Shigure.xcodeproj -scheme Shigure -configuration Release -derivedDataPath "$DD" build | tail -1
+    pkill -x Shigure 2>/dev/null || true
     sleep 1
-    rm -rf /Applications/Senkoh.app
-    ditto "$DD/Build/Products/Release/Senkoh.app" /Applications/Senkoh.app
-    xattr -cr /Applications/Senkoh.app 2>/dev/null || true
-    codesign --verify --strict /Applications/Senkoh.app
-    echo "已安装: /Applications/Senkoh.app"
+    rm -rf /Applications/Shigure.app
+    ditto "$DD/Build/Products/Release/Shigure.app" /Applications/Shigure.app
+    xattr -cr /Applications/Shigure.app 2>/dev/null || true
+    codesign --verify --strict /Applications/Shigure.app
+    echo "已安装: /Applications/Shigure.app"
     ;;
 esac

@@ -1,7 +1,7 @@
 import SwiftUI
-import SenkohCore
+import ShigureCore
 
-// SenkohCore 是纯逻辑层，不参与本地化：它的 `displayName` 用于日志与协议文本。
+// ShigureCore 是纯逻辑层，不参与本地化：它的 `displayName` 用于日志与协议文本。
 // 界面上要跟随系统语言的名称在这里给出，键仍是中文原文，翻译放在 Localizable.xcstrings。
 
 extension SendMode {

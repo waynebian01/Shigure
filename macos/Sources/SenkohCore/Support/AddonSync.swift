@@ -52,13 +52,13 @@ public struct AddonSyncResult: Sendable {
 }
 
 /// 项目内 Yonaguni/ 是唯一权威源：按 SHA-256 单向部署到游戏 AddOns（不删除目标额外文件），
-/// 全量同步时一并部署版本专属 `Interface/ICONS/`（首次覆盖前备份 `.senkoh-original`），并检查旧插件冲突。
-public enum SenkohAddonSync {
+/// 全量同步时一并部署版本专属 `Interface/ICONS/`（首次覆盖前备份 `.Shigure-original`），并检查旧插件冲突。
+public enum ShigureAddonSync {
     public static func synchronizeAll(
         sourceRoot: URL,
         targetRoot: URL?,
         interfaceIconsSource: URL? = nil,
-        checkLegacyAddons: [String] = ["Senkoh", "Shingen"]
+        checkLegacyAddons: [String] = ["Shigure", "Shingen"]
     ) throws -> AddonSyncResult {
         let fm = FileManager.default
         var isDir: ObjCBool = false
@@ -152,7 +152,7 @@ public enum SenkohAddonSync {
             }
             try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
             if backupExisting {
-                let backup = URL(fileURLWithPath: target.path + ".senkoh-original")
+                let backup = URL(fileURLWithPath: target.path + ".Shigure-original")
                 if fm.fileExists(atPath: target.path), !fm.fileExists(atPath: backup.path) {
                     try fm.copyItem(at: target, to: backup)
                 }

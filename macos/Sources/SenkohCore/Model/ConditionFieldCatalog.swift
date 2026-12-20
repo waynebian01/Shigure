@@ -6,7 +6,7 @@ public enum ConditionFieldType: Sendable, Equatable {
 
 public enum ConditionFieldCategory: String, Sendable, Equatable, CaseIterable {
     case state = "状态"
-    case senkoh = "Senkoh"
+    case Shigure = "Shigure"
     case aura = "光环"
     case spell = "冷却"
     case timeline = "时间轴"
@@ -106,8 +106,8 @@ public struct ConditionFieldCatalog: Sendable {
         }
 
         // 内置公共字段
-        add(ConditionField(name: BuiltinConditionFields.alwaysMatch, displayName: BuiltinConditionFields.alwaysMatch, type: .bool, category: .senkoh))
-        add(ConditionField(name: BuiltinConditionFields.volumeRecognition, displayName: BuiltinConditionFields.volumeRecognition, type: .int, category: .senkoh))
+        add(ConditionField(name: BuiltinConditionFields.alwaysMatch, displayName: BuiltinConditionFields.alwaysMatch, type: .bool, category: .Shigure))
+        add(ConditionField(name: BuiltinConditionFields.volumeRecognition, displayName: BuiltinConditionFields.volumeRecognition, type: .int, category: .Shigure))
 
         for (key, node) in stateConfig.entries {
             if key == "group" || key == "spells" || key == "auras" || key == "nameplates" || key == "traits" || key == "锚点" || (version.isForever && key == "专精") || Self.removedCastFields.contains(key) {

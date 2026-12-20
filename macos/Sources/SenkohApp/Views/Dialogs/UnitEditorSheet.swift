@@ -1,5 +1,5 @@
 import SwiftUI
-import SenkohCore
+import ShigureCore
 
 /// 统一动态筛选编辑器：支持 动态队友单位 / 队友数量 / 敌人数量 / 平均血量，共享多条件组 FilterGroups UI。
 struct UnitEditorSheet: View {

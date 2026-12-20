@@ -1,6 +1,6 @@
 import AppKit
 import Observation
-import SenkohCore
+import ShigureCore
 
 /// 配置编辑器状态：编辑 Yonaguni/class/{retail|forever}_*.lua 的 ClassBlocks / spellsList / itemsList。
 @MainActor

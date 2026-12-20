@@ -185,7 +185,7 @@ internal sealed class YonaguniAddonSyncService
             if (backupExisting)
             {
                 // 第一次覆盖时保留原纹理；后续更新不得覆盖最初备份。
-                var backupPath = targetPath + ".senkoh-original";
+                var backupPath = targetPath + ".Shigure-original";
                 if (File.Exists(targetPath) && !File.Exists(backupPath))
                 {
                     File.Copy(targetPath, backupPath, overwrite: false);

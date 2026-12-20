@@ -344,7 +344,7 @@ public enum YonaguniKeymapConverter {
     }
 }
 
-public typealias SenkohKeymapConverter = YonaguniKeymapConverter
+public typealias ShigureKeymapConverter = YonaguniKeymapConverter
 
 public extension String {
     func trimmingLeadingWhitespace() -> String {

@@ -1,6 +1,6 @@
-name: Senkoh
+name: Shigure
 options:
-  bundleIdPrefix: club.senkoh
+  bundleIdPrefix: club.Shigure
   deploymentTarget:
     macOS: "15.0"
   developmentLanguage: zh-Hans
@@ -8,7 +8,7 @@ options:
   createIntermediateGroups: true
   generateEmptyDirectories: true
 packages:
-  SenkohCore:
+  ShigureCore:
     path: .
 settings:
   base:
@@ -16,11 +16,11 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     MACOSX_DEPLOYMENT_TARGET: "15.0"
 targets:
-  Senkoh:
+  Shigure:
     type: application
     platform: macOS
     sources:
-      - path: Sources/SenkohApp
+      - path: Sources/ShigureApp
       - path: Resources/Assets.xcassets
       - path: Resources/Localizable.xcstrings
       - path: ../shared/game_profiles.json
@@ -38,12 +38,12 @@ targets:
         type: folder
         buildPhase: resources
     dependencies:
-      - package: SenkohCore
+      - package: ShigureCore
     info:
-      path: Senkoh/Info.plist
+      path: Shigure/Info.plist
       properties:
-        CFBundleName: Senkoh
-        CFBundleDisplayName: Senkoh
+        CFBundleName: Shigure
+        CFBundleDisplayName: Shigure
         CFBundleShortVersionString: "1.2.2"
         CFBundleVersion: "24"
         CFBundleIconName: AppIcon
@@ -53,21 +53,21 @@ targets:
         LSMinimumSystemVersion: "15.0"
         NSHumanReadableCopyright: "Copyright © 2026 waynebian01. MIT License."
         NSPrincipalClass: NSApplication
-        NSAudioCaptureUsageDescription: "Senkoh 需要读取魔兽世界进程的系统音频音量，以支持模块中的「音量识别」条件。"
+        NSAudioCaptureUsageDescription: "Shigure 需要读取魔兽世界进程的系统音频音量，以支持模块中的「音量识别」条件。"
         NSSupportsAutomaticTermination: false
         NSSupportsSuddenTermination: false
         # SwiftUI draggable/Transferable 的自定义 UTType 必须在此声明，否则拖拽不会启动。
         UTExportedTypeDeclarations:
-          - UTTypeIdentifier: club.senkoh.module-rule
-            UTTypeDescription: Senkoh 模块规则
+          - UTTypeIdentifier: club.Shigure.module-rule
+            UTTypeDescription: Shigure 模块规则
             UTTypeConformsTo: [public.data]
-          - UTTypeIdentifier: club.senkoh.condition-drag
-            UTTypeDescription: Senkoh 条件
+          - UTTypeIdentifier: club.Shigure.condition-drag
+            UTTypeDescription: Shigure 条件
             UTTypeConformsTo: [public.data]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: club.senkoh.Senkoh
-        PRODUCT_NAME: Senkoh
+        PRODUCT_BUNDLE_IDENTIFIER: club.Shigure.Shigure
+        PRODUCT_NAME: Shigure
         MARKETING_VERSION: "1.2.2"
         CURRENT_PROJECT_VERSION: "24"
         GENERATE_INFOPLIST_FILE: NO
@@ -93,10 +93,10 @@ targets:
           xattr -cr "${CODESIGNING_FOLDER_PATH}" 2>/dev/null || true
         basedOnDependencyAnalysis: false
 schemes:
-  Senkoh:
+  Shigure:
     build:
       targets:
-        Senkoh: all
+        Shigure: all
     run:
       config: Debug
     archive:

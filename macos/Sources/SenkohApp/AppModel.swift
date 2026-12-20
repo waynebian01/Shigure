@@ -1,6 +1,6 @@
 import AppKit
 import Observation
-import SenkohCore
+import ShigureCore
 
 /// 组合根 + 界面状态（@MainActor）。持有双版本核心服务，界面只读它的属性并调用方法。
 @MainActor
@@ -197,7 +197,7 @@ final class AppModel {
                 selectedModuleId: options.moduleId,
                 defaultModules: snap.settings.defaultModules(for: ver)
             )
-            return SenkohRuntime(
+            return ShigureRuntime(
                 options: options,
                 sessionId: sessionId,
                 runningVersion: ver,
@@ -225,7 +225,7 @@ final class AppModel {
         refreshGameTarget()
         iconCatalog.activeVersion = editingVersion
         trigger.startLatchIfPossible()
-        log.append(String(localized: "Senkoh \(AppInfo.version) 已启动，数据目录: \(paths.root.path)"))
+        log.append(String(localized: "Shigure \(AppInfo.version) 已启动，数据目录: \(paths.root.path)"))
     }
 
     struct RuntimeSnapshot: Sendable {
@@ -676,9 +676,9 @@ final class AppModel {
         do {
             let result: AddonSyncResult
             if let relativePath {
-                result = try SenkohAddonSync.synchronizeFile(sourceRoot: paths.yonaguniDirectory, targetRoot: target, relativePath: relativePath)
+                result = try ShigureAddonSync.synchronizeFile(sourceRoot: paths.yonaguniDirectory, targetRoot: target, relativePath: relativePath)
             } else {
-                result = try SenkohAddonSync.synchronizeAll(
+                result = try ShigureAddonSync.synchronizeAll(
                     sourceRoot: paths.yonaguniDirectory,
                     targetRoot: target,
                     interfaceIconsSource: FileManager.default.fileExists(atPath: iconsSource.path) ? iconsSource : nil

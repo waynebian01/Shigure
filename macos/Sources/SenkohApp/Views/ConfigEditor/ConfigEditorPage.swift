@@ -1,5 +1,5 @@
 import SwiftUI
-import SenkohCore
+import ShigureCore
 
 /// 整合后的配置与宏页面（参考 Windows 版 ClassConfigEditorControl + ClassMacrosEditorControl）。
 struct ConfigEditorPage: View {

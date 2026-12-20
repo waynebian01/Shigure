@@ -1,5 +1,5 @@
 import SwiftUI
-import SenkohCore
+import ShigureCore
 
 // MARK: - 1. 状态字段编辑器
 

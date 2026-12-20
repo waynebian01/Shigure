@@ -1,5 +1,5 @@
 import SwiftUI
-import SenkohCore
+import ShigureCore
 
 /// 菜单栏图标下拉菜单：版本状态、开关、打开主窗口、退出。
 struct StatusMenu: View {
@@ -20,17 +20,17 @@ struct StatusMenu: View {
             if model.isRunning { model.stopRuntime() } else { model.startRuntime() }
         }
         Divider()
-        Button("打开 Senkoh 主窗口") {
+        Button("打开 Shigure 主窗口") {
             openWindow(id: "main")
             NSApp.activate(ignoringOtherApps: true)
         }
         Divider()
-        Button("退出 Senkoh") { NSApp.terminate(nil) }
+        Button("退出 Shigure") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
     }
 
     private var statusLine: String {
-        if !model.isRunning { return String(localized: "Senkoh - 未运行") }
-        return String(localized: model.snapshot.enabled ? "Senkoh - 已开启" : "Senkoh - 已关闭")
+        if !model.isRunning { return String(localized: "Shigure - 未运行") }
+        return String(localized: model.snapshot.enabled ? "Shigure - 已开启" : "Shigure - 已关闭")
     }
 }

@@ -1,6 +1,6 @@
 param(
     [string]$OutputDirectory = (Join-Path $PSScriptRoot '..\artifacts\certificate'),
-    [string]$Password = 'Senkoh-Development-Only'
+    [string]$Password = 'Shigure-Development-Only'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -17,8 +17,8 @@ $certificate = New-SelfSignedCertificate `
     -NotAfter (Get-Date).AddYears(3)
 
 $securePassword = ConvertTo-SecureString $Password -AsPlainText -Force
-$pfxPath = Join-Path $resolvedOutput 'Senkoh.Development.pfx'
-$cerPath = Join-Path $resolvedOutput 'Senkoh.Development.cer'
+$pfxPath = Join-Path $resolvedOutput 'Shigure.Development.pfx'
+$cerPath = Join-Path $resolvedOutput 'Shigure.Development.cer'
 Export-PfxCertificate -Cert $certificate -FilePath $pfxPath -Password $securePassword | Out-Null
 Export-Certificate -Cert $certificate -FilePath $cerPath | Out-Null
 

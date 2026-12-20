@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import SenkohCore
+@testable import ShigureCore
 
 @Suite("Yonaguni → 双版本 config/keymap 转换对齐")
 struct ConverterParityTests {

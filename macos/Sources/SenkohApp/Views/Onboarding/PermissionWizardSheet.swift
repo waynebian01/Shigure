@@ -49,8 +49,8 @@ struct PermissionWizardSheet: View {
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable()
                 .frame(width: 96, height: 96)
-            Text("欢迎使用 Senkoh").font(.title.bold())
-            Text("Senkoh 需要读取游戏画面并向游戏发送按键才能工作。接下来的几步会引导你在系统设置中授予所需权限，全程约一分钟。")
+            Text("欢迎使用 Shigure").font(.title.bold())
+            Text("Shigure 需要读取游戏画面并向游戏发送按键才能工作。接下来的几步会引导你在系统设置中授予所需权限，全程约一分钟。")
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -69,7 +69,7 @@ struct PermissionWizardSheet: View {
             symbol: "rectangle.dashed.badge.record",
             title: String(localized: "屏幕录制"),
             isOptional: false,
-            detail: String(localized: "Senkoh 通过截取游戏窗口像素来读取插件渲染的状态点阵。画面只在本机内存中解析，不录制、不保存、不上传任何内容。"),
+            detail: String(localized: "Shigure 通过截取游戏窗口像素来读取插件渲染的状态点阵。画面只在本机内存中解析，不录制、不保存、不上传任何内容。"),
             granted: model.hasScreenRecording,
             needsRestart: model.screenRecordingNeedsRestart,
             requestTitle: String(localized: "授权屏幕录制"),
@@ -84,7 +84,7 @@ struct PermissionWizardSheet: View {
             symbol: "accessibility",
             title: String(localized: "辅助功能"),
             isOptional: false,
-            detail: String(localized: "Senkoh 通过系统事件向游戏进程发送键盘按键。授权后立即生效，无需重启。"),
+            detail: String(localized: "Shigure 通过系统事件向游戏进程发送键盘按键。授权后立即生效，无需重启。"),
             granted: model.hasAccessibility,
             needsRestart: false,
             requestTitle: String(localized: "授权辅助功能"),
@@ -122,7 +122,7 @@ struct PermissionWizardSheet: View {
             }
             .padding(.vertical, 4)
             if needsRestart {
-                Text("部分权限是在 Senkoh 运行中途授予的，需要重启应用才能生效。")
+                Text("部分权限是在 Shigure 运行中途授予的，需要重启应用才能生效。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -171,7 +171,7 @@ struct PermissionWizardSheet: View {
             case .done:
                 if needsRestart {
                     Button("稍后重启") { model.dismissPermissionWizard() }
-                    Button("重启 Senkoh") { Permissions.relaunchApp() }
+                    Button("重启 Shigure") { Permissions.relaunchApp() }
                         .keyboardShortcut(.defaultAction)
                 } else {
                     Button("完成") { model.dismissPermissionWizard() }
@@ -250,7 +250,7 @@ private struct WizardPermissionStep: View {
                 if needsRestart {
                     HStack(spacing: 8) {
                         Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                        Text("已授权，但需要重启 Senkoh 才能生效。可以先完成剩余步骤，最后一起重启。")
+                        Text("已授权，但需要重启 Shigure 才能生效。可以先完成剩余步骤，最后一起重启。")
                             .font(.callout)
                         Button("立即重启") { Permissions.relaunchApp() }
                     }
@@ -262,7 +262,7 @@ private struct WizardPermissionStep: View {
                     .controlSize(.large)
                 Button("在系统设置中打开…") { openSettings() }
                     .buttonStyle(.link)
-                Text("授权后从系统设置切回 Senkoh，状态会自动刷新。")
+                Text("授权后从系统设置切回 Shigure，状态会自动刷新。")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
             }

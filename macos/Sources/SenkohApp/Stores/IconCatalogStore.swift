@@ -1,6 +1,6 @@
 import AppKit
 import Observation
-import SenkohCore
+import ShigureCore
 
 /// 技能/物品图标与名称目录（对应 C# SpellIconCatalog）。
 /// 支持 v2 数据包的 Retail / Forever 版本隔离：配置/宏/模块读取编辑版本，实时诊断读取运行版本。

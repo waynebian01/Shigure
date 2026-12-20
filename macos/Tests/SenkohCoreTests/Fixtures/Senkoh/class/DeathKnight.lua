@@ -1,6 +1,6 @@
 if UnitClassBase("player") ~= "DEATHKNIGHT" then return end
 local addon, ns = ...
-Senkoh.ClassBlocks = {
+Shigure.ClassBlocks = {
     [1] = {
         states = {
             ["状态"] = {
@@ -312,7 +312,7 @@ Senkoh.ClassBlocks = {
     },
 }
 
-Senkoh.spellsList = {
+Shigure.spellsList = {
     [51052]   = { index = 1, name = "反魔法领域" },
     [221562]  = { index = 2, name = "窒息" },
     [207167]  = { index = 3, name = "致盲冰雨" },
@@ -405,7 +405,7 @@ Senkoh.spellsList = {
     [436344]  = { index = 255, name = "艾泽里特涌动" },
 }
 
-Senkoh.itemsList = {
+Shigure.itemsList = {
     [241288] = { index = 1, name = "鲁莽药水" },
     [241289] = { index = 2, name = "鲁莽药水" },
     [241300] = { index = 3, name = "光注法力药水" },

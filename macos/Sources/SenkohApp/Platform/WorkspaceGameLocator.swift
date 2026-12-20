@@ -1,6 +1,6 @@
 import AppKit
 import CoreGraphics
-import SenkohCore
+import ShigureCore
 
 /// 定位游戏进程与其最前的可见窗口，并根据正式服/无限服 `.app` 路径绑定识别当前运行版本。
 final class WorkspaceGameLocator: @unchecked Sendable {

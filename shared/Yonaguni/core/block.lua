@@ -33,12 +33,19 @@ local IS_MAC_CLIENT = IsMacClient and IsMacClient() or false
 local TOP_GUIDE_COLOR = { 1, 0, 1, 1 }
 local TOP_GUIDE_HEIGHT = 512
 
--- 低 UI 缩放下确保每行至少覆盖 1.25 物理像素，防止任意一行落入像素缝隙。
+local ROW_MIN_PHYSICAL_PIXELS = 4      -- 每行至少覆盖的物理像素数，整数倍对齐避免 SetClipsChildren 亚像素裁剪
+
+-- 按物理像素整数倍计算行高，消除小数边界导致的 SetClipsChildren 上半边裁剪。
 local function ComputeRowHeight()
+    local physHeight = GetPhysicalScreenSize and select(2, GetPhysicalScreenSize()) or 0
+    local screenHeight = GetScreenHeight and GetScreenHeight() or 0
+    if physHeight > 0 and screenHeight > 0 then
+        return ROW_MIN_PHYSICAL_PIXELS * (screenHeight / physHeight)
+    end
     local effectiveScale = (UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1
     return (effectiveScale > 0 and effectiveScale < 1)
-        and (1.25 / effectiveScale)
-        or BLOCK_HEIGHT
+        and (ROW_MIN_PHYSICAL_PIXELS / effectiveScale)
+        or ROW_MIN_PHYSICAL_PIXELS
 end
 
 local ROW_HEIGHT = ComputeRowHeight()

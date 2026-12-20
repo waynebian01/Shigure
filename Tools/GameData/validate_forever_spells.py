@@ -4,12 +4,13 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[2]
-report = json.loads((ROOT / "Forever/reference/职业技能等级来源.json").read_text(encoding="utf-8"))
+SHARED = ROOT / "shared"
+report = json.loads((SHARED / "Forever/reference/职业技能等级来源.json").read_text(encoding="utf-8"))
 total = 0
 for cls in report["classes"]:
-    path = ROOT / "Forever/Shingen/class" / (cls["class"] + ".lua")
+    path = SHARED / "Yonaguni/class" / ("forever_" + cls["class"] + ".lua")
     source = path.read_text(encoding="utf-8")
-    table = re.search(r"Shingen\.spellsList\s*=\s*\{(.*?)\n\}", source, re.S)[1]
+    table = re.search(r"Yonaguni\.spellsList\s*=\s*\{(.*?)\n\}", source, re.S)[1]
     rows = re.findall(r'\[(\d+)\]\s*=\s*\{\s*index\s*=\s*(\d+),\s*name\s*=\s*("(?:\\.|[^"\\])*"),\s*Rank\s*=\s*(\d+)\s*\}', table)
     parsed = {int(spell_id): {"index": int(index), "name": json.loads(name), "Rank": int(rank)} for spell_id, index, name, rank in rows}
     order = [(json.loads(name), int(rank), int(spell_id)) for spell_id, _, name, rank in rows]
@@ -27,7 +28,7 @@ for cls in report["classes"]:
     assert all(len(group) == 1 for group in indices.values()), f"{path}: 不同技能共用索引"
     state_fields = re.search(r'\["状态"\]\s*=\s*\{([^}]*)\}', source)[1]
     assert '"施法技能"' in state_fields and '"技能等级"' in state_fields
-    config = json.loads((ROOT / "Forever/config" / (cls["class"] + ".json")).read_text(encoding="utf-8-sig"))
+    config = json.loads((SHARED / "Forever/config" / (cls["class"] + ".json")).read_text(encoding="utf-8-sig"))
     # 一个职业一个 JSON 文件；永久服内部槽位为 1。
     class_config = config
     assert class_config["1"]["技能等级"]["type"] == "int"

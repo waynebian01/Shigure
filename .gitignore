@@ -41,3 +41,13 @@ outputs/
 
 # 本地 WCL API 凭据
 /wcl_credentials.json
+
+# macOS / SwiftPM / Xcode
+.DS_Store
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+macos/build/
+macos/Shigure.xcodeproj/

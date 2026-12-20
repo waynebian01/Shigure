@@ -2,7 +2,7 @@
 
 Shigure 是荒坂公司（Arasaka Corporation）开发的冲锋枪。有时人们只想把子弹全打出去，在硝烟过后品味眼前的一片狼藉。
 
-### 仓库已内置冬月电子（Fuyutsuki Electronics）的  Fuyutsui 插件源码，无需另行下载或手动安装。
+### 仓库内置荒坂与那国 Xc（Arasaka Yonaguni Xc）源码。
 
 # 免责声明 (Disclaimer)
 
@@ -28,11 +28,18 @@ Shigure 是荒坂公司（Arasaka Corporation）开发的冲锋枪。有时人�
 
 ## 项目简介
 
-Shigure 是一个 Windows WinForms 桌面程序。它从目标窗口读取 Fuyutsui 绘制的像素状态，按职业 keymap 和模块规则选择按键，并在界面中展示状态、光环、技能、队伍、动态单位、逻辑结果和运行日志。
+Shigure 是一个跨平台桌面程序，提供 **Windows（WinForms / .NET 10）** 与 **macOS（Swift 6 / SwiftUI）** 两个原生客户端，共享同一套 `Yonaguni` 游戏插件与正式服/永久服配置数据：
 
-程序采用单实例运行；再次启动时会提示“Shigure 已经在运行”，随后退出新实例。
+- `shared/`：双端共享的 `Yonaguni` 插件源码、`Retail/`、`Forever/` 运行时数据与 `game_profiles.json`
+- `windows/`：Windows 原生客户端（`Shigure.csproj`）
+- `macos/`：macOS 原生客户端（构建与使用说明见 [macos/README.md](macos/README.md)）
+- `tools/`：游戏数据与图标包构建脚本
 
-当前版本：`1.2.3.0`
+程序从目标窗口读取 Yonaguni 绘制的像素状态，按职业 keymap 和模块规则选择按键，并在界面中展示状态、光环、技能、队伍、动态单位、逻辑结果和运行日志。
+
+程序采用单实例运行；Windows 端再次启动时会提示“Shigure 已经在运行”，随后退出新实例。
+
+当前版本：`1.2.4.0`
 
 ## 主要功能
 
@@ -45,7 +52,7 @@ Shigure 是一个 Windows WinForms 桌面程序。它从目标窗口读取 Fuyut
 ## 界面
 
 - 置顶浮动条：显示程序名、当前职业图标颜色和逻辑状态，提供 `开启/关闭`、`设置`、`✕` 按钮。窗口可拖动和缩放，显示后自动启动运行循环。
-- `通用`：顶部可手动选择 `Retail Fuyutsui`、`Forever Shingen` 的配置编辑界面，或让编辑界面自动跟随前台游戏；选择会保存到本机设置，不改变运行游戏与插件的绑定。游戏版本卡片还可分别选择正式服和无限服的游戏 `.exe` 文件作为固定插件部署目录，不限制文件名。还可设置触发键、发送模式和画面捕获方式；“性能”区域可分别调整画面扫描和模块规则计算的间隔；更新界面所选版本的配置并同步对应游戏；当前模块和默认模块设置始终对应运行中的游戏；从 GitHub 按需下载或更新技能/物品图标数据包。WGC 是默认方式，游戏窗口被其他窗口遮挡时仍可读取；窗口最小化或捕获停止时会暂停扫描。原版方式读取显示器实际画面，因此会受到遮挡影响。
+- `通用`：顶部可手动选择 `Retail`、`Forever` 的配置编辑界面，或让编辑界面自动跟随前台游戏；选择会保存到本机设置，不改变运行游戏与插件的绑定。游戏版本卡片还可分别选择正式服和无限服的游戏 `.exe` 文件作为固定插件部署目录，不限制文件名。还可设置触发键、发送模式和画面捕获方式；“性能”区域可分别调整画面扫描和模块规则计算的间隔；更新界面所选版本的配置并同步对应游戏；当前模块和默认模块设置始终对应运行中的游戏；从 GitHub 按需下载或更新技能/物品图标数据包。WGC 是默认方式，游戏窗口被其他窗口遮挡时仍可读取；窗口最小化或捕获停止时会暂停扫描。原版方式读取显示器实际画面，因此会受到遮挡影响。
 - `配置`：直接编辑界面所选版本插件 `class/*.lua` 中的 `ClassBlocks`，包括状态、光环、冷却（技能冷却与当前专精物品冷却）和队伍字段；启用队伍时生命值与职责固定开启，驱散、职业可选；玩家、目标、焦点、首领1–5及姓名板光环可用“玩家施放”控制是否追加 `PLAYER` 筛选，首领1–5只配置敌对减益，未勾选（或 Lua 中省略 `isPlayer`）时为 false；技能列表页可编辑 `spellsList` 中的法术 ID、索引和名称（永久服索引 1–255，正式服 1–100），并显示只读的技能等级；同一永久服技能的不同等级共用索引，修改索引或名称会同步该技能组，也可从技能数据库添加；物品列表页编辑职业级 `itemsList`（`[itemId] = { index, name }`，允许同名、禁止同 ID），并可从全量物品数据库添加。旧版稀疏索引格式只读，需先迁移到 `states/auras/spells/items/group` 格式。
 - 两版的「配置 → 光环」提供「玩家·增益」和「玩家·减益」。玩家减益有三个固定槽，每槽可选「剩余时间」「最大时间」和「是否玩家施放」。第 N 槽按游戏默认排序取筛选后第 N 个减益，包含仅在姓名板显示的减益。勾选来源时只选玩家或其宠物施放的减益，未勾选时匹配所有来源。混用来源筛选时，不同槽可能命中同一个减益。每项时间占一格，以整数秒记录，缺失为 `0`，永久或达到上限为 `255`。条件与公式使用 `auras.player.harmful.slot1.remainingDuration` 或 `auras.player.harmful.slot1.totalDurationTime`，也可选择第 2、3 槽。Lua 中对应 `auras.player.helpful` 和 `auras.player.harmful`。
 - 永久服队伍页可独立启用“玩家减益1–3”，分别记录每个队员身上玩家或玩家宠物施加的第 1–3 个减益，包含仅显示在姓名板上的光环，顺序由游戏原生默认排序决定，会随光环变化而改变。字段值是初始总时长的整数秒，缺失为 0，永久或超出 255 秒为 255；每个启用项为 40 名队员各占一格，可用于动态单位和队友数量筛选。
@@ -70,8 +77,8 @@ Shigure 是一个 Windows WinForms 桌面程序。它从目标窗口读取 Fuyut
 - “姓名板”页的“施法(倒计时)”开关默认关闭，与“施法技能”独立，正式服和永久服均支持。启用后每个槽位在施法技能数据格之后追加一格（共增加 40 格），提供 `nameplates.<槽位>.施法(倒计时)`，优先读取普通施法，否则读取引导的剩余时间，无施法时为 `0`。模块与实时列统一使用秒，支持一位小数，最大表示 25.5 秒；像素原始值按 ÷10 还原。普通条件、敌人数量及敌人平均血量筛选均支持六种数值比较及公式动态数值，例如用 `> 0` 与 `<= 1` 筛选正在施法且剩余不超过 1 秒的敌人。Lua `nameplates.castCountdown` 和模块依赖快照保存该开关，导入保留已有本地开关；关闭后不生成字段，已有筛选保留但依赖该字段的条件不命中。像素容量仍按 1020 格上限校验。
 - 正式服奇袭的“姓名板”页提供独立“强化锁喉”卡片，默认启用；Lua `nameplates.improvedGarrote` 省略时默认开启，明确 `false` 时关闭，其他专精及永久服不启用。每个姓名板在全部光环及层数字段后追加一格（总计增加 40 格），通过同一原生图标槽输出自己锁喉的 `0=无、1=强化、2=普通`。字段 `nameplates.<槽位>.强化锁喉` 可用于普通条件、敌人数量及敌人平均血量筛选，与 `nameplates.<槽位>.auras.703.value` 的剩余时间独立。开关随配置和模块依赖快照保存，导入保留本地已有开关；本地没有姓名板配置时才采用模块携带的开关。
 - 两个替换纹理位于 `Retail/Interface/ICONS/`：`Ability_Rogue_Garrote.tga`（普通，顶部 RGB `255,255,2`）和 `INV12_Ability_Rogue_Garrote_Empowered.tga`（强化，顶部 RGB `255,255,1`）。来源为 [Clean Icons 12.1.0.69299-V5-1](https://github.com/AcidWeb/Clean-Icons-Mechagnome-Edition/releases/tag/12.1.0.69299-V5-1)，尺寸为 128×128，视觉顶部第 0–3 行的不透明横条为 128×4，横条外内容保持源文件不变。原生 Texture 使用 TOP 锚点铺满色格，仅采样顶部横条内部的 2×2 区域（裁切坐标 63/128、65/128、1/128、3/128），以固定顶点颜色保留色格索引。实际截图颜色、资源覆盖和战斗安全性需在游戏内验证。
-- 打开 Shigure 时的正式服同步及“更新配置”的全量同步会将这两个纹理部署到游戏的 `Interface/ICONS/`（不是 `AddOns`），前提是已设置有效的正式服游戏路径或能检测到对应游戏进程。文件内容相同则跳过复制；启用/暂停切换不会额外触发同步。覆盖已有同名文件前，首次备份为 `<文件名>.shigure-original`，后续更新保留该备份；同步失败会显示具体文件和原因。替换会影响游戏内所有使用这些资源的位置，首次安装或纹理更新后必须**完全退出并重新启动游戏**。如需恢复，退出游戏后移走两个替换 TGA；若有备份，将 `.shigure-original` 文件恢复为原名，再启动游戏。
-- `宏`：编辑界面所选版本插件 `core/classmacros.lua` 中各职业的职业级动态宏、静态宏和特殊宏。动态宏每项占用 40 个团队点名槽位；特殊宏的技能名必须手工填写，不从宏正文解析，生成映射时固定为无目标、无宏条件。
+- 打开 Shigure 时的正式服同步及“更新配置”的全量同步会将这两个纹理部署到游戏的 `Interface/ICONS/`（不是 `AddOns`），前提是已设置有效的正式服游戏路径或能检测到对应游戏进程。文件内容相同则跳过复制；启用/暂停切换不会额外触发同步。覆盖已有同名文件前，首次备份为 `<文件名>.Shigure-original`，后续更新保留该备份；同步失败会显示具体文件和原因。替换会影响游戏内所有使用这些资源的位置，首次安装或纹理更新后必须**完全退出并重新启动游戏**。如需恢复，退出游戏后移走两个替换 TGA；若有备份，将 `.Shigure-original` 文件恢复为原名，再启动游戏。
+- `宏`：编辑界面所选版本在 `Yonaguni/core/{retail|forever}_classmacros.lua` 中各职业的职业级动态宏、静态宏和特殊宏。动态宏每项占用 40 个团队点名槽位；特殊宏的技能名必须手工填写，不从宏正文解析，生成映射时固定为无目标、无宏条件。
 - `模块`：新建、编辑、删除本地模块，维护作者、推荐天赋、匹配条件、动态字段和有序规则。规则支持拖拽、上移、下移、复制与插入。
 - `状态`：分栏显示基础状态、`auras`、`spells` 和模块计算出的动态单位/数值。
 - `队伍`：显示 `group` 中当前队伍成员及扫描字段摘要。
@@ -129,7 +136,7 @@ dotnet run --project .\Shigure.csproj -- --toggle XBUTTON2 --mode switch --logic
 - `click`：每次按下只执行一轮逻辑。
 - `hold`：按住时运行，松开后停止。
 
-程序会直接从当前 EXE 所在目录运行。Retail 文件集中在 `Retail/`（`Fuyutsui/`、`config/`、`keymap/`），Forever 文件集中在 `Forever/`（`Shingen/`、`config/`、`keymap/`）。Fuyutsui 模块位于 `{MyDocuments}/Shigure/module`，Shingen 模块位于 `{MyDocuments}/Shigure/module-Shingen`；UI 缓存位于 `{MyDocuments}/Shigure/cache`。
+程序会直接从当前 EXE 所在目录运行。统一插件源码位于 `Yonaguni/`（游戏内自动识别正式服与无限服，两套职业配置以 `class/retail_*.lua`、`class/forever_*.lua` 区分），运行时数据按版本分置在 `Retail/`（`config/`、`keymap/`、`Interface/Icons/`）和 `Forever/`（`config/`、`keymap/`、`Interface/Icons/`）。正式服模块位于 `{MyDocuments}/Shigure/module`，无限服模块位于 `{MyDocuments}/Shigure/module-Forever`；UI 缓存位于 `{MyDocuments}/Shigure/cache`。
 
 ## 构建
 
@@ -168,8 +175,9 @@ Infrastructure/ Application 应用路径；Game 游戏定位；Addons 插件读�
 Tools/          GameData 数据维护脚本；Maintenance 项目维护脚本
 Packaging/      Windows 打包脚本与清单
 Assets/         应用图标、品牌资源、职业图和专精图
-Retail/         正式服文件：Fuyutsui 插件、config、keymap
-Forever/        永久服文件：Shingen 插件、config、keymap
+Yonaguni/         双版本统一插件源码（自动识别正式服/无限服；class/retail_*.lua 与 class/forever_*.lua 隔离两套配置）
+Retail/         正式服运行时数据：config、keymap、Interface/Icons
+Forever/        无限服运行时数据：config、keymap、Interface/Icons
 wiki/           项目文档与 keymap.md 热键池对照
 ```
 
@@ -180,22 +188,22 @@ wiki/           项目文档与 keymap.md 热键池对照
 ```json
 {
   "profiles": [
-    { "version": "Retail", "addon": "Fuyutsui" },
-    { "version": "Forever", "addon": "Shingen" }
+    { "version": "Retail", "addon": "Yonaguni" },
+    { "version": "Forever", "addon": "Yonaguni" }
   ]
 }
 ```
 
-在通用页为“魔兽世界-正式服”和“魔兽世界-无限服”分别选择游戏程序。实际进程路径与无限服所选路径一致时，运行逻辑使用 `Forever/Shingen/` 的配置、键位和模块；正式服对应 `Retail/Fuyutsui/`。完整路径规范化后忽略大小写比较，不按进程名或目录名称猜测版本。未选择、路径失效、进程路径无法读取或没有匹配窗口时等待游戏。两个版本不能选择同一路径；旧缓存中的路径若冲突，会提示并暂停版本识别和插件部署，直到重新选择。
+在通用页为“魔兽世界-正式服”和“魔兽世界-无限服”分别选择游戏程序。实际进程路径与无限服所选路径一致时，运行逻辑使用 `Forever/` 的配置、键位和无限服模块；正式服对应 `Retail/`。两个客户端均部署同一份 `Yonaguni/` 插件，游戏内自动识别客户端版本并只加载对应前缀的职业配置与宏。完整路径规范化后忽略大小写比较，不按进程名或目录名称猜测版本。未选择、路径失效、进程路径无法读取或没有匹配窗口时等待游戏。两个版本不能选择同一路径；旧缓存中的路径若冲突，会提示并暂停版本识别和插件部署，直到重新选择。
 
 通用页顶部可选择要编辑的版本，选择会保留到下次启动；按“自动”让编辑界面跟随已识别的运行版本。手动切换界面不会改变运行版本，也不会触发部署或重启。切换前如有未保存的配置、宏或模块，先保存或放弃修改；游戏窗口变化仍可切换运行版本。修改 `game_profiles.json` 后重启 Shigure。`dotnet run --project .\Shigure.csproj -- --update-config` 与 `--update-keymap` 会分别为两套插件生成 JSON。
 
 项目中的插件目录是各自版本的权威源。`通用` 页的“更新配置”会读取界面所选版本：
 
-- `Retail/Fuyutsui/class/*.lua` → `Retail/config/*.json`
-- `Retail/Fuyutsui/core/classmacros.lua` → `Retail/keymap/*.json`
-- `Forever/Shingen/class/*.lua` → `Forever/config/*.json`
-- `Forever/Shingen/core/classmacros.lua` → `Forever/keymap/*.json`
+- `Yonaguni/class/retail_*.lua` → `Retail/config/*.json`
+- `Yonaguni/core/retail_classmacros.lua` → `Retail/keymap/*.json`
+- `Yonaguni/class/forever_*.lua` → `Forever/config/*.json`
+- `Yonaguni/core/forever_classmacros.lua` → `Forever/keymap/*.json`
 
 如果运行版本目录的 `config/` 或 `keymap/` 缺失或文件不完整，启动 Shigure 时会先从对应插件源文件自动补齐；新建 `config/` 时也会生成运行时必需的 `common.json`。手动保存或更新时使用界面所选版本，刷新对应模块编辑器的字段/keymap；仅当它也是运行版本时重启运行循环。选择游戏 `.exe` 时检查扩展名和文件是否存在，不限制文件名；现有路径缓存继续使用，重新选择后立即重新检查运行目标。仅选择路径不主动同步；如果因此识别到运行版本变化，则执行正常的版本激活与同步流程。
 
@@ -205,24 +213,24 @@ wiki/           项目文档与 keymap.md 热键池对照
 
 ### 游戏内开关命令
 
-正式服使用 `/fu`（或 `/fuyutsui`），永久服将下列命令前缀换为 `/sh`（或 `/shingen`）。
+正式服与无限服统一使用 `/yonaguni` 命令。
 
 | 功能 | 命令 | 行为 |
 | --- | --- | --- |
-| 爆发开关 | `/fu cd [on\|off\|秒数]` | 不带参数开启 15 秒，`on` 开启 3600 秒，`off` 或非正数关闭 |
-| 次要爆发 | `/fu mcd [on\|off\|秒数]` | 与爆发开关相同，但独立计时；启用时快捷条优先显示绿色及其剩余时间 |
-| 自定义模式 | `/fu custom x` | `x` 为 0–255 的整数，直接输出像素值 `x / 255`，运行时字段读取为整数 `x` |
-| 爆发药水开关 | `/fu potion [on\|off]` | 不带参数切换开关，`on` 开启，`off` 关闭 |
+| 爆发开关 | `/yonaguni cd [on\|off\|秒数]` | 不带参数开启 15 秒，`on` 开启 3600 秒，`off` 或非正数关闭 |
+| 次要爆发 | `/yonaguni mcd [on\|off\|秒数]` | 与爆发开关相同，但独立计时；启用时快捷条优先显示绿色及其剩余时间 |
+| 自定义模式 | `/yonaguni custom x` | `x` 为 0–255 的整数，直接输出像素值 `x / 255`，运行时字段读取为整数 `x` |
+| 爆发药水开关 | `/yonaguni potion [on\|off]` | 不带参数切换开关，`on` 开启，`off` 关闭 |
 
 两种爆发到期都会自动关闭，隐藏快捷条也不影响计时。快捷条进度以 15 秒封顶；次要爆发结束后恢复主爆发的红色进度。点击快捷条仍控制主爆发：左键 15 秒、右键关闭、中键 3600 秒。
 
-配置页“配置开关”中可选择“次要爆发”和“自定义模式”，加入当前职业配置后供模块条件读取。原“AOE开关”“输出模式”及 `/fu aoemode` 已移除，已有模块条件需要改用当前字段。
+配置页“配置开关”中可选择“次要爆发”和“自定义模式”，加入当前职业配置后供模块条件读取。原“AOE开关”“输出模式”及 `aoemode` 命令已移除，已有模块条件需要改用当前字段。
 
 ### 插入法术与插入物品命令
 
-游戏内可使用 `/fu i 技能名称或spellId` 临时写入“插入法术”状态。例如 `/fu i 奥术洪流` 保留按名称查询，`/fu i 232633` 则直接按 spellId 精确读取当前 `Fuyutsui.spellsList` 中的本地序号。该命令只检查 `spellsList`，不检查 `ClassMacros`，也不接受 `target`、`player` 等单位参数；成功后聊天框会显示技能名称、spellId 和本地序号。
+游戏内可使用 `/yonaguni i 技能名称或spellId` 临时写入“插入法术”状态。例如 `/yonaguni i 奥术洪流` 保留按名称查询，`/yonaguni i 232633` 则直接按 spellId 精确读取当前 `Yonaguni.spellsList` 中的本地序号。该命令只检查 `spellsList`，不检查 `ClassMacros`，也不接受 `target`、`player` 等单位参数；成功后聊天框会显示技能名称、spellId 和本地序号。
 
-同样可用 `/fu t 物品名称或itemId` 临时写入“插入物品”状态。例如 `/fu t 鲁莽药水` 按名称查询，`/fu t 241288` 则按 itemId 精确读取当前 `Fuyutsui.itemsList` 中的本地序号。该命令只检查 `itemsList`，不检查 `ClassMacros`；成功后聊天框会显示物品名称、itemId 和本地序号。模块规则中的 `自动插入物品` 会读取该状态并映射到 keymap 中的物品宏。
+同样可用 `/yonaguni t 物品名称或itemId` 临时写入“插入物品”状态。例如 `/yonaguni t 鲁莽药水` 按名称查询，`/yonaguni t 241288` 则按 itemId 精确读取当前 `Yonaguni.itemsList` 中的本地序号。该命令只检查 `itemsList`，不检查 `ClassMacros`；成功后聊天框会显示物品名称、itemId 和本地序号。模块规则中的 `自动插入物品` 会读取该状态并映射到 keymap 中的物品宏。
 
 ### `config` 结构
 
@@ -231,7 +239,7 @@ wiki/           项目文档与 keymap.md 热键池对照
 - `step`：顶部状态行的列索引，支持 `1`～`1020`；旧配置中的特殊值 `"bar"` 仍可读取旧版左侧计数条。
 - `type`：字段类型，支持 `int`、`bool`、`string`。
 
-顶部状态行由 Fuyutsui 绘制，容量按当前专精实际占用分档：默认 510 格，超过 510 升到 765，再超过 765 升到 1020（1020 是上限，再超出则停用姓名板）。每格宽为屏幕宽度除以「当前档位 + 1」。
+顶部状态行由 Yonaguni 绘制，容量按当前专精实际占用分档：默认 510 格，超过 510 升到 765，再超过 765 升到 1020（1020 是上限，再超出则停用姓名板）。每格宽为屏幕宽度除以「当前档位 + 1」。
 
 Shigure 按四套颜色方案解码，红通道是方案序号、绿通道是套内序号、蓝通道 `b` 是该 `step` 的原始值：
 
@@ -342,7 +350,7 @@ Retail 的首领时间轴通过配置页“替换技”后的“时间轴”页�
   "Name": "戒律",
   "Author": "模块作者",
   "RecommendedTalent": "推荐天赋代码或说明",
-  "Version": "1.2.3.0",
+  "Version": "1.2.4.0",
   "Enabled": true,
   "Match": {
     "ClassId": 5,
@@ -415,7 +423,7 @@ Retail 的首领时间轴通过配置页“替换技”后的“时间轴”页�
 
 生成的 `config/*.json` 和运行时状态使用“范围 + spellId + 数值类型”的结构化键；字段节点中的 `displayName`、`spellId`、`scope`、`metric` 和 `spellIds` 仅用于显示及别名解析。多 ID 光环优先使用单值 `spellId`，否则使用最小有效 ID 作为规范键，其余 ID 映射到同一运行时值。普通条件、子条件、动态数值、公式、动态单位和人数统计均持久化 spellId；缺失引用会保留原 ID、显示红色并按不命中处理。
 
-字符串可以使用单引号或双引号。`true/yes/是`、`false/fu/否`、`null/nil/空` 会转换为对应字面量。`&&` 的优先级高于 `||`，支持括号嵌套和 `!(...)` 分组取反，例如 `(生命值 < 50 || 战斗) && !(移动 && 公共冷却 > 1)`。
+字符串可以使用单引号或双引号。`true/yes/是`、`false/no/否`、`null/nil/空` 会转换为对应字面量。`&&` 的优先级高于 `||`，支持括号嵌套和 `!(...)` 分组取反，例如 `(生命值 < 50 || 战斗) && !(移动 && 公共冷却 > 1)`。
 
 完整条件只保存在 `Condition` 中，例如 `主条件 && (条件 1 || 条件 2)`。历史 `SubConditions` 字段被忽略，不会并入条件树；需要的逻辑须手动写入完整条件。技能和光环字段使用 `spells.`、`auras.`，不再识别旧的单数前缀 `spell.`、`aura.`。
 

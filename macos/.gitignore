@@ -1,0 +1,13 @@
+# 构建产物
+.build/
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+
+# xcodegen 生成物（由 project.yml 生成，运行 scripts/bootstrap.sh 重建）
+*.xcodeproj/
+
+# SwiftPM / 编辑器 / 系统
+.swiftpm/
+.DS_Store

@@ -1,0 +1,4775 @@
+﻿{
+  "keymap": "warrior.json",
+  "一键法术": {
+    "1": 202168,
+    "2": 376079,
+    "3": 6544,
+    "4": 97462,
+    "5": 46968,
+    "6": 107570,
+    "7": 384110,
+    "8": 64382,
+    "9": 5246,
+    "10": 385952,
+    "11": 57755,
+    "12": 6673,
+    "13": 1464,
+    "14": 772,
+    "15": 281000,
+    "16": 227847,
+    "17": 436358,
+    "18": 12294,
+    "19": 167105,
+    "20": 845,
+    "21": 7384,
+    "22": 260708,
+    "23": 107574,
+    "24": 190411,
+    "25": 5308,
+    "26": 23881,
+    "27": 184367,
+    "28": 385059,
+    "29": 85288,
+    "30": 6343,
+    "31": 435222,
+    "32": 6572,
+    "33": 23922,
+    "34": 163201,
+    "35": 1269383,
+    "36": 335096,
+    "37": 335100,
+    "38": 228920,
+    "39": 280735,
+    "40": 446035,
+    "41": 20243,
+    "210": 384255,
+    "211": 200749,
+    "212": 28730,
+    "213": 25046,
+    "214": 50613,
+    "215": 69179,
+    "216": 80483,
+    "217": 129597,
+    "218": 155145,
+    "219": 202719,
+    "220": 232633,
+    "221": 20594,
+    "222": 58984,
+    "223": 26297,
+    "224": 20572,
+    "225": 33697,
+    "226": 33702,
+    "227": 20549,
+    "228": 59752,
+    "229": 7744,
+    "230": 20589,
+    "231": 68992,
+    "232": 69070,
+    "233": 69041,
+    "234": 256948,
+    "235": 255647,
+    "236": 274738,
+    "237": 265221,
+    "238": 255654,
+    "239": 255723,
+    "240": 260364,
+    "241": 312411,
+    "242": 291944,
+    "243": 107079,
+    "244": 28880,
+    "245": 59542,
+    "246": 59543,
+    "247": 59544,
+    "248": 59545,
+    "249": 59547,
+    "250": 121093,
+    "251": 287712,
+    "252": 312924,
+    "253": 368970,
+    "254": 357214,
+    "255": 436344
+  },
+  "一键物品": {
+    "1": 241288,
+    "2": 241289,
+    "3": 241300,
+    "4": 241301,
+    "5": 241304,
+    "6": 241305,
+    "7": 241308,
+    "8": 241309,
+    "9": 245897,
+    "10": 245898,
+    "11": 245902,
+    "12": 245903,
+    "13": 245916,
+    "14": 245917,
+    "15": 245918,
+    "16": 245919,
+    "17": 271883,
+    "18": 271884
+  },
+  "1": {
+    "队伍类型": {
+      "step": 4,
+      "type": "int",
+      "category": "状态"
+    },
+    "英雄天赋": {
+      "step": 5,
+      "type": "int",
+      "category": "状态"
+    },
+    "死亡": {
+      "step": 6,
+      "type": "bool",
+      "category": "状态"
+    },
+    "骑乘": {
+      "step": 7,
+      "type": "bool",
+      "category": "状态"
+    },
+    "聊天输入": {
+      "step": 8,
+      "type": "bool",
+      "category": "状态"
+    },
+    "饮水": {
+      "step": 9,
+      "type": "bool",
+      "category": "状态"
+    },
+    "上马读条": {
+      "step": 10,
+      "type": "bool",
+      "category": "状态"
+    },
+    "一键辅助": {
+      "step": 11,
+      "type": "int",
+      "category": "状态"
+    },
+    "插入法术": {
+      "step": 12,
+      "type": "int",
+      "category": "状态"
+    },
+    "插入物品": {
+      "step": 13,
+      "type": "int",
+      "category": "状态"
+    },
+    "战斗时间": {
+      "step": 14,
+      "type": "int",
+      "category": "状态"
+    },
+    "移动": {
+      "step": 15,
+      "type": "bool",
+      "category": "状态"
+    },
+    "施法(正计时)": {
+      "step": 16,
+      "type": "deciseconds",
+      "category": "状态"
+    },
+    "施法(倒计时)": {
+      "step": 17,
+      "type": "deciseconds",
+      "category": "状态"
+    },
+    "生命值": {
+      "step": 18,
+      "type": "int",
+      "category": "状态"
+    },
+    "队伍人数": {
+      "step": 19,
+      "type": "int",
+      "category": "状态"
+    },
+    "英勇打击": {
+      "step": 20,
+      "type": "int",
+      "category": "特殊"
+    },
+    "计时器": {
+      "step": 21,
+      "type": "int",
+      "category": "特殊"
+    },
+    "怒气值": {
+      "step": 22,
+      "type": "int",
+      "category": "能量"
+    },
+    "地图": {
+      "step": 23,
+      "type": "int",
+      "category": "区域",
+      "pixelFormat": "rgb24",
+      "payloadStep": 24
+    },
+    "地下城": {
+      "step": 25,
+      "type": "int",
+      "category": "区域"
+    },
+    "团队副本": {
+      "step": 26,
+      "type": "int",
+      "category": "区域"
+    },
+    "副本难度": {
+      "step": 27,
+      "type": "int",
+      "category": "区域"
+    },
+    "首领战": {
+      "step": 28,
+      "type": "int",
+      "category": "区域",
+      "pixelFormat": "rgb24",
+      "payloadStep": 29
+    },
+    "首领战难度": {
+      "step": 30,
+      "type": "int",
+      "category": "区域"
+    },
+    "大秘境层数": {
+      "step": 31,
+      "type": "int",
+      "category": "区域"
+    },
+    "大秘境时间(分)": {
+      "step": 32,
+      "type": "int",
+      "category": "区域"
+    },
+    "大秘境时间(秒)": {
+      "step": 33,
+      "type": "int",
+      "category": "区域"
+    },
+    "爆发开关": {
+      "step": 34,
+      "type": "int",
+      "category": "配置开关"
+    },
+    "自定义模式": {
+      "step": 35,
+      "type": "int",
+      "category": "配置开关"
+    },
+    "次要爆发": {
+      "step": 36,
+      "type": "int",
+      "category": "配置开关"
+    },
+    "爆发药水开关": {
+      "step": 37,
+      "type": "int",
+      "category": "配置开关"
+    },
+    "目标施法技能": {
+      "step": 38,
+      "type": "int",
+      "category": "目标",
+      "pixelFormat": "rgb24",
+      "payloadStep": 39
+    },
+    "目标生命值": {
+      "step": 40,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标施法(倒计时)": {
+      "step": 41,
+      "type": "deciseconds",
+      "category": "目标"
+    },
+    "目标施法(正计时)": {
+      "step": 42,
+      "type": "deciseconds",
+      "category": "目标"
+    },
+    "目标施法可打断": {
+      "step": 43,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标引导": {
+      "step": 44,
+      "type": "deciseconds",
+      "category": "目标"
+    },
+    "目标引导可打断": {
+      "step": 45,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标距离": {
+      "step": 46,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标单位": {
+      "step": 47,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标的目标单位": {
+      "step": 48,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标可攻击": {
+      "step": 49,
+      "type": "bool",
+      "category": "目标"
+    },
+    "目标可协助": {
+      "step": 50,
+      "type": "bool",
+      "category": "目标"
+    },
+    "目标存活": {
+      "step": 51,
+      "type": "bool",
+      "category": "目标"
+    },
+    "焦点施法技能": {
+      "step": 52,
+      "type": "int",
+      "category": "焦点",
+      "pixelFormat": "rgb24",
+      "payloadStep": 53
+    },
+    "焦点施法(倒计时)": {
+      "step": 54,
+      "type": "deciseconds",
+      "category": "焦点"
+    },
+    "焦点施法(正计时)": {
+      "step": 55,
+      "type": "deciseconds",
+      "category": "焦点"
+    },
+    "焦点施法可打断": {
+      "step": 56,
+      "type": "int",
+      "category": "焦点"
+    },
+    "焦点引导": {
+      "step": 57,
+      "type": "deciseconds",
+      "category": "焦点"
+    },
+    "焦点引导可打断": {
+      "step": 58,
+      "type": "int",
+      "category": "焦点"
+    },
+    "焦点距离": {
+      "step": 59,
+      "type": "int",
+      "category": "焦点"
+    },
+    "焦点单位": {
+      "step": 60,
+      "type": "int",
+      "category": "焦点"
+    },
+    "焦点可攻击": {
+      "step": 61,
+      "type": "bool",
+      "category": "焦点"
+    },
+    "焦点可协助": {
+      "step": 62,
+      "type": "bool",
+      "category": "焦点"
+    },
+    "焦点存活": {
+      "step": 63,
+      "type": "bool",
+      "category": "焦点"
+    },
+    "鼠标驱散类型": {
+      "step": 64,
+      "type": "int",
+      "category": "鼠标"
+    },
+    "鼠标生命值": {
+      "step": 65,
+      "type": "int",
+      "category": "鼠标"
+    },
+    "鼠标距离": {
+      "step": 66,
+      "type": "int",
+      "category": "鼠标"
+    },
+    "鼠标施法(倒计时)": {
+      "step": 67,
+      "type": "deciseconds",
+      "category": "鼠标"
+    },
+    "鼠标施法(正计时)": {
+      "step": 68,
+      "type": "deciseconds",
+      "category": "鼠标"
+    },
+    "鼠标施法可打断": {
+      "step": 69,
+      "type": "int",
+      "category": "鼠标"
+    },
+    "鼠标引导": {
+      "step": 70,
+      "type": "deciseconds",
+      "category": "鼠标"
+    },
+    "鼠标引导可打断": {
+      "step": 71,
+      "type": "int",
+      "category": "鼠标"
+    },
+    "鼠标单位": {
+      "step": 72,
+      "type": "int",
+      "category": "鼠标"
+    },
+    "鼠标可攻击": {
+      "step": 73,
+      "type": "bool",
+      "category": "鼠标"
+    },
+    "鼠标可协助": {
+      "step": 74,
+      "type": "bool",
+      "category": "鼠标"
+    },
+    "鼠标存活": {
+      "step": 75,
+      "type": "bool",
+      "category": "鼠标"
+    },
+    "首领1可攻击": {
+      "step": 76,
+      "type": "bool",
+      "category": "首领1"
+    },
+    "首领1可协助": {
+      "step": 77,
+      "type": "bool",
+      "category": "首领1"
+    },
+    "首领1存活": {
+      "step": 78,
+      "type": "bool",
+      "category": "首领1"
+    },
+    "首领2可攻击": {
+      "step": 79,
+      "type": "bool",
+      "category": "首领2"
+    },
+    "首领2可协助": {
+      "step": 80,
+      "type": "bool",
+      "category": "首领2"
+    },
+    "首领2存活": {
+      "step": 81,
+      "type": "bool",
+      "category": "首领2"
+    },
+    "首领3可攻击": {
+      "step": 82,
+      "type": "bool",
+      "category": "首领3"
+    },
+    "首领3可协助": {
+      "step": 83,
+      "type": "bool",
+      "category": "首领3"
+    },
+    "首领3存活": {
+      "step": 84,
+      "type": "bool",
+      "category": "首领3"
+    },
+    "首领4可攻击": {
+      "step": 85,
+      "type": "bool",
+      "category": "首领4"
+    },
+    "首领4可协助": {
+      "step": 86,
+      "type": "bool",
+      "category": "首领4"
+    },
+    "首领4存活": {
+      "step": 87,
+      "type": "bool",
+      "category": "首领4"
+    },
+    "首领5可攻击": {
+      "step": 88,
+      "type": "bool",
+      "category": "首领5"
+    },
+    "首领5可协助": {
+      "step": 89,
+      "type": "bool",
+      "category": "首领5"
+    },
+    "首领5存活": {
+      "step": 90,
+      "type": "bool",
+      "category": "首领5"
+    },
+    "时间轴1技能ID": {
+      "step": 151,
+      "type": "int",
+      "category": "时间轴",
+      "pixelFormat": "rgb24",
+      "payloadStep": 152
+    },
+    "时间轴1剩余时间": {
+      "step": 153,
+      "type": "deciseconds",
+      "category": "时间轴"
+    },
+    "时间轴2技能ID": {
+      "step": 154,
+      "type": "int",
+      "category": "时间轴",
+      "pixelFormat": "rgb24",
+      "payloadStep": 155
+    },
+    "时间轴2剩余时间": {
+      "step": 156,
+      "type": "deciseconds",
+      "category": "时间轴"
+    },
+    "时间轴3技能ID": {
+      "step": 157,
+      "type": "int",
+      "category": "时间轴",
+      "pixelFormat": "rgb24",
+      "payloadStep": 158
+    },
+    "时间轴3剩余时间": {
+      "step": 159,
+      "type": "deciseconds",
+      "category": "时间轴"
+    },
+    "时间轴4技能ID": {
+      "step": 160,
+      "type": "int",
+      "category": "时间轴",
+      "pixelFormat": "rgb24",
+      "payloadStep": 161
+    },
+    "时间轴4剩余时间": {
+      "step": 162,
+      "type": "deciseconds",
+      "category": "时间轴"
+    },
+    "时间轴5技能ID": {
+      "step": 163,
+      "type": "int",
+      "category": "时间轴",
+      "pixelFormat": "rgb24",
+      "payloadStep": 164
+    },
+    "时间轴5剩余时间": {
+      "step": 165,
+      "type": "deciseconds",
+      "category": "时间轴"
+    },
+    "鲁莽药水": {
+      "step": 166,
+      "type": "int",
+      "category": "物品",
+      "itemId": 241288,
+      "isEquipped": false
+    },
+    "装备.1.itemId": {
+      "step": 167,
+      "type": "int",
+      "category": "装备",
+      "displayName": "头部(1) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 168
+    },
+    "装备.1.cooldown": {
+      "step": 169,
+      "type": "int",
+      "category": "装备",
+      "displayName": "头部(1) / 冷却"
+    },
+    "装备.1.itemType": {
+      "step": 170,
+      "type": "int",
+      "category": "装备",
+      "displayName": "头部(1) / 类型"
+    },
+    "装备.1.itemSubType": {
+      "step": 171,
+      "type": "int",
+      "category": "装备",
+      "displayName": "头部(1) / 子类型"
+    },
+    "装备.1.setID": {
+      "step": 172,
+      "type": "int",
+      "category": "装备",
+      "displayName": "头部(1) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 173
+    },
+    "装备.2.itemId": {
+      "step": 174,
+      "type": "int",
+      "category": "装备",
+      "displayName": "颈部(2) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 175
+    },
+    "装备.2.cooldown": {
+      "step": 176,
+      "type": "int",
+      "category": "装备",
+      "displayName": "颈部(2) / 冷却"
+    },
+    "装备.2.itemType": {
+      "step": 177,
+      "type": "int",
+      "category": "装备",
+      "displayName": "颈部(2) / 类型"
+    },
+    "装备.2.itemSubType": {
+      "step": 178,
+      "type": "int",
+      "category": "装备",
+      "displayName": "颈部(2) / 子类型"
+    },
+    "装备.2.setID": {
+      "step": 179,
+      "type": "int",
+      "category": "装备",
+      "displayName": "颈部(2) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 180
+    },
+    "装备.3.itemId": {
+      "step": 181,
+      "type": "int",
+      "category": "装备",
+      "displayName": "肩部(3) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 182
+    },
+    "装备.3.cooldown": {
+      "step": 183,
+      "type": "int",
+      "category": "装备",
+      "displayName": "肩部(3) / 冷却"
+    },
+    "装备.3.itemType": {
+      "step": 184,
+      "type": "int",
+      "category": "装备",
+      "displayName": "肩部(3) / 类型"
+    },
+    "装备.3.itemSubType": {
+      "step": 185,
+      "type": "int",
+      "category": "装备",
+      "displayName": "肩部(3) / 子类型"
+    },
+    "装备.3.setID": {
+      "step": 186,
+      "type": "int",
+      "category": "装备",
+      "displayName": "肩部(3) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 187
+    },
+    "装备.4.itemId": {
+      "step": 188,
+      "type": "int",
+      "category": "装备",
+      "displayName": "衬衣(4) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 189
+    },
+    "装备.4.cooldown": {
+      "step": 190,
+      "type": "int",
+      "category": "装备",
+      "displayName": "衬衣(4) / 冷却"
+    },
+    "装备.4.itemType": {
+      "step": 191,
+      "type": "int",
+      "category": "装备",
+      "displayName": "衬衣(4) / 类型"
+    },
+    "装备.4.itemSubType": {
+      "step": 192,
+      "type": "int",
+      "category": "装备",
+      "displayName": "衬衣(4) / 子类型"
+    },
+    "装备.4.setID": {
+      "step": 193,
+      "type": "int",
+      "category": "装备",
+      "displayName": "衬衣(4) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 194
+    },
+    "装备.5.itemId": {
+      "step": 195,
+      "type": "int",
+      "category": "装备",
+      "displayName": "胸部(5) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 196
+    },
+    "装备.5.cooldown": {
+      "step": 197,
+      "type": "int",
+      "category": "装备",
+      "displayName": "胸部(5) / 冷却"
+    },
+    "装备.5.itemType": {
+      "step": 198,
+      "type": "int",
+      "category": "装备",
+      "displayName": "胸部(5) / 类型"
+    },
+    "装备.5.itemSubType": {
+      "step": 199,
+      "type": "int",
+      "category": "装备",
+      "displayName": "胸部(5) / 子类型"
+    },
+    "装备.5.setID": {
+      "step": 200,
+      "type": "int",
+      "category": "装备",
+      "displayName": "胸部(5) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 201
+    },
+    "装备.6.itemId": {
+      "step": 202,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腰部(6) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 203
+    },
+    "装备.6.cooldown": {
+      "step": 204,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腰部(6) / 冷却"
+    },
+    "装备.6.itemType": {
+      "step": 205,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腰部(6) / 类型"
+    },
+    "装备.6.itemSubType": {
+      "step": 206,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腰部(6) / 子类型"
+    },
+    "装备.6.setID": {
+      "step": 207,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腰部(6) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 208
+    },
+    "装备.7.itemId": {
+      "step": 209,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腿部(7) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 210
+    },
+    "装备.7.cooldown": {
+      "step": 211,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腿部(7) / 冷却"
+    },
+    "装备.7.itemType": {
+      "step": 212,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腿部(7) / 类型"
+    },
+    "装备.7.itemSubType": {
+      "step": 213,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腿部(7) / 子类型"
+    },
+    "装备.7.setID": {
+      "step": 214,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腿部(7) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 215
+    },
+    "装备.8.itemId": {
+      "step": 216,
+      "type": "int",
+      "category": "装备",
+      "displayName": "脚部(8) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 217
+    },
+    "装备.8.cooldown": {
+      "step": 218,
+      "type": "int",
+      "category": "装备",
+      "displayName": "脚部(8) / 冷却"
+    },
+    "装备.8.itemType": {
+      "step": 219,
+      "type": "int",
+      "category": "装备",
+      "displayName": "脚部(8) / 类型"
+    },
+    "装备.8.itemSubType": {
+      "step": 220,
+      "type": "int",
+      "category": "装备",
+      "displayName": "脚部(8) / 子类型"
+    },
+    "装备.8.setID": {
+      "step": 221,
+      "type": "int",
+      "category": "装备",
+      "displayName": "脚部(8) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 222
+    },
+    "装备.9.itemId": {
+      "step": 223,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手腕(9) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 224
+    },
+    "装备.9.cooldown": {
+      "step": 225,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手腕(9) / 冷却"
+    },
+    "装备.9.itemType": {
+      "step": 226,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手腕(9) / 类型"
+    },
+    "装备.9.itemSubType": {
+      "step": 227,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手腕(9) / 子类型"
+    },
+    "装备.9.setID": {
+      "step": 228,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手腕(9) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 229
+    },
+    "装备.10.itemId": {
+      "step": 230,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手(10) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 231
+    },
+    "装备.10.cooldown": {
+      "step": 232,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手(10) / 冷却"
+    },
+    "装备.10.itemType": {
+      "step": 233,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手(10) / 类型"
+    },
+    "装备.10.itemSubType": {
+      "step": 234,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手(10) / 子类型"
+    },
+    "装备.10.setID": {
+      "step": 235,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手(10) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 236
+    },
+    "装备.11.itemId": {
+      "step": 237,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指1(11) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 238
+    },
+    "装备.11.cooldown": {
+      "step": 239,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指1(11) / 冷却"
+    },
+    "装备.11.itemType": {
+      "step": 240,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指1(11) / 类型"
+    },
+    "装备.11.itemSubType": {
+      "step": 241,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指1(11) / 子类型"
+    },
+    "装备.11.setID": {
+      "step": 242,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指1(11) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 243
+    },
+    "装备.12.itemId": {
+      "step": 244,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指2(12) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 245
+    },
+    "装备.12.cooldown": {
+      "step": 246,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指2(12) / 冷却"
+    },
+    "装备.12.itemType": {
+      "step": 247,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指2(12) / 类型"
+    },
+    "装备.12.itemSubType": {
+      "step": 248,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指2(12) / 子类型"
+    },
+    "装备.12.setID": {
+      "step": 249,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指2(12) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 250
+    },
+    "装备.13.itemId": {
+      "step": 251,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品1(13) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 252
+    },
+    "装备.13.cooldown": {
+      "step": 253,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品1(13) / 冷却"
+    },
+    "装备.13.itemType": {
+      "step": 254,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品1(13) / 类型"
+    },
+    "装备.13.itemSubType": {
+      "step": 255,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品1(13) / 子类型"
+    },
+    "装备.13.setID": {
+      "step": 256,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品1(13) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 257
+    },
+    "装备.14.itemId": {
+      "step": 258,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品2(14) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 259
+    },
+    "装备.14.cooldown": {
+      "step": 260,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品2(14) / 冷却"
+    },
+    "装备.14.itemType": {
+      "step": 261,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品2(14) / 类型"
+    },
+    "装备.14.itemSubType": {
+      "step": 262,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品2(14) / 子类型"
+    },
+    "装备.14.setID": {
+      "step": 263,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品2(14) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 264
+    },
+    "装备.15.itemId": {
+      "step": 265,
+      "type": "int",
+      "category": "装备",
+      "displayName": "背部(15) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 266
+    },
+    "装备.15.cooldown": {
+      "step": 267,
+      "type": "int",
+      "category": "装备",
+      "displayName": "背部(15) / 冷却"
+    },
+    "装备.15.itemType": {
+      "step": 268,
+      "type": "int",
+      "category": "装备",
+      "displayName": "背部(15) / 类型"
+    },
+    "装备.15.itemSubType": {
+      "step": 269,
+      "type": "int",
+      "category": "装备",
+      "displayName": "背部(15) / 子类型"
+    },
+    "装备.15.setID": {
+      "step": 270,
+      "type": "int",
+      "category": "装备",
+      "displayName": "背部(15) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 271
+    },
+    "装备.16.itemId": {
+      "step": 272,
+      "type": "int",
+      "category": "装备",
+      "displayName": "主手(16) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 273
+    },
+    "装备.16.cooldown": {
+      "step": 274,
+      "type": "int",
+      "category": "装备",
+      "displayName": "主手(16) / 冷却"
+    },
+    "装备.16.itemType": {
+      "step": 275,
+      "type": "int",
+      "category": "装备",
+      "displayName": "主手(16) / 类型"
+    },
+    "装备.16.itemSubType": {
+      "step": 276,
+      "type": "int",
+      "category": "装备",
+      "displayName": "主手(16) / 子类型"
+    },
+    "装备.16.setID": {
+      "step": 277,
+      "type": "int",
+      "category": "装备",
+      "displayName": "主手(16) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 278
+    },
+    "装备.16.enchantInfo": {
+      "step": 279,
+      "type": "int",
+      "category": "装备",
+      "displayName": "主手(16) / 临时附魔",
+      "pixelFormat": "rgb24",
+      "payloadStep": 280
+    },
+    "装备.17.itemId": {
+      "step": 281,
+      "type": "int",
+      "category": "装备",
+      "displayName": "副手(17) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 282
+    },
+    "装备.17.cooldown": {
+      "step": 283,
+      "type": "int",
+      "category": "装备",
+      "displayName": "副手(17) / 冷却"
+    },
+    "装备.17.itemType": {
+      "step": 284,
+      "type": "int",
+      "category": "装备",
+      "displayName": "副手(17) / 类型"
+    },
+    "装备.17.itemSubType": {
+      "step": 285,
+      "type": "int",
+      "category": "装备",
+      "displayName": "副手(17) / 子类型"
+    },
+    "装备.17.setID": {
+      "step": 286,
+      "type": "int",
+      "category": "装备",
+      "displayName": "副手(17) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 287
+    },
+    "装备.17.enchantInfo": {
+      "step": 288,
+      "type": "int",
+      "category": "装备",
+      "displayName": "副手(17) / 临时附魔",
+      "pixelFormat": "rgb24",
+      "payloadStep": 289
+    },
+    "装备.18.itemId": {
+      "step": 290,
+      "type": "int",
+      "category": "装备",
+      "displayName": "远程(18) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 291
+    },
+    "装备.18.cooldown": {
+      "step": 292,
+      "type": "int",
+      "category": "装备",
+      "displayName": "远程(18) / 冷却"
+    },
+    "装备.18.itemType": {
+      "step": 293,
+      "type": "int",
+      "category": "装备",
+      "displayName": "远程(18) / 类型"
+    },
+    "装备.18.itemSubType": {
+      "step": 294,
+      "type": "int",
+      "category": "装备",
+      "displayName": "远程(18) / 子类型"
+    },
+    "装备.18.setID": {
+      "step": 295,
+      "type": "int",
+      "category": "装备",
+      "displayName": "远程(18) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 296
+    },
+    "装备.19.itemId": {
+      "step": 297,
+      "type": "int",
+      "category": "装备",
+      "displayName": "战袍(19) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 298
+    },
+    "装备.19.cooldown": {
+      "step": 299,
+      "type": "int",
+      "category": "装备",
+      "displayName": "战袍(19) / 冷却"
+    },
+    "装备.19.itemType": {
+      "step": 300,
+      "type": "int",
+      "category": "装备",
+      "displayName": "战袍(19) / 类型"
+    },
+    "装备.19.itemSubType": {
+      "step": 301,
+      "type": "int",
+      "category": "装备",
+      "displayName": "战袍(19) / 子类型"
+    },
+    "装备.19.setID": {
+      "step": 302,
+      "type": "int",
+      "category": "装备",
+      "displayName": "战袍(19) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 303
+    },
+    "traits.count": {
+      "step": 304,
+      "type": "int",
+      "category": "天赋",
+      "displayName": "天赋总数"
+    },
+    "traits.spent.1": {
+      "step": 305,
+      "type": "int",
+      "category": "天赋",
+      "displayName": "通用天赋花费"
+    },
+    "traits.spent.2": {
+      "step": 306,
+      "type": "int",
+      "category": "天赋",
+      "displayName": "专精天赋花费"
+    },
+    "traits": {
+      "start": 304,
+      "spent": true,
+      "ranks": true,
+      "treeCount": 2,
+      "hasClassCount": true
+    },
+    "auras": {
+      "player.107574.value": {
+        "step": 91,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "天神下凡",
+        "spellId": 107574,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          107574
+        ]
+      },
+      "player.52437.value": {
+        "step": 92,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "猝死",
+        "spellId": 52437,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          52437
+        ]
+      },
+      "player.52437.apps": {
+        "step": 93,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "猝死层数",
+        "spellId": 52437,
+        "scope": "player",
+        "metric": "apps",
+        "spellIds": [
+          52437
+        ]
+      },
+      "player.228920.value": {
+        "step": 94,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "破坏者",
+        "spellId": 228920,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          228920
+        ]
+      },
+      "player.334783.value": {
+        "step": 95,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "间接伤害",
+        "spellId": 334783,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          334783
+        ]
+      },
+      "player.334783.apps": {
+        "step": 96,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "间接伤害层数",
+        "spellId": 334783,
+        "scope": "player",
+        "metric": "apps",
+        "spellIds": [
+          334783
+        ]
+      },
+      "player.440989.value": {
+        "step": 97,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "巨人神力",
+        "spellId": 440989,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          440989
+        ]
+      },
+      "player.440989.apps": {
+        "step": 98,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "巨人神力层数",
+        "spellId": 440989,
+        "scope": "player",
+        "metric": "apps",
+        "spellIds": [
+          440989
+        ]
+      },
+      "player.386633.value": {
+        "step": 99,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "刽子手的精准",
+        "spellId": 386633,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          386633
+        ]
+      },
+      "player.386633.apps": {
+        "step": 100,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "刽子手的精准层数",
+        "spellId": 386633,
+        "scope": "player",
+        "metric": "apps",
+        "spellIds": [
+          386633
+        ]
+      },
+      "player.1292058.value": {
+        "step": 101,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "英勇之力",
+        "spellId": 1292058,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          1292058
+        ]
+      },
+      "player.1292058.apps": {
+        "step": 102,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "英勇之力层数",
+        "spellId": 1292058,
+        "scope": "player",
+        "metric": "apps",
+        "spellIds": [
+          1292058
+        ]
+      },
+      "player.1269394.value": {
+        "step": 103,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "战争大师",
+        "spellId": 1269394,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          1269394
+        ]
+      },
+      "player.1269394.apps": {
+        "step": 104,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "战争大师层数",
+        "spellId": 1269394,
+        "scope": "player",
+        "metric": "apps",
+        "spellIds": [
+          1269394
+        ]
+      },
+      "player.260708.value": {
+        "step": 105,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "横扫攻击",
+        "spellId": 260708,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          260708
+        ]
+      },
+      "player.260708.apps": {
+        "step": 106,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "横扫攻击层数",
+        "spellId": 260708,
+        "scope": "player",
+        "metric": "apps",
+        "spellIds": [
+          260708
+        ]
+      },
+      "player.1261189.value": {
+        "step": 107,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "粉碎连击",
+        "spellId": 1261189,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          1261189
+        ]
+      },
+      "player.1261189.apps": {
+        "step": 108,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "粉碎连击层数",
+        "spellId": 1261189,
+        "scope": "player",
+        "metric": "apps",
+        "spellIds": [
+          1261189
+        ]
+      },
+      "player.456120.value": {
+        "step": 109,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "趁虚而入",
+        "spellId": 456120,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          456120
+        ]
+      },
+      "player.456120.apps": {
+        "step": 110,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "趁虚而入层数",
+        "spellId": 456120,
+        "scope": "player",
+        "metric": "apps",
+        "spellIds": [
+          456120
+        ]
+      },
+      "player.445606.value": {
+        "step": 111,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "殒命在即",
+        "spellId": 445606,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          445606
+        ]
+      },
+      "player.445606.apps": {
+        "step": 112,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "殒命在即层数",
+        "spellId": 445606,
+        "scope": "player",
+        "metric": "apps",
+        "spellIds": [
+          445606
+        ]
+      },
+      "player.445584.value": {
+        "step": 113,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "处刑者",
+        "spellId": 445584,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          445584
+        ]
+      },
+      "player.445584.apps": {
+        "step": 114,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "处刑者层数",
+        "spellId": 445584,
+        "scope": "player",
+        "metric": "apps",
+        "spellIds": [
+          445584
+        ]
+      },
+      "player.316440.value": {
+        "step": 115,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "武技神威",
+        "spellId": 316440,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          316440
+        ]
+      },
+      "player.316440.apps": {
+        "step": 116,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "武技神威层数",
+        "spellId": 316440,
+        "scope": "player",
+        "metric": "apps",
+        "spellIds": [
+          316440
+        ]
+      },
+      "player.446035.value": {
+        "step": 117,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "剑刃风暴",
+        "spellId": 446035,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          446035
+        ]
+      },
+      "target.harmful.388539.value": {
+        "step": 118,
+        "type": "int",
+        "category": "目标减益",
+        "displayName": "撕裂",
+        "spellId": 388539,
+        "scope": "target.harmful",
+        "metric": "value",
+        "spellIds": [
+          388539
+        ]
+      },
+      "target.harmful.208086.value": {
+        "step": 119,
+        "type": "int",
+        "category": "目标减益",
+        "displayName": "巨人打击",
+        "spellId": 208086,
+        "scope": "target.harmful",
+        "metric": "value",
+        "spellIds": [
+          208086
+        ]
+      },
+      "target.harmful.262115.value": {
+        "step": 120,
+        "type": "int",
+        "category": "目标减益",
+        "displayName": "重伤",
+        "spellId": 262115,
+        "scope": "target.harmful",
+        "metric": "value",
+        "spellIds": [
+          262115
+        ]
+      },
+      "target.harmful.447513.value": {
+        "step": 121,
+        "type": "int",
+        "category": "目标减益",
+        "displayName": "崩毁",
+        "spellId": 447513,
+        "scope": "target.harmful",
+        "metric": "value",
+        "spellIds": [
+          447513
+        ]
+      },
+      "target.harmful.447513.apps": {
+        "step": 122,
+        "type": "int",
+        "category": "目标减益",
+        "displayName": "崩毁层数",
+        "spellId": 447513,
+        "scope": "target.harmful",
+        "metric": "apps",
+        "spellIds": [
+          447513
+        ]
+      },
+      "focus.harmful.388539.value": {
+        "step": 123,
+        "type": "int",
+        "category": "焦点减益",
+        "displayName": "撕裂",
+        "spellId": 388539,
+        "scope": "focus.harmful",
+        "metric": "value",
+        "spellIds": [
+          388539
+        ]
+      },
+      "focus.harmful.208086.value": {
+        "step": 124,
+        "type": "int",
+        "category": "焦点减益",
+        "displayName": "巨人打击",
+        "spellId": 208086,
+        "scope": "focus.harmful",
+        "metric": "value",
+        "spellIds": [
+          208086
+        ]
+      },
+      "focus.harmful.262115.value": {
+        "step": 125,
+        "type": "int",
+        "category": "焦点减益",
+        "displayName": "重伤",
+        "spellId": 262115,
+        "scope": "focus.harmful",
+        "metric": "value",
+        "spellIds": [
+          262115
+        ]
+      },
+      "focus.harmful.447513.value": {
+        "step": 126,
+        "type": "int",
+        "category": "焦点减益",
+        "displayName": "崩毁",
+        "spellId": 447513,
+        "scope": "focus.harmful",
+        "metric": "value",
+        "spellIds": [
+          447513
+        ]
+      },
+      "focus.harmful.447513.apps": {
+        "step": 127,
+        "type": "int",
+        "category": "焦点减益",
+        "displayName": "崩毁层数",
+        "spellId": 447513,
+        "scope": "focus.harmful",
+        "metric": "apps",
+        "spellIds": [
+          447513
+        ]
+      }
+    },
+    "spells": {
+      "202168.cooldown": {
+        "step": 128,
+        "type": "int",
+        "displayName": "胜利在望",
+        "spellId": 202168,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "376079.cooldown": {
+        "step": 129,
+        "type": "int",
+        "displayName": "勇士之矛",
+        "spellId": 376079,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "6544.cooldown": {
+        "step": 130,
+        "type": "int",
+        "displayName": "英勇飞跃",
+        "spellId": 6544,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "97462.cooldown": {
+        "step": 131,
+        "type": "int",
+        "displayName": "集结呐喊",
+        "spellId": 97462,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "46968.cooldown": {
+        "step": 132,
+        "type": "int",
+        "displayName": "震荡波",
+        "spellId": 46968,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "107570.cooldown": {
+        "step": 133,
+        "type": "int",
+        "displayName": "风暴之锤",
+        "spellId": 107570,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "384110.cooldown": {
+        "step": 134,
+        "type": "int",
+        "displayName": "破裂投掷",
+        "spellId": 384110,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "64382.cooldown": {
+        "step": 135,
+        "type": "int",
+        "displayName": "碎裂投掷",
+        "spellId": 64382,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "5246.cooldown": {
+        "step": 136,
+        "type": "int",
+        "displayName": "破胆怒吼",
+        "spellId": 5246,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "7384.cooldown": {
+        "step": 137,
+        "type": "int",
+        "displayName": "压制",
+        "spellId": 7384,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "7384.chargeCooldown": {
+        "step": 138,
+        "type": "int",
+        "displayName": "压制充能",
+        "spellId": 7384,
+        "metric": "chargeCooldown",
+        "displayType": "充能"
+      },
+      "7384.count": {
+        "step": 139,
+        "type": "int",
+        "displayName": "压制层数",
+        "spellId": 7384,
+        "metric": "count",
+        "displayType": "充能层数"
+      },
+      "163201.cooldown": {
+        "step": 140,
+        "type": "int",
+        "displayName": "斩杀",
+        "spellId": 163201,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "845.cooldown": {
+        "step": 141,
+        "type": "int",
+        "displayName": "顺劈斩",
+        "spellId": 845,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "12294.cooldown": {
+        "step": 142,
+        "type": "int",
+        "displayName": "致死打击",
+        "spellId": 12294,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "167105.cooldown": {
+        "step": 143,
+        "type": "int",
+        "displayName": "巨人打击",
+        "spellId": 167105,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "436358.cooldown": {
+        "step": 144,
+        "type": "int",
+        "displayName": "崩摧",
+        "spellId": 436358,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "6552.cooldown": {
+        "step": 145,
+        "type": "int",
+        "displayName": "拳击",
+        "spellId": 6552,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "118038.cooldown": {
+        "step": 146,
+        "type": "int",
+        "displayName": "剑在人在",
+        "spellId": 118038,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "107574.cooldown": {
+        "step": 147,
+        "type": "int",
+        "displayName": "天神下凡",
+        "spellId": 107574,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "227847.cooldown": {
+        "step": 148,
+        "type": "int",
+        "displayName": "剑刃风暴",
+        "spellId": 227847,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "260708.cooldown": {
+        "step": 149,
+        "type": "int",
+        "displayName": "横扫攻击",
+        "spellId": 260708,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "228920.cooldown": {
+        "step": 150,
+        "type": "int",
+        "displayName": "破坏者",
+        "spellId": 228920,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      }
+    }
+  },
+  "2": {
+    "队伍类型": {
+      "step": 4,
+      "type": "int",
+      "category": "状态"
+    },
+    "英雄天赋": {
+      "step": 5,
+      "type": "int",
+      "category": "状态"
+    },
+    "死亡": {
+      "step": 6,
+      "type": "bool",
+      "category": "状态"
+    },
+    "骑乘": {
+      "step": 7,
+      "type": "bool",
+      "category": "状态"
+    },
+    "聊天输入": {
+      "step": 8,
+      "type": "bool",
+      "category": "状态"
+    },
+    "饮水": {
+      "step": 9,
+      "type": "bool",
+      "category": "状态"
+    },
+    "上马读条": {
+      "step": 10,
+      "type": "bool",
+      "category": "状态"
+    },
+    "一键辅助": {
+      "step": 11,
+      "type": "int",
+      "category": "状态"
+    },
+    "插入法术": {
+      "step": 12,
+      "type": "int",
+      "category": "状态"
+    },
+    "插入物品": {
+      "step": 13,
+      "type": "int",
+      "category": "状态"
+    },
+    "战斗时间": {
+      "step": 14,
+      "type": "int",
+      "category": "状态"
+    },
+    "移动": {
+      "step": 15,
+      "type": "bool",
+      "category": "状态"
+    },
+    "施法(正计时)": {
+      "step": 16,
+      "type": "deciseconds",
+      "category": "状态"
+    },
+    "施法(倒计时)": {
+      "step": 17,
+      "type": "deciseconds",
+      "category": "状态"
+    },
+    "生命值": {
+      "step": 18,
+      "type": "int",
+      "category": "状态"
+    },
+    "队伍人数": {
+      "step": 19,
+      "type": "int",
+      "category": "状态"
+    },
+    "怒气值": {
+      "step": 20,
+      "type": "int",
+      "category": "能量"
+    },
+    "地图": {
+      "step": 21,
+      "type": "int",
+      "category": "区域",
+      "pixelFormat": "rgb24",
+      "payloadStep": 22
+    },
+    "地下城": {
+      "step": 23,
+      "type": "int",
+      "category": "区域"
+    },
+    "团队副本": {
+      "step": 24,
+      "type": "int",
+      "category": "区域"
+    },
+    "副本难度": {
+      "step": 25,
+      "type": "int",
+      "category": "区域"
+    },
+    "首领战": {
+      "step": 26,
+      "type": "int",
+      "category": "区域",
+      "pixelFormat": "rgb24",
+      "payloadStep": 27
+    },
+    "首领战难度": {
+      "step": 28,
+      "type": "int",
+      "category": "区域"
+    },
+    "大秘境层数": {
+      "step": 29,
+      "type": "int",
+      "category": "区域"
+    },
+    "大秘境时间(分)": {
+      "step": 30,
+      "type": "int",
+      "category": "区域"
+    },
+    "大秘境时间(秒)": {
+      "step": 31,
+      "type": "int",
+      "category": "区域"
+    },
+    "目标施法技能": {
+      "step": 32,
+      "type": "int",
+      "category": "目标",
+      "pixelFormat": "rgb24",
+      "payloadStep": 33
+    },
+    "目标生命值": {
+      "step": 34,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标施法(倒计时)": {
+      "step": 35,
+      "type": "deciseconds",
+      "category": "目标"
+    },
+    "目标施法(正计时)": {
+      "step": 36,
+      "type": "deciseconds",
+      "category": "目标"
+    },
+    "目标施法可打断": {
+      "step": 37,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标引导": {
+      "step": 38,
+      "type": "deciseconds",
+      "category": "目标"
+    },
+    "目标引导可打断": {
+      "step": 39,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标距离": {
+      "step": 40,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标单位": {
+      "step": 41,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标的目标单位": {
+      "step": 42,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标可攻击": {
+      "step": 43,
+      "type": "bool",
+      "category": "目标"
+    },
+    "目标可协助": {
+      "step": 44,
+      "type": "bool",
+      "category": "目标"
+    },
+    "目标存活": {
+      "step": 45,
+      "type": "bool",
+      "category": "目标"
+    },
+    "焦点施法技能": {
+      "step": 46,
+      "type": "int",
+      "category": "焦点",
+      "pixelFormat": "rgb24",
+      "payloadStep": 47
+    },
+    "焦点施法(倒计时)": {
+      "step": 48,
+      "type": "deciseconds",
+      "category": "焦点"
+    },
+    "焦点施法(正计时)": {
+      "step": 49,
+      "type": "deciseconds",
+      "category": "焦点"
+    },
+    "焦点施法可打断": {
+      "step": 50,
+      "type": "int",
+      "category": "焦点"
+    },
+    "焦点引导": {
+      "step": 51,
+      "type": "deciseconds",
+      "category": "焦点"
+    },
+    "焦点引导可打断": {
+      "step": 52,
+      "type": "int",
+      "category": "焦点"
+    },
+    "焦点距离": {
+      "step": 53,
+      "type": "int",
+      "category": "焦点"
+    },
+    "焦点单位": {
+      "step": 54,
+      "type": "int",
+      "category": "焦点"
+    },
+    "焦点可攻击": {
+      "step": 55,
+      "type": "bool",
+      "category": "焦点"
+    },
+    "焦点可协助": {
+      "step": 56,
+      "type": "bool",
+      "category": "焦点"
+    },
+    "焦点存活": {
+      "step": 57,
+      "type": "bool",
+      "category": "焦点"
+    },
+    "鼠标驱散类型": {
+      "step": 58,
+      "type": "int",
+      "category": "鼠标"
+    },
+    "鼠标生命值": {
+      "step": 59,
+      "type": "int",
+      "category": "鼠标"
+    },
+    "鼠标距离": {
+      "step": 60,
+      "type": "int",
+      "category": "鼠标"
+    },
+    "鼠标施法(倒计时)": {
+      "step": 61,
+      "type": "deciseconds",
+      "category": "鼠标"
+    },
+    "鼠标施法(正计时)": {
+      "step": 62,
+      "type": "deciseconds",
+      "category": "鼠标"
+    },
+    "鼠标施法可打断": {
+      "step": 63,
+      "type": "int",
+      "category": "鼠标"
+    },
+    "鼠标引导": {
+      "step": 64,
+      "type": "deciseconds",
+      "category": "鼠标"
+    },
+    "鼠标引导可打断": {
+      "step": 65,
+      "type": "int",
+      "category": "鼠标"
+    },
+    "鼠标单位": {
+      "step": 66,
+      "type": "int",
+      "category": "鼠标"
+    },
+    "鼠标可攻击": {
+      "step": 67,
+      "type": "bool",
+      "category": "鼠标"
+    },
+    "鼠标可协助": {
+      "step": 68,
+      "type": "bool",
+      "category": "鼠标"
+    },
+    "鼠标存活": {
+      "step": 69,
+      "type": "bool",
+      "category": "鼠标"
+    },
+    "首领1可攻击": {
+      "step": 70,
+      "type": "bool",
+      "category": "首领1"
+    },
+    "首领1可协助": {
+      "step": 71,
+      "type": "bool",
+      "category": "首领1"
+    },
+    "首领1存活": {
+      "step": 72,
+      "type": "bool",
+      "category": "首领1"
+    },
+    "首领2可攻击": {
+      "step": 73,
+      "type": "bool",
+      "category": "首领2"
+    },
+    "首领2可协助": {
+      "step": 74,
+      "type": "bool",
+      "category": "首领2"
+    },
+    "首领2存活": {
+      "step": 75,
+      "type": "bool",
+      "category": "首领2"
+    },
+    "首领3可攻击": {
+      "step": 76,
+      "type": "bool",
+      "category": "首领3"
+    },
+    "首领3可协助": {
+      "step": 77,
+      "type": "bool",
+      "category": "首领3"
+    },
+    "首领3存活": {
+      "step": 78,
+      "type": "bool",
+      "category": "首领3"
+    },
+    "首领4可攻击": {
+      "step": 79,
+      "type": "bool",
+      "category": "首领4"
+    },
+    "首领4可协助": {
+      "step": 80,
+      "type": "bool",
+      "category": "首领4"
+    },
+    "首领4存活": {
+      "step": 81,
+      "type": "bool",
+      "category": "首领4"
+    },
+    "首领5可攻击": {
+      "step": 82,
+      "type": "bool",
+      "category": "首领5"
+    },
+    "首领5可协助": {
+      "step": 83,
+      "type": "bool",
+      "category": "首领5"
+    },
+    "首领5存活": {
+      "step": 84,
+      "type": "bool",
+      "category": "首领5"
+    },
+    "时间轴1技能ID": {
+      "step": 126,
+      "type": "int",
+      "category": "时间轴",
+      "pixelFormat": "rgb24",
+      "payloadStep": 127
+    },
+    "时间轴1剩余时间": {
+      "step": 128,
+      "type": "deciseconds",
+      "category": "时间轴"
+    },
+    "时间轴2技能ID": {
+      "step": 129,
+      "type": "int",
+      "category": "时间轴",
+      "pixelFormat": "rgb24",
+      "payloadStep": 130
+    },
+    "时间轴2剩余时间": {
+      "step": 131,
+      "type": "deciseconds",
+      "category": "时间轴"
+    },
+    "时间轴3技能ID": {
+      "step": 132,
+      "type": "int",
+      "category": "时间轴",
+      "pixelFormat": "rgb24",
+      "payloadStep": 133
+    },
+    "时间轴3剩余时间": {
+      "step": 134,
+      "type": "deciseconds",
+      "category": "时间轴"
+    },
+    "时间轴4技能ID": {
+      "step": 135,
+      "type": "int",
+      "category": "时间轴",
+      "pixelFormat": "rgb24",
+      "payloadStep": 136
+    },
+    "时间轴4剩余时间": {
+      "step": 137,
+      "type": "deciseconds",
+      "category": "时间轴"
+    },
+    "时间轴5技能ID": {
+      "step": 138,
+      "type": "int",
+      "category": "时间轴",
+      "pixelFormat": "rgb24",
+      "payloadStep": 139
+    },
+    "时间轴5剩余时间": {
+      "step": 140,
+      "type": "deciseconds",
+      "category": "时间轴"
+    },
+    "装备.1.itemId": {
+      "step": 141,
+      "type": "int",
+      "category": "装备",
+      "displayName": "头部(1) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 142
+    },
+    "装备.1.cooldown": {
+      "step": 143,
+      "type": "int",
+      "category": "装备",
+      "displayName": "头部(1) / 冷却"
+    },
+    "装备.1.itemType": {
+      "step": 144,
+      "type": "int",
+      "category": "装备",
+      "displayName": "头部(1) / 类型"
+    },
+    "装备.1.itemSubType": {
+      "step": 145,
+      "type": "int",
+      "category": "装备",
+      "displayName": "头部(1) / 子类型"
+    },
+    "装备.1.setID": {
+      "step": 146,
+      "type": "int",
+      "category": "装备",
+      "displayName": "头部(1) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 147
+    },
+    "装备.2.itemId": {
+      "step": 148,
+      "type": "int",
+      "category": "装备",
+      "displayName": "颈部(2) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 149
+    },
+    "装备.2.cooldown": {
+      "step": 150,
+      "type": "int",
+      "category": "装备",
+      "displayName": "颈部(2) / 冷却"
+    },
+    "装备.2.itemType": {
+      "step": 151,
+      "type": "int",
+      "category": "装备",
+      "displayName": "颈部(2) / 类型"
+    },
+    "装备.2.itemSubType": {
+      "step": 152,
+      "type": "int",
+      "category": "装备",
+      "displayName": "颈部(2) / 子类型"
+    },
+    "装备.2.setID": {
+      "step": 153,
+      "type": "int",
+      "category": "装备",
+      "displayName": "颈部(2) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 154
+    },
+    "装备.3.itemId": {
+      "step": 155,
+      "type": "int",
+      "category": "装备",
+      "displayName": "肩部(3) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 156
+    },
+    "装备.3.cooldown": {
+      "step": 157,
+      "type": "int",
+      "category": "装备",
+      "displayName": "肩部(3) / 冷却"
+    },
+    "装备.3.itemType": {
+      "step": 158,
+      "type": "int",
+      "category": "装备",
+      "displayName": "肩部(3) / 类型"
+    },
+    "装备.3.itemSubType": {
+      "step": 159,
+      "type": "int",
+      "category": "装备",
+      "displayName": "肩部(3) / 子类型"
+    },
+    "装备.3.setID": {
+      "step": 160,
+      "type": "int",
+      "category": "装备",
+      "displayName": "肩部(3) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 161
+    },
+    "装备.4.itemId": {
+      "step": 162,
+      "type": "int",
+      "category": "装备",
+      "displayName": "衬衣(4) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 163
+    },
+    "装备.4.cooldown": {
+      "step": 164,
+      "type": "int",
+      "category": "装备",
+      "displayName": "衬衣(4) / 冷却"
+    },
+    "装备.4.itemType": {
+      "step": 165,
+      "type": "int",
+      "category": "装备",
+      "displayName": "衬衣(4) / 类型"
+    },
+    "装备.4.itemSubType": {
+      "step": 166,
+      "type": "int",
+      "category": "装备",
+      "displayName": "衬衣(4) / 子类型"
+    },
+    "装备.4.setID": {
+      "step": 167,
+      "type": "int",
+      "category": "装备",
+      "displayName": "衬衣(4) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 168
+    },
+    "装备.5.itemId": {
+      "step": 169,
+      "type": "int",
+      "category": "装备",
+      "displayName": "胸部(5) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 170
+    },
+    "装备.5.cooldown": {
+      "step": 171,
+      "type": "int",
+      "category": "装备",
+      "displayName": "胸部(5) / 冷却"
+    },
+    "装备.5.itemType": {
+      "step": 172,
+      "type": "int",
+      "category": "装备",
+      "displayName": "胸部(5) / 类型"
+    },
+    "装备.5.itemSubType": {
+      "step": 173,
+      "type": "int",
+      "category": "装备",
+      "displayName": "胸部(5) / 子类型"
+    },
+    "装备.5.setID": {
+      "step": 174,
+      "type": "int",
+      "category": "装备",
+      "displayName": "胸部(5) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 175
+    },
+    "装备.6.itemId": {
+      "step": 176,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腰部(6) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 177
+    },
+    "装备.6.cooldown": {
+      "step": 178,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腰部(6) / 冷却"
+    },
+    "装备.6.itemType": {
+      "step": 179,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腰部(6) / 类型"
+    },
+    "装备.6.itemSubType": {
+      "step": 180,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腰部(6) / 子类型"
+    },
+    "装备.6.setID": {
+      "step": 181,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腰部(6) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 182
+    },
+    "装备.7.itemId": {
+      "step": 183,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腿部(7) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 184
+    },
+    "装备.7.cooldown": {
+      "step": 185,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腿部(7) / 冷却"
+    },
+    "装备.7.itemType": {
+      "step": 186,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腿部(7) / 类型"
+    },
+    "装备.7.itemSubType": {
+      "step": 187,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腿部(7) / 子类型"
+    },
+    "装备.7.setID": {
+      "step": 188,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腿部(7) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 189
+    },
+    "装备.8.itemId": {
+      "step": 190,
+      "type": "int",
+      "category": "装备",
+      "displayName": "脚部(8) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 191
+    },
+    "装备.8.cooldown": {
+      "step": 192,
+      "type": "int",
+      "category": "装备",
+      "displayName": "脚部(8) / 冷却"
+    },
+    "装备.8.itemType": {
+      "step": 193,
+      "type": "int",
+      "category": "装备",
+      "displayName": "脚部(8) / 类型"
+    },
+    "装备.8.itemSubType": {
+      "step": 194,
+      "type": "int",
+      "category": "装备",
+      "displayName": "脚部(8) / 子类型"
+    },
+    "装备.8.setID": {
+      "step": 195,
+      "type": "int",
+      "category": "装备",
+      "displayName": "脚部(8) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 196
+    },
+    "装备.9.itemId": {
+      "step": 197,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手腕(9) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 198
+    },
+    "装备.9.cooldown": {
+      "step": 199,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手腕(9) / 冷却"
+    },
+    "装备.9.itemType": {
+      "step": 200,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手腕(9) / 类型"
+    },
+    "装备.9.itemSubType": {
+      "step": 201,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手腕(9) / 子类型"
+    },
+    "装备.9.setID": {
+      "step": 202,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手腕(9) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 203
+    },
+    "装备.10.itemId": {
+      "step": 204,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手(10) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 205
+    },
+    "装备.10.cooldown": {
+      "step": 206,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手(10) / 冷却"
+    },
+    "装备.10.itemType": {
+      "step": 207,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手(10) / 类型"
+    },
+    "装备.10.itemSubType": {
+      "step": 208,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手(10) / 子类型"
+    },
+    "装备.10.setID": {
+      "step": 209,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手(10) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 210
+    },
+    "装备.11.itemId": {
+      "step": 211,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指1(11) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 212
+    },
+    "装备.11.cooldown": {
+      "step": 213,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指1(11) / 冷却"
+    },
+    "装备.11.itemType": {
+      "step": 214,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指1(11) / 类型"
+    },
+    "装备.11.itemSubType": {
+      "step": 215,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指1(11) / 子类型"
+    },
+    "装备.11.setID": {
+      "step": 216,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指1(11) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 217
+    },
+    "装备.12.itemId": {
+      "step": 218,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指2(12) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 219
+    },
+    "装备.12.cooldown": {
+      "step": 220,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指2(12) / 冷却"
+    },
+    "装备.12.itemType": {
+      "step": 221,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指2(12) / 类型"
+    },
+    "装备.12.itemSubType": {
+      "step": 222,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指2(12) / 子类型"
+    },
+    "装备.12.setID": {
+      "step": 223,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指2(12) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 224
+    },
+    "装备.13.itemId": {
+      "step": 225,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品1(13) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 226
+    },
+    "装备.13.cooldown": {
+      "step": 227,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品1(13) / 冷却"
+    },
+    "装备.13.itemType": {
+      "step": 228,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品1(13) / 类型"
+    },
+    "装备.13.itemSubType": {
+      "step": 229,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品1(13) / 子类型"
+    },
+    "装备.13.setID": {
+      "step": 230,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品1(13) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 231
+    },
+    "装备.14.itemId": {
+      "step": 232,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品2(14) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 233
+    },
+    "装备.14.cooldown": {
+      "step": 234,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品2(14) / 冷却"
+    },
+    "装备.14.itemType": {
+      "step": 235,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品2(14) / 类型"
+    },
+    "装备.14.itemSubType": {
+      "step": 236,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品2(14) / 子类型"
+    },
+    "装备.14.setID": {
+      "step": 237,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品2(14) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 238
+    },
+    "装备.15.itemId": {
+      "step": 239,
+      "type": "int",
+      "category": "装备",
+      "displayName": "背部(15) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 240
+    },
+    "装备.15.cooldown": {
+      "step": 241,
+      "type": "int",
+      "category": "装备",
+      "displayName": "背部(15) / 冷却"
+    },
+    "装备.15.itemType": {
+      "step": 242,
+      "type": "int",
+      "category": "装备",
+      "displayName": "背部(15) / 类型"
+    },
+    "装备.15.itemSubType": {
+      "step": 243,
+      "type": "int",
+      "category": "装备",
+      "displayName": "背部(15) / 子类型"
+    },
+    "装备.15.setID": {
+      "step": 244,
+      "type": "int",
+      "category": "装备",
+      "displayName": "背部(15) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 245
+    },
+    "装备.16.itemId": {
+      "step": 246,
+      "type": "int",
+      "category": "装备",
+      "displayName": "主手(16) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 247
+    },
+    "装备.16.cooldown": {
+      "step": 248,
+      "type": "int",
+      "category": "装备",
+      "displayName": "主手(16) / 冷却"
+    },
+    "装备.16.itemType": {
+      "step": 249,
+      "type": "int",
+      "category": "装备",
+      "displayName": "主手(16) / 类型"
+    },
+    "装备.16.itemSubType": {
+      "step": 250,
+      "type": "int",
+      "category": "装备",
+      "displayName": "主手(16) / 子类型"
+    },
+    "装备.16.setID": {
+      "step": 251,
+      "type": "int",
+      "category": "装备",
+      "displayName": "主手(16) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 252
+    },
+    "装备.16.enchantInfo": {
+      "step": 253,
+      "type": "int",
+      "category": "装备",
+      "displayName": "主手(16) / 临时附魔",
+      "pixelFormat": "rgb24",
+      "payloadStep": 254
+    },
+    "装备.17.itemId": {
+      "step": 255,
+      "type": "int",
+      "category": "装备",
+      "displayName": "副手(17) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 256
+    },
+    "装备.17.cooldown": {
+      "step": 257,
+      "type": "int",
+      "category": "装备",
+      "displayName": "副手(17) / 冷却"
+    },
+    "装备.17.itemType": {
+      "step": 258,
+      "type": "int",
+      "category": "装备",
+      "displayName": "副手(17) / 类型"
+    },
+    "装备.17.itemSubType": {
+      "step": 259,
+      "type": "int",
+      "category": "装备",
+      "displayName": "副手(17) / 子类型"
+    },
+    "装备.17.setID": {
+      "step": 260,
+      "type": "int",
+      "category": "装备",
+      "displayName": "副手(17) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 261
+    },
+    "装备.17.enchantInfo": {
+      "step": 262,
+      "type": "int",
+      "category": "装备",
+      "displayName": "副手(17) / 临时附魔",
+      "pixelFormat": "rgb24",
+      "payloadStep": 263
+    },
+    "装备.18.itemId": {
+      "step": 264,
+      "type": "int",
+      "category": "装备",
+      "displayName": "远程(18) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 265
+    },
+    "装备.18.cooldown": {
+      "step": 266,
+      "type": "int",
+      "category": "装备",
+      "displayName": "远程(18) / 冷却"
+    },
+    "装备.18.itemType": {
+      "step": 267,
+      "type": "int",
+      "category": "装备",
+      "displayName": "远程(18) / 类型"
+    },
+    "装备.18.itemSubType": {
+      "step": 268,
+      "type": "int",
+      "category": "装备",
+      "displayName": "远程(18) / 子类型"
+    },
+    "装备.18.setID": {
+      "step": 269,
+      "type": "int",
+      "category": "装备",
+      "displayName": "远程(18) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 270
+    },
+    "装备.19.itemId": {
+      "step": 271,
+      "type": "int",
+      "category": "装备",
+      "displayName": "战袍(19) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 272
+    },
+    "装备.19.cooldown": {
+      "step": 273,
+      "type": "int",
+      "category": "装备",
+      "displayName": "战袍(19) / 冷却"
+    },
+    "装备.19.itemType": {
+      "step": 274,
+      "type": "int",
+      "category": "装备",
+      "displayName": "战袍(19) / 类型"
+    },
+    "装备.19.itemSubType": {
+      "step": 275,
+      "type": "int",
+      "category": "装备",
+      "displayName": "战袍(19) / 子类型"
+    },
+    "装备.19.setID": {
+      "step": 276,
+      "type": "int",
+      "category": "装备",
+      "displayName": "战袍(19) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 277
+    },
+    "traits.count": {
+      "step": 278,
+      "type": "int",
+      "category": "天赋",
+      "displayName": "天赋总数"
+    },
+    "traits.spent.1": {
+      "step": 279,
+      "type": "int",
+      "category": "天赋",
+      "displayName": "通用天赋花费"
+    },
+    "traits.spent.2": {
+      "step": 280,
+      "type": "int",
+      "category": "天赋",
+      "displayName": "专精天赋花费"
+    },
+    "traits": {
+      "start": 278,
+      "spent": true,
+      "ranks": true,
+      "treeCount": 2,
+      "hasClassCount": true
+    },
+    "auras": {
+      "player.184362.value": {
+        "step": 85,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "狂暴",
+        "spellId": 184362,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          184362
+        ]
+      },
+      "player.52437.value": {
+        "step": 86,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "猝死",
+        "spellId": 52437,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          52437
+        ]
+      },
+      "player.52437.apps": {
+        "step": 87,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "猝死层数",
+        "spellId": 52437,
+        "scope": "player",
+        "metric": "apps",
+        "spellIds": [
+          52437
+        ]
+      },
+      "player.85739.value": {
+        "step": 88,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "强化旋风斩",
+        "spellId": 85739,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          85739
+        ]
+      },
+      "player.85739.apps": {
+        "step": 89,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "强化旋风斩层数",
+        "spellId": 85739,
+        "scope": "player",
+        "metric": "apps",
+        "spellIds": [
+          85739
+        ]
+      },
+      "player.1719.value": {
+        "step": 90,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "鲁莽",
+        "spellId": 1719,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          1719
+        ]
+      },
+      "player.107574.value": {
+        "step": 91,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "天神下凡",
+        "spellId": 107574,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          107574
+        ]
+      },
+      "player.383873.value": {
+        "step": 92,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "劈斩",
+        "spellId": 383873,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          383873
+        ]
+      },
+      "player.437121.value": {
+        "step": 93,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "能量爆发",
+        "spellId": 437121,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          437121
+        ]
+      },
+      "player.435615.value": {
+        "step": 94,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "雷霆轰击",
+        "spellId": 435615,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          435615
+        ]
+      },
+      "player.435615.apps": {
+        "step": 95,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "雷霆轰击层数",
+        "spellId": 435615,
+        "scope": "player",
+        "metric": "apps",
+        "spellIds": [
+          435615
+        ]
+      },
+      "target.harmful.772.value": {
+        "step": 96,
+        "type": "int",
+        "category": "目标减益",
+        "displayName": "撕裂",
+        "spellId": 772,
+        "scope": "target.harmful",
+        "metric": "value",
+        "spellIds": [
+          772
+        ]
+      }
+    },
+    "spells": {
+      "202168.cooldown": {
+        "step": 97,
+        "type": "int",
+        "displayName": "胜利在望",
+        "spellId": 202168,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "376079.cooldown": {
+        "step": 98,
+        "type": "int",
+        "displayName": "勇士之矛",
+        "spellId": 376079,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "6544.cooldown": {
+        "step": 99,
+        "type": "int",
+        "displayName": "英勇飞跃",
+        "spellId": 6544,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "97462.cooldown": {
+        "step": 100,
+        "type": "int",
+        "displayName": "集结呐喊",
+        "spellId": 97462,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "46968.cooldown": {
+        "step": 101,
+        "type": "int",
+        "displayName": "震荡波",
+        "spellId": 46968,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "107570.cooldown": {
+        "step": 102,
+        "type": "int",
+        "displayName": "风暴之锤",
+        "spellId": 107570,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "384110.cooldown": {
+        "step": 103,
+        "type": "int",
+        "displayName": "破裂投掷",
+        "spellId": 384110,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "64382.cooldown": {
+        "step": 104,
+        "type": "int",
+        "displayName": "碎裂投掷",
+        "spellId": 64382,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "5246.cooldown": {
+        "step": 105,
+        "type": "int",
+        "displayName": "破胆怒吼",
+        "spellId": 5246,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "1719.cooldown": {
+        "step": 106,
+        "type": "int",
+        "displayName": "鲁莽",
+        "spellId": 1719,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "6552.cooldown": {
+        "step": 107,
+        "type": "int",
+        "displayName": "拳击",
+        "spellId": 6552,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "23881.cooldown": {
+        "step": 108,
+        "type": "int",
+        "displayName": "嗜血",
+        "spellId": 23881,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "85288.cooldown": {
+        "step": 109,
+        "type": "int",
+        "displayName": "怒击",
+        "spellId": 85288,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "85288.chargeCooldown": {
+        "step": 110,
+        "type": "int",
+        "displayName": "怒击充能",
+        "spellId": 85288,
+        "metric": "chargeCooldown",
+        "displayType": "充能"
+      },
+      "85288.count": {
+        "step": 111,
+        "type": "int",
+        "displayName": "怒击层数",
+        "spellId": 85288,
+        "metric": "count",
+        "displayType": "充能层数"
+      },
+      "184367.cooldown": {
+        "step": 112,
+        "type": "int",
+        "displayName": "暴怒",
+        "spellId": 184367,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "385059.cooldown": {
+        "step": 113,
+        "type": "int",
+        "displayName": "奥丁之怒",
+        "spellId": 385059,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "227847.cooldown": {
+        "step": 114,
+        "type": "int",
+        "displayName": "剑刃风暴",
+        "spellId": 227847,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "107574.cooldown": {
+        "step": 115,
+        "type": "int",
+        "displayName": "天神下凡",
+        "spellId": 107574,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "435222.cooldown": {
+        "step": 116,
+        "type": "int",
+        "displayName": "雷霆轰击",
+        "spellId": 435222,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "435222.chargeCooldown": {
+        "step": 117,
+        "type": "int",
+        "displayName": "雷霆轰击充能",
+        "spellId": 435222,
+        "metric": "chargeCooldown",
+        "displayType": "充能"
+      },
+      "435222.count": {
+        "step": 118,
+        "type": "int",
+        "displayName": "雷霆轰击层数",
+        "spellId": 435222,
+        "metric": "count",
+        "displayType": "充能层数"
+      },
+      "6343.cooldown": {
+        "step": 119,
+        "type": "int",
+        "displayName": "雷霆一击",
+        "spellId": 6343,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "190411.cooldown": {
+        "step": 120,
+        "type": "int",
+        "displayName": "旋风斩",
+        "spellId": 190411,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "335096.cooldown": {
+        "step": 121,
+        "type": "int",
+        "displayName": "浴血奋战",
+        "spellId": 335096,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "335097.cooldown": {
+        "step": 122,
+        "type": "int",
+        "displayName": "碎甲猛击",
+        "spellId": 335097,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "335097.chargeCooldown": {
+        "step": 123,
+        "type": "int",
+        "displayName": "碎甲猛击充能",
+        "spellId": 335097,
+        "metric": "chargeCooldown",
+        "displayType": "充能"
+      },
+      "335097.count": {
+        "step": 124,
+        "type": "int",
+        "displayName": "碎甲猛击层数",
+        "spellId": 335097,
+        "metric": "count",
+        "displayType": "充能层数"
+      },
+      "5308.cooldown": {
+        "step": 125,
+        "type": "int",
+        "displayName": "斩杀",
+        "spellId": 5308,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      }
+    }
+  },
+  "3": {
+    "队伍类型": {
+      "step": 4,
+      "type": "int",
+      "category": "状态"
+    },
+    "英雄天赋": {
+      "step": 5,
+      "type": "int",
+      "category": "状态"
+    },
+    "死亡": {
+      "step": 6,
+      "type": "bool",
+      "category": "状态"
+    },
+    "骑乘": {
+      "step": 7,
+      "type": "bool",
+      "category": "状态"
+    },
+    "聊天输入": {
+      "step": 8,
+      "type": "bool",
+      "category": "状态"
+    },
+    "饮水": {
+      "step": 9,
+      "type": "bool",
+      "category": "状态"
+    },
+    "上马读条": {
+      "step": 10,
+      "type": "bool",
+      "category": "状态"
+    },
+    "一键辅助": {
+      "step": 11,
+      "type": "int",
+      "category": "状态"
+    },
+    "插入法术": {
+      "step": 12,
+      "type": "int",
+      "category": "状态"
+    },
+    "插入物品": {
+      "step": 13,
+      "type": "int",
+      "category": "状态"
+    },
+    "战斗时间": {
+      "step": 14,
+      "type": "int",
+      "category": "状态"
+    },
+    "移动": {
+      "step": 15,
+      "type": "bool",
+      "category": "状态"
+    },
+    "施法(正计时)": {
+      "step": 16,
+      "type": "deciseconds",
+      "category": "状态"
+    },
+    "施法(倒计时)": {
+      "step": 17,
+      "type": "deciseconds",
+      "category": "状态"
+    },
+    "生命值": {
+      "step": 18,
+      "type": "int",
+      "category": "状态"
+    },
+    "队伍人数": {
+      "step": 19,
+      "type": "int",
+      "category": "状态"
+    },
+    "怒气值": {
+      "step": 20,
+      "type": "int",
+      "category": "能量"
+    },
+    "地图": {
+      "step": 21,
+      "type": "int",
+      "category": "区域",
+      "pixelFormat": "rgb24",
+      "payloadStep": 22
+    },
+    "地下城": {
+      "step": 23,
+      "type": "int",
+      "category": "区域"
+    },
+    "团队副本": {
+      "step": 24,
+      "type": "int",
+      "category": "区域"
+    },
+    "副本难度": {
+      "step": 25,
+      "type": "int",
+      "category": "区域"
+    },
+    "首领战": {
+      "step": 26,
+      "type": "int",
+      "category": "区域",
+      "pixelFormat": "rgb24",
+      "payloadStep": 27
+    },
+    "首领战难度": {
+      "step": 28,
+      "type": "int",
+      "category": "区域"
+    },
+    "大秘境层数": {
+      "step": 29,
+      "type": "int",
+      "category": "区域"
+    },
+    "大秘境时间(分)": {
+      "step": 30,
+      "type": "int",
+      "category": "区域"
+    },
+    "大秘境时间(秒)": {
+      "step": 31,
+      "type": "int",
+      "category": "区域"
+    },
+    "目标施法技能": {
+      "step": 32,
+      "type": "int",
+      "category": "目标",
+      "pixelFormat": "rgb24",
+      "payloadStep": 33
+    },
+    "目标生命值": {
+      "step": 34,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标施法(倒计时)": {
+      "step": 35,
+      "type": "deciseconds",
+      "category": "目标"
+    },
+    "目标施法(正计时)": {
+      "step": 36,
+      "type": "deciseconds",
+      "category": "目标"
+    },
+    "目标施法可打断": {
+      "step": 37,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标引导": {
+      "step": 38,
+      "type": "deciseconds",
+      "category": "目标"
+    },
+    "目标引导可打断": {
+      "step": 39,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标距离": {
+      "step": 40,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标单位": {
+      "step": 41,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标的目标单位": {
+      "step": 42,
+      "type": "int",
+      "category": "目标"
+    },
+    "目标可攻击": {
+      "step": 43,
+      "type": "bool",
+      "category": "目标"
+    },
+    "目标可协助": {
+      "step": 44,
+      "type": "bool",
+      "category": "目标"
+    },
+    "目标存活": {
+      "step": 45,
+      "type": "bool",
+      "category": "目标"
+    },
+    "焦点施法技能": {
+      "step": 46,
+      "type": "int",
+      "category": "焦点",
+      "pixelFormat": "rgb24",
+      "payloadStep": 47
+    },
+    "焦点施法(倒计时)": {
+      "step": 48,
+      "type": "deciseconds",
+      "category": "焦点"
+    },
+    "焦点施法(正计时)": {
+      "step": 49,
+      "type": "deciseconds",
+      "category": "焦点"
+    },
+    "焦点施法可打断": {
+      "step": 50,
+      "type": "int",
+      "category": "焦点"
+    },
+    "焦点引导": {
+      "step": 51,
+      "type": "deciseconds",
+      "category": "焦点"
+    },
+    "焦点引导可打断": {
+      "step": 52,
+      "type": "int",
+      "category": "焦点"
+    },
+    "焦点距离": {
+      "step": 53,
+      "type": "int",
+      "category": "焦点"
+    },
+    "焦点单位": {
+      "step": 54,
+      "type": "int",
+      "category": "焦点"
+    },
+    "焦点可攻击": {
+      "step": 55,
+      "type": "bool",
+      "category": "焦点"
+    },
+    "焦点可协助": {
+      "step": 56,
+      "type": "bool",
+      "category": "焦点"
+    },
+    "焦点存活": {
+      "step": 57,
+      "type": "bool",
+      "category": "焦点"
+    },
+    "鼠标驱散类型": {
+      "step": 58,
+      "type": "int",
+      "category": "鼠标"
+    },
+    "鼠标生命值": {
+      "step": 59,
+      "type": "int",
+      "category": "鼠标"
+    },
+    "鼠标距离": {
+      "step": 60,
+      "type": "int",
+      "category": "鼠标"
+    },
+    "鼠标施法(倒计时)": {
+      "step": 61,
+      "type": "deciseconds",
+      "category": "鼠标"
+    },
+    "鼠标施法(正计时)": {
+      "step": 62,
+      "type": "deciseconds",
+      "category": "鼠标"
+    },
+    "鼠标施法可打断": {
+      "step": 63,
+      "type": "int",
+      "category": "鼠标"
+    },
+    "鼠标引导": {
+      "step": 64,
+      "type": "deciseconds",
+      "category": "鼠标"
+    },
+    "鼠标引导可打断": {
+      "step": 65,
+      "type": "int",
+      "category": "鼠标"
+    },
+    "鼠标单位": {
+      "step": 66,
+      "type": "int",
+      "category": "鼠标"
+    },
+    "鼠标可攻击": {
+      "step": 67,
+      "type": "bool",
+      "category": "鼠标"
+    },
+    "鼠标可协助": {
+      "step": 68,
+      "type": "bool",
+      "category": "鼠标"
+    },
+    "鼠标存活": {
+      "step": 69,
+      "type": "bool",
+      "category": "鼠标"
+    },
+    "首领1可攻击": {
+      "step": 70,
+      "type": "bool",
+      "category": "首领1"
+    },
+    "首领1可协助": {
+      "step": 71,
+      "type": "bool",
+      "category": "首领1"
+    },
+    "首领1存活": {
+      "step": 72,
+      "type": "bool",
+      "category": "首领1"
+    },
+    "首领2可攻击": {
+      "step": 73,
+      "type": "bool",
+      "category": "首领2"
+    },
+    "首领2可协助": {
+      "step": 74,
+      "type": "bool",
+      "category": "首领2"
+    },
+    "首领2存活": {
+      "step": 75,
+      "type": "bool",
+      "category": "首领2"
+    },
+    "首领3可攻击": {
+      "step": 76,
+      "type": "bool",
+      "category": "首领3"
+    },
+    "首领3可协助": {
+      "step": 77,
+      "type": "bool",
+      "category": "首领3"
+    },
+    "首领3存活": {
+      "step": 78,
+      "type": "bool",
+      "category": "首领3"
+    },
+    "首领4可攻击": {
+      "step": 79,
+      "type": "bool",
+      "category": "首领4"
+    },
+    "首领4可协助": {
+      "step": 80,
+      "type": "bool",
+      "category": "首领4"
+    },
+    "首领4存活": {
+      "step": 81,
+      "type": "bool",
+      "category": "首领4"
+    },
+    "首领5可攻击": {
+      "step": 82,
+      "type": "bool",
+      "category": "首领5"
+    },
+    "首领5可协助": {
+      "step": 83,
+      "type": "bool",
+      "category": "首领5"
+    },
+    "首领5存活": {
+      "step": 84,
+      "type": "bool",
+      "category": "首领5"
+    },
+    "时间轴1技能ID": {
+      "step": 107,
+      "type": "int",
+      "category": "时间轴",
+      "pixelFormat": "rgb24",
+      "payloadStep": 108
+    },
+    "时间轴1剩余时间": {
+      "step": 109,
+      "type": "deciseconds",
+      "category": "时间轴"
+    },
+    "时间轴2技能ID": {
+      "step": 110,
+      "type": "int",
+      "category": "时间轴",
+      "pixelFormat": "rgb24",
+      "payloadStep": 111
+    },
+    "时间轴2剩余时间": {
+      "step": 112,
+      "type": "deciseconds",
+      "category": "时间轴"
+    },
+    "时间轴3技能ID": {
+      "step": 113,
+      "type": "int",
+      "category": "时间轴",
+      "pixelFormat": "rgb24",
+      "payloadStep": 114
+    },
+    "时间轴3剩余时间": {
+      "step": 115,
+      "type": "deciseconds",
+      "category": "时间轴"
+    },
+    "时间轴4技能ID": {
+      "step": 116,
+      "type": "int",
+      "category": "时间轴",
+      "pixelFormat": "rgb24",
+      "payloadStep": 117
+    },
+    "时间轴4剩余时间": {
+      "step": 118,
+      "type": "deciseconds",
+      "category": "时间轴"
+    },
+    "时间轴5技能ID": {
+      "step": 119,
+      "type": "int",
+      "category": "时间轴",
+      "pixelFormat": "rgb24",
+      "payloadStep": 120
+    },
+    "时间轴5剩余时间": {
+      "step": 121,
+      "type": "deciseconds",
+      "category": "时间轴"
+    },
+    "装备.1.itemId": {
+      "step": 122,
+      "type": "int",
+      "category": "装备",
+      "displayName": "头部(1) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 123
+    },
+    "装备.1.cooldown": {
+      "step": 124,
+      "type": "int",
+      "category": "装备",
+      "displayName": "头部(1) / 冷却"
+    },
+    "装备.1.itemType": {
+      "step": 125,
+      "type": "int",
+      "category": "装备",
+      "displayName": "头部(1) / 类型"
+    },
+    "装备.1.itemSubType": {
+      "step": 126,
+      "type": "int",
+      "category": "装备",
+      "displayName": "头部(1) / 子类型"
+    },
+    "装备.1.setID": {
+      "step": 127,
+      "type": "int",
+      "category": "装备",
+      "displayName": "头部(1) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 128
+    },
+    "装备.2.itemId": {
+      "step": 129,
+      "type": "int",
+      "category": "装备",
+      "displayName": "颈部(2) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 130
+    },
+    "装备.2.cooldown": {
+      "step": 131,
+      "type": "int",
+      "category": "装备",
+      "displayName": "颈部(2) / 冷却"
+    },
+    "装备.2.itemType": {
+      "step": 132,
+      "type": "int",
+      "category": "装备",
+      "displayName": "颈部(2) / 类型"
+    },
+    "装备.2.itemSubType": {
+      "step": 133,
+      "type": "int",
+      "category": "装备",
+      "displayName": "颈部(2) / 子类型"
+    },
+    "装备.2.setID": {
+      "step": 134,
+      "type": "int",
+      "category": "装备",
+      "displayName": "颈部(2) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 135
+    },
+    "装备.3.itemId": {
+      "step": 136,
+      "type": "int",
+      "category": "装备",
+      "displayName": "肩部(3) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 137
+    },
+    "装备.3.cooldown": {
+      "step": 138,
+      "type": "int",
+      "category": "装备",
+      "displayName": "肩部(3) / 冷却"
+    },
+    "装备.3.itemType": {
+      "step": 139,
+      "type": "int",
+      "category": "装备",
+      "displayName": "肩部(3) / 类型"
+    },
+    "装备.3.itemSubType": {
+      "step": 140,
+      "type": "int",
+      "category": "装备",
+      "displayName": "肩部(3) / 子类型"
+    },
+    "装备.3.setID": {
+      "step": 141,
+      "type": "int",
+      "category": "装备",
+      "displayName": "肩部(3) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 142
+    },
+    "装备.4.itemId": {
+      "step": 143,
+      "type": "int",
+      "category": "装备",
+      "displayName": "衬衣(4) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 144
+    },
+    "装备.4.cooldown": {
+      "step": 145,
+      "type": "int",
+      "category": "装备",
+      "displayName": "衬衣(4) / 冷却"
+    },
+    "装备.4.itemType": {
+      "step": 146,
+      "type": "int",
+      "category": "装备",
+      "displayName": "衬衣(4) / 类型"
+    },
+    "装备.4.itemSubType": {
+      "step": 147,
+      "type": "int",
+      "category": "装备",
+      "displayName": "衬衣(4) / 子类型"
+    },
+    "装备.4.setID": {
+      "step": 148,
+      "type": "int",
+      "category": "装备",
+      "displayName": "衬衣(4) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 149
+    },
+    "装备.5.itemId": {
+      "step": 150,
+      "type": "int",
+      "category": "装备",
+      "displayName": "胸部(5) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 151
+    },
+    "装备.5.cooldown": {
+      "step": 152,
+      "type": "int",
+      "category": "装备",
+      "displayName": "胸部(5) / 冷却"
+    },
+    "装备.5.itemType": {
+      "step": 153,
+      "type": "int",
+      "category": "装备",
+      "displayName": "胸部(5) / 类型"
+    },
+    "装备.5.itemSubType": {
+      "step": 154,
+      "type": "int",
+      "category": "装备",
+      "displayName": "胸部(5) / 子类型"
+    },
+    "装备.5.setID": {
+      "step": 155,
+      "type": "int",
+      "category": "装备",
+      "displayName": "胸部(5) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 156
+    },
+    "装备.6.itemId": {
+      "step": 157,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腰部(6) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 158
+    },
+    "装备.6.cooldown": {
+      "step": 159,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腰部(6) / 冷却"
+    },
+    "装备.6.itemType": {
+      "step": 160,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腰部(6) / 类型"
+    },
+    "装备.6.itemSubType": {
+      "step": 161,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腰部(6) / 子类型"
+    },
+    "装备.6.setID": {
+      "step": 162,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腰部(6) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 163
+    },
+    "装备.7.itemId": {
+      "step": 164,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腿部(7) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 165
+    },
+    "装备.7.cooldown": {
+      "step": 166,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腿部(7) / 冷却"
+    },
+    "装备.7.itemType": {
+      "step": 167,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腿部(7) / 类型"
+    },
+    "装备.7.itemSubType": {
+      "step": 168,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腿部(7) / 子类型"
+    },
+    "装备.7.setID": {
+      "step": 169,
+      "type": "int",
+      "category": "装备",
+      "displayName": "腿部(7) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 170
+    },
+    "装备.8.itemId": {
+      "step": 171,
+      "type": "int",
+      "category": "装备",
+      "displayName": "脚部(8) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 172
+    },
+    "装备.8.cooldown": {
+      "step": 173,
+      "type": "int",
+      "category": "装备",
+      "displayName": "脚部(8) / 冷却"
+    },
+    "装备.8.itemType": {
+      "step": 174,
+      "type": "int",
+      "category": "装备",
+      "displayName": "脚部(8) / 类型"
+    },
+    "装备.8.itemSubType": {
+      "step": 175,
+      "type": "int",
+      "category": "装备",
+      "displayName": "脚部(8) / 子类型"
+    },
+    "装备.8.setID": {
+      "step": 176,
+      "type": "int",
+      "category": "装备",
+      "displayName": "脚部(8) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 177
+    },
+    "装备.9.itemId": {
+      "step": 178,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手腕(9) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 179
+    },
+    "装备.9.cooldown": {
+      "step": 180,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手腕(9) / 冷却"
+    },
+    "装备.9.itemType": {
+      "step": 181,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手腕(9) / 类型"
+    },
+    "装备.9.itemSubType": {
+      "step": 182,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手腕(9) / 子类型"
+    },
+    "装备.9.setID": {
+      "step": 183,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手腕(9) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 184
+    },
+    "装备.10.itemId": {
+      "step": 185,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手(10) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 186
+    },
+    "装备.10.cooldown": {
+      "step": 187,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手(10) / 冷却"
+    },
+    "装备.10.itemType": {
+      "step": 188,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手(10) / 类型"
+    },
+    "装备.10.itemSubType": {
+      "step": 189,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手(10) / 子类型"
+    },
+    "装备.10.setID": {
+      "step": 190,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手(10) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 191
+    },
+    "装备.11.itemId": {
+      "step": 192,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指1(11) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 193
+    },
+    "装备.11.cooldown": {
+      "step": 194,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指1(11) / 冷却"
+    },
+    "装备.11.itemType": {
+      "step": 195,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指1(11) / 类型"
+    },
+    "装备.11.itemSubType": {
+      "step": 196,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指1(11) / 子类型"
+    },
+    "装备.11.setID": {
+      "step": 197,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指1(11) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 198
+    },
+    "装备.12.itemId": {
+      "step": 199,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指2(12) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 200
+    },
+    "装备.12.cooldown": {
+      "step": 201,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指2(12) / 冷却"
+    },
+    "装备.12.itemType": {
+      "step": 202,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指2(12) / 类型"
+    },
+    "装备.12.itemSubType": {
+      "step": 203,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指2(12) / 子类型"
+    },
+    "装备.12.setID": {
+      "step": 204,
+      "type": "int",
+      "category": "装备",
+      "displayName": "手指2(12) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 205
+    },
+    "装备.13.itemId": {
+      "step": 206,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品1(13) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 207
+    },
+    "装备.13.cooldown": {
+      "step": 208,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品1(13) / 冷却"
+    },
+    "装备.13.itemType": {
+      "step": 209,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品1(13) / 类型"
+    },
+    "装备.13.itemSubType": {
+      "step": 210,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品1(13) / 子类型"
+    },
+    "装备.13.setID": {
+      "step": 211,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品1(13) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 212
+    },
+    "装备.14.itemId": {
+      "step": 213,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品2(14) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 214
+    },
+    "装备.14.cooldown": {
+      "step": 215,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品2(14) / 冷却"
+    },
+    "装备.14.itemType": {
+      "step": 216,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品2(14) / 类型"
+    },
+    "装备.14.itemSubType": {
+      "step": 217,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品2(14) / 子类型"
+    },
+    "装备.14.setID": {
+      "step": 218,
+      "type": "int",
+      "category": "装备",
+      "displayName": "饰品2(14) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 219
+    },
+    "装备.15.itemId": {
+      "step": 220,
+      "type": "int",
+      "category": "装备",
+      "displayName": "背部(15) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 221
+    },
+    "装备.15.cooldown": {
+      "step": 222,
+      "type": "int",
+      "category": "装备",
+      "displayName": "背部(15) / 冷却"
+    },
+    "装备.15.itemType": {
+      "step": 223,
+      "type": "int",
+      "category": "装备",
+      "displayName": "背部(15) / 类型"
+    },
+    "装备.15.itemSubType": {
+      "step": 224,
+      "type": "int",
+      "category": "装备",
+      "displayName": "背部(15) / 子类型"
+    },
+    "装备.15.setID": {
+      "step": 225,
+      "type": "int",
+      "category": "装备",
+      "displayName": "背部(15) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 226
+    },
+    "装备.16.itemId": {
+      "step": 227,
+      "type": "int",
+      "category": "装备",
+      "displayName": "主手(16) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 228
+    },
+    "装备.16.cooldown": {
+      "step": 229,
+      "type": "int",
+      "category": "装备",
+      "displayName": "主手(16) / 冷却"
+    },
+    "装备.16.itemType": {
+      "step": 230,
+      "type": "int",
+      "category": "装备",
+      "displayName": "主手(16) / 类型"
+    },
+    "装备.16.itemSubType": {
+      "step": 231,
+      "type": "int",
+      "category": "装备",
+      "displayName": "主手(16) / 子类型"
+    },
+    "装备.16.setID": {
+      "step": 232,
+      "type": "int",
+      "category": "装备",
+      "displayName": "主手(16) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 233
+    },
+    "装备.16.enchantInfo": {
+      "step": 234,
+      "type": "int",
+      "category": "装备",
+      "displayName": "主手(16) / 临时附魔",
+      "pixelFormat": "rgb24",
+      "payloadStep": 235
+    },
+    "装备.17.itemId": {
+      "step": 236,
+      "type": "int",
+      "category": "装备",
+      "displayName": "副手(17) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 237
+    },
+    "装备.17.cooldown": {
+      "step": 238,
+      "type": "int",
+      "category": "装备",
+      "displayName": "副手(17) / 冷却"
+    },
+    "装备.17.itemType": {
+      "step": 239,
+      "type": "int",
+      "category": "装备",
+      "displayName": "副手(17) / 类型"
+    },
+    "装备.17.itemSubType": {
+      "step": 240,
+      "type": "int",
+      "category": "装备",
+      "displayName": "副手(17) / 子类型"
+    },
+    "装备.17.setID": {
+      "step": 241,
+      "type": "int",
+      "category": "装备",
+      "displayName": "副手(17) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 242
+    },
+    "装备.17.enchantInfo": {
+      "step": 243,
+      "type": "int",
+      "category": "装备",
+      "displayName": "副手(17) / 临时附魔",
+      "pixelFormat": "rgb24",
+      "payloadStep": 244
+    },
+    "装备.18.itemId": {
+      "step": 245,
+      "type": "int",
+      "category": "装备",
+      "displayName": "远程(18) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 246
+    },
+    "装备.18.cooldown": {
+      "step": 247,
+      "type": "int",
+      "category": "装备",
+      "displayName": "远程(18) / 冷却"
+    },
+    "装备.18.itemType": {
+      "step": 248,
+      "type": "int",
+      "category": "装备",
+      "displayName": "远程(18) / 类型"
+    },
+    "装备.18.itemSubType": {
+      "step": 249,
+      "type": "int",
+      "category": "装备",
+      "displayName": "远程(18) / 子类型"
+    },
+    "装备.18.setID": {
+      "step": 250,
+      "type": "int",
+      "category": "装备",
+      "displayName": "远程(18) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 251
+    },
+    "装备.19.itemId": {
+      "step": 252,
+      "type": "int",
+      "category": "装备",
+      "displayName": "战袍(19) / 物品ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 253
+    },
+    "装备.19.cooldown": {
+      "step": 254,
+      "type": "int",
+      "category": "装备",
+      "displayName": "战袍(19) / 冷却"
+    },
+    "装备.19.itemType": {
+      "step": 255,
+      "type": "int",
+      "category": "装备",
+      "displayName": "战袍(19) / 类型"
+    },
+    "装备.19.itemSubType": {
+      "step": 256,
+      "type": "int",
+      "category": "装备",
+      "displayName": "战袍(19) / 子类型"
+    },
+    "装备.19.setID": {
+      "step": 257,
+      "type": "int",
+      "category": "装备",
+      "displayName": "战袍(19) / 套装ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 258
+    },
+    "traits.count": {
+      "step": 259,
+      "type": "int",
+      "category": "天赋",
+      "displayName": "天赋总数"
+    },
+    "traits.spent.1": {
+      "step": 260,
+      "type": "int",
+      "category": "天赋",
+      "displayName": "通用天赋花费"
+    },
+    "traits.spent.2": {
+      "step": 261,
+      "type": "int",
+      "category": "天赋",
+      "displayName": "专精天赋花费"
+    },
+    "traits": {
+      "start": 259,
+      "spent": true,
+      "ranks": true,
+      "treeCount": 2,
+      "hasClassCount": true
+    },
+    "auras": {
+      "player.132404.value": {
+        "step": 85,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "盾牌格挡",
+        "spellId": 132404,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          132404
+        ]
+      },
+      "player.190456.value": {
+        "step": 86,
+        "type": "int",
+        "category": "玩家",
+        "displayName": "无视苦痛",
+        "spellId": 190456,
+        "scope": "player",
+        "metric": "value",
+        "spellIds": [
+          190456
+        ]
+      }
+    },
+    "spells": {
+      "202168.cooldown": {
+        "step": 87,
+        "type": "int",
+        "displayName": "胜利在望",
+        "spellId": 202168,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "376079.cooldown": {
+        "step": 88,
+        "type": "int",
+        "displayName": "勇士之矛",
+        "spellId": 376079,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "6544.cooldown": {
+        "step": 89,
+        "type": "int",
+        "displayName": "英勇飞跃",
+        "spellId": 6544,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "97462.cooldown": {
+        "step": 90,
+        "type": "int",
+        "displayName": "集结呐喊",
+        "spellId": 97462,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "46968.cooldown": {
+        "step": 91,
+        "type": "int",
+        "displayName": "震荡波",
+        "spellId": 46968,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "107570.cooldown": {
+        "step": 92,
+        "type": "int",
+        "displayName": "风暴之锤",
+        "spellId": 107570,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "384110.cooldown": {
+        "step": 93,
+        "type": "int",
+        "displayName": "破裂投掷",
+        "spellId": 384110,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "64382.cooldown": {
+        "step": 94,
+        "type": "int",
+        "displayName": "碎裂投掷",
+        "spellId": 64382,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "5246.cooldown": {
+        "step": 95,
+        "type": "int",
+        "displayName": "破胆怒吼",
+        "spellId": 5246,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "2565.cooldown": {
+        "step": 96,
+        "type": "int",
+        "displayName": "盾牌格挡",
+        "spellId": 2565,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "2565.chargeCooldown": {
+        "step": 97,
+        "type": "int",
+        "displayName": "盾牌格挡充能",
+        "spellId": 2565,
+        "metric": "chargeCooldown",
+        "displayType": "充能"
+      },
+      "2565.count": {
+        "step": 98,
+        "type": "int",
+        "displayName": "盾牌格挡层数",
+        "spellId": 2565,
+        "metric": "count",
+        "displayType": "充能层数"
+      },
+      "385952.cooldown": {
+        "step": 99,
+        "type": "int",
+        "displayName": "盾牌冲锋",
+        "spellId": 385952,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "107574.cooldown": {
+        "step": 100,
+        "type": "int",
+        "displayName": "天神下凡",
+        "spellId": 107574,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "1160.cooldown": {
+        "step": 101,
+        "type": "int",
+        "displayName": "挫志怒吼",
+        "spellId": 1160,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "6552.cooldown": {
+        "step": 102,
+        "type": "int",
+        "displayName": "拳击",
+        "spellId": 6552,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "190456.cooldown": {
+        "step": 103,
+        "type": "int",
+        "displayName": "无视苦痛",
+        "spellId": 190456,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "6572.cooldown": {
+        "step": 104,
+        "type": "int",
+        "displayName": "复仇",
+        "spellId": 6572,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "163201.cooldown": {
+        "step": 105,
+        "type": "int",
+        "displayName": "斩杀",
+        "spellId": 163201,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      },
+      "57755.cooldown": {
+        "step": 106,
+        "type": "int",
+        "displayName": "英勇投掷",
+        "spellId": 57755,
+        "metric": "cooldown",
+        "displayType": "冷却"
+      }
+    }
+  }
+}

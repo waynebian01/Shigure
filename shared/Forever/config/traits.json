@@ -1,0 +1,2544 @@
+{
+  "1": {
+    "class": "Warrior",
+    "trees": [
+      {
+        "index": 1,
+        "name": "武器",
+        "talents": [
+          {
+            "spellId": 12282,
+            "name": "强化英勇打击",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 16462,
+            "name": "偏斜",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 12286,
+            "name": "强化撕裂",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 12285,
+            "name": "强化冲锋",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 12295,
+            "name": "强化战术掌握",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 12290,
+            "name": "强化压制",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 12296,
+            "name": "愤怒掌控",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 12834,
+            "name": "重伤",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 1310222,
+            "name": "穿刺打击",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 12163,
+            "name": "双手武器专精",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 16493,
+            "name": "穿刺",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1289682,
+            "name": "血之气息",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 12292,
+            "name": "横扫攻击",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 1290261,
+            "name": "武器大师",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 12862,
+            "name": "强化猛击",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 12289,
+            "name": "强化断筋",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 12294,
+            "name": "致死打击",
+            "maxRanks": 1
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "name": "狂怒",
+        "talents": [
+          {
+            "spellId": 12321,
+            "name": "震耳嗓音",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 12320,
+            "name": "残忍",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1323964,
+            "name": "余怒未消",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 12322,
+            "name": "怒不可遏",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1323963,
+            "name": "狂怒精准",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 12323,
+            "name": "刺耳怒吼",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 16487,
+            "name": "血之狂热",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 12317,
+            "name": "狂怒",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 23584,
+            "name": "双武器专精",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1329555,
+            "name": "鲁莽挥击",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 20502,
+            "name": "强化斩杀",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 20500,
+            "name": "强化狂暴之怒",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 12328,
+            "name": "死亡之愿",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 1323967,
+            "name": "饮血者",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 20504,
+            "name": "强化拦截",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1310315,
+            "name": "强化旋风斩",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 12319,
+            "name": "乱舞",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 23881,
+            "name": "嗜血",
+            "maxRanks": 1
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "name": "防护",
+        "talents": [
+          {
+            "spellId": 12301,
+            "name": "强化血性狂暴",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 12298,
+            "name": "盾牌专精",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 12962,
+            "name": "钢铁意志",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 12297,
+            "name": "预知",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 12797,
+            "name": "强化复仇",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 12287,
+            "name": "强化雷霆一击",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 12975,
+            "name": "破釜沉舟",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 1310316,
+            "name": "防御大师",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 12313,
+            "name": "强化缴械",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 12792,
+            "name": "挑衅",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 12308,
+            "name": "强化破甲攻击",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 1310317,
+            "name": "先锋",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 12311,
+            "name": "强化盾击",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 12312,
+            "name": "强化盾墙",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 12809,
+            "name": "震荡猛击",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 29787,
+            "name": "怒火聚焦",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 16538,
+            "name": "坚城",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 23922,
+            "name": "盾牌猛击",
+            "maxRanks": 1
+          }
+        ]
+      }
+    ]
+  },
+  "2": {
+    "class": "Paladin",
+    "trees": [
+      {
+        "index": 1,
+        "name": "神圣",
+        "talents": [
+          {
+            "spellId": 20205,
+            "name": "精神集中",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 20262,
+            "name": "神圣之力",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 20237,
+            "name": "治疗之光",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 1310899,
+            "name": "敬畏",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 20224,
+            "name": "强化圣印",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 429144,
+            "name": "净化之力",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 20216,
+            "name": "神恩术",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 20210,
+            "name": "启发",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1237268,
+            "name": "神圣导能",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1310904,
+            "name": "神圣精准",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 426065,
+            "name": "圣光灌注",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1328548,
+            "name": "圣光誓约",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 1310905,
+            "name": "奉献之地",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1311606,
+            "name": "神圣震击",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 1328550,
+            "name": "无垠圣光",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 5923,
+            "name": "神圣强化",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1310911,
+            "name": "圣光守望",
+            "maxRanks": 1
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "name": "防护",
+        "talents": [
+          {
+            "spellId": 20257,
+            "name": "神圣智慧",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 20127,
+            "name": "盾牌壁垒",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 20189,
+            "name": "精确",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 20174,
+            "name": "守护者的宠爱",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1224697,
+            "name": "神圣职责",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1311015,
+            "name": "圣殿骑士壁垒",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 20487,
+            "name": "强化制裁之锤",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 20150,
+            "name": "盾牌专精",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 20143,
+            "name": "坚韧",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1310994,
+            "name": "迅捷审判",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 20468,
+            "name": "强化正义之怒",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 20096,
+            "name": "预知",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1328546,
+            "name": "坚忍",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 20925,
+            "name": "神圣之盾",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 20177,
+            "name": "清算",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1311034,
+            "name": "钢铁信条",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 1328544,
+            "name": "以盾为誓",
+            "maxRanks": 1
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "name": "惩戒",
+        "talents": [
+          {
+            "spellId": 20060,
+            "name": "偏斜",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 20101,
+            "name": "祈福",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 25956,
+            "name": "强化审判",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 20117,
+            "name": "定罪",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 1311074,
+            "name": "神圣审判",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 9452,
+            "name": "辩护",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 9453,
+            "name": "不灭信仰",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 20375,
+            "name": "命令圣印",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 26022,
+            "name": "正义追击",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 9799,
+            "name": "以眼还眼",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1311087,
+            "name": "神圣仲裁者",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 20111,
+            "name": "双手武器专精",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 1328370,
+            "name": "超度邪恶",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 20066,
+            "name": "忏悔",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 20049,
+            "name": "复仇",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 1311084,
+            "name": "光芒勇士",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1310735,
+            "name": "解封之怒",
+            "maxRanks": 1
+          }
+        ]
+      }
+    ]
+  },
+  "3": {
+    "class": "Hunter",
+    "trees": [
+      {
+        "index": 1,
+        "name": "野兽控制",
+        "talents": [
+          {
+            "spellId": 19552,
+            "name": "致命守护",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 19583,
+            "name": "耐久训练",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1223755,
+            "name": "集中火力",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 19549,
+            "name": "强化灵猴守护",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 24443,
+            "name": "强化复活宠物",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 19559,
+            "name": "寻路",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 19596,
+            "name": "野兽迅捷",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 19616,
+            "name": "狂怒释放",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 19572,
+            "name": "强化治疗宠物",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 19598,
+            "name": "凶暴",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1293241,
+            "name": "召唤雄鹰",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 19578,
+            "name": "灵魂联结",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 19577,
+            "name": "胁迫",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 19590,
+            "name": "野兽戒律",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 19621,
+            "name": "狂乱",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 19574,
+            "name": "狂野怒火",
+            "maxRanks": 1
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "name": "射击",
+        "talents": [
+          {
+            "spellId": 19498,
+            "name": "鹰眼",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 19407,
+            "name": "强化震荡射击",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 19426,
+            "name": "致命攻击",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1310661,
+            "name": "强化钉刺",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 19416,
+            "name": "效率",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1223984,
+            "name": "精确瞄准",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 415405,
+            "name": "疾速杀戮",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 19454,
+            "name": "强化奥术射击",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 415370,
+            "name": "独来独往",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 1299346,
+            "name": "强击光环",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 19485,
+            "name": "致死射击",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1223987,
+            "name": "急速恢复",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 19461,
+            "name": "弹幕",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 19503,
+            "name": "驱散射击",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 19507,
+            "name": "远程武器专精",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1310687,
+            "name": "狙击",
+            "maxRanks": 1
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "name": "生存",
+        "talents": [
+          {
+            "spellId": 24293,
+            "name": "强化追踪",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 19295,
+            "name": "偏斜",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 19184,
+            "name": "诱捕",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 19159,
+            "name": "野蛮打击",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 19255,
+            "name": "生存专家",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 19228,
+            "name": "强化摔绊",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 19239,
+            "name": "灵巧陷阱",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 19290,
+            "name": "稳固",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 19263,
+            "name": "威慑",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 19376,
+            "name": "生存战术",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1310627,
+            "name": "掠食者之锋",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 19306,
+            "name": "反击",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 440529,
+            "name": "游刃有余",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1310532,
+            "name": "暴露猎物",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1310496,
+            "name": "生存专家的戒律",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1317257,
+            "name": "陆行鸟踢击",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 19168,
+            "name": "闪电反射",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1310533,
+            "name": "裂伤打击",
+            "maxRanks": 1
+          }
+        ]
+      }
+    ]
+  },
+  "4": {
+    "class": "Rogue",
+    "trees": [
+      {
+        "index": 1,
+        "name": "奇袭",
+        "talents": [
+          {
+            "spellId": 13741,
+            "name": "强化凿击",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 14144,
+            "name": "冷酷攻击",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 14138,
+            "name": "恶意",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 14156,
+            "name": "无情",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 14168,
+            "name": "强化破甲",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 14165,
+            "name": "强化切割",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 14983,
+            "name": "精力",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1329256,
+            "name": "鲜血飞溅",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 14128,
+            "name": "致命偷袭",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 16513,
+            "name": "恶性毒药",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 14177,
+            "name": "冷血",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 14113,
+            "name": "强化毒药",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 14179,
+            "name": "无情打击",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1329328,
+            "name": "毒针",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 14174,
+            "name": "强化肾击",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 14186,
+            "name": "封印命运",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 399956,
+            "name": "毁伤",
+            "maxRanks": 1
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "name": "战斗",
+        "talents": [
+          {
+            "spellId": 14162,
+            "name": "致命一击",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 13732,
+            "name": "高效打击",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 13712,
+            "name": "闪电反射",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1224716,
+            "name": "穿刺之伤",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 13713,
+            "name": "偏斜",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 13705,
+            "name": "精确",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 13743,
+            "name": "强化疾跑",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 13742,
+            "name": "耐久",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 14251,
+            "name": "还击",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 1329265,
+            "name": "沉着",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 13754,
+            "name": "强化脚踢",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1310711,
+            "name": "完美处刑",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 30919,
+            "name": "武器专家",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 18427,
+            "name": "侵略",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 13715,
+            "name": "双武器专精",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 13877,
+            "name": "剑刃乱舞",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 13960,
+            "name": "劈斩",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1329284,
+            "name": "刃光乍现",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 13750,
+            "name": "冲动",
+            "maxRanks": 1
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "name": "敏锐",
+        "talents": [
+          {
+            "spellId": 13983,
+            "name": "调整",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 13958,
+            "name": "欺诈高手",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 14057,
+            "name": "伺机而动",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 14082,
+            "name": "卑鄙",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 13975,
+            "name": "伪装",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 14079,
+            "name": "强化伏击",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 1224782,
+            "name": "邪恶计谋",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 13976,
+            "name": "先发制人",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 14183,
+            "name": "预谋",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 14171,
+            "name": "锯齿利刃",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 13981,
+            "name": "飘忽不定",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 14278,
+            "name": "鬼魅攻击",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 1310728,
+            "name": "迅捷脱身",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 30894,
+            "name": "察觉",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 14185,
+            "name": "伺机待发",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 16511,
+            "name": "出血",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 1329286,
+            "name": "靴中剑",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1316709,
+            "name": "死亡印记",
+            "maxRanks": 1
+          }
+        ]
+      }
+    ]
+  },
+  "5": {
+    "class": "Priest",
+    "trees": [
+      {
+        "index": 1,
+        "name": "戒律",
+        "talents": [
+          {
+            "spellId": 1309969,
+            "name": "圣光之力",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 14524,
+            "name": "魔杖专精",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1225132,
+            "name": "双生戒律",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 14523,
+            "name": "无声消退",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 1309957,
+            "name": "神圣精准",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 18551,
+            "name": "心灵之力",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 14531,
+            "name": "殉难",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 14520,
+            "name": "精神敏锐",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 14751,
+            "name": "心灵专注",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 14748,
+            "name": "强化真言术：盾",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 14521,
+            "name": "冥想",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 14747,
+            "name": "强化心灵之火",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 14750,
+            "name": "强化法力燃烧",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 402000,
+            "name": "灵魂守护",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 402174,
+            "name": "苦修",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 425280,
+            "name": "新生希望",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 431622,
+            "name": "神圣庇护",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 10060,
+            "name": "能量灌注",
+            "maxRanks": 1
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "name": "神圣",
+        "talents": [
+          {
+            "spellId": 14913,
+            "name": "暮光专注",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 14908,
+            "name": "强化恢复",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 14889,
+            "name": "神圣专精",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 27900,
+            "name": "法术屏障",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 18530,
+            "name": "神圣之怒",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 15237,
+            "name": "神圣新星",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 27811,
+            "name": "神恩回复",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 14892,
+            "name": "灵感",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 27789,
+            "name": "神圣延伸",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 14912,
+            "name": "强化治疗术",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 14909,
+            "name": "灼热之光",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1328569,
+            "name": "神圣联结",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 1317006,
+            "name": "圣光连祷",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 20711,
+            "name": "救赎之魂",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 14901,
+            "name": "精神指引",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 14898,
+            "name": "精神治疗",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 401859,
+            "name": "愈合祷言",
+            "maxRanks": 1
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "name": "暗影",
+        "talents": [
+          {
+            "spellId": 15260,
+            "name": "暗影集中",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 15326,
+            "name": "昏阙",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 15270,
+            "name": "精神分流",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 15273,
+            "name": "强化心灵震爆",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 15275,
+            "name": "强化暗言术：痛",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 17322,
+            "name": "暗影延伸",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 15392,
+            "name": "强化心灵尖啸",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 15407,
+            "name": "精神鞭笞",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 1225139,
+            "name": "强化精神鞭笞",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1326159,
+            "name": "黑暗启发",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 15286,
+            "name": "吸血鬼的拥抱",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 15257,
+            "name": "暗影之波",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 15487,
+            "name": "沉默",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 1309950,
+            "name": "噬灵传染",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1310076,
+            "name": "提早离世",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 15259,
+            "name": "黑暗",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 15473,
+            "name": "暗影形态",
+            "maxRanks": 1
+          }
+        ]
+      }
+    ]
+  },
+  "7": {
+    "class": "Shaman",
+    "trees": [
+      {
+        "index": 1,
+        "name": "元素",
+        "talents": [
+          {
+            "spellId": 16039,
+            "name": "传导",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 16035,
+            "name": "震荡",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 30160,
+            "name": "元素浩劫",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 16040,
+            "name": "回响",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 16578,
+            "name": "元素迅捷",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 16038,
+            "name": "烈焰召唤",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 16164,
+            "name": "元素集中",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 28996,
+            "name": "元素防护",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 16086,
+            "name": "火焰试炼",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 29062,
+            "name": "风暴之眼",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 1222988,
+            "name": "地缚",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 28999,
+            "name": "元素射程",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 16120,
+            "name": "雷霆召唤",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 408438,
+            "name": "闪电超载",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 16089,
+            "name": "元素之怒",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 16166,
+            "name": "闪电掌握",
+            "maxRanks": 1
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "name": "增强",
+        "talents": [
+          {
+            "spellId": 16043,
+            "name": "大地之握",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 16255,
+            "name": "雷鸣猛击",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 17485,
+            "name": "先祖知识",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 16258,
+            "name": "守护图腾",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 415140,
+            "name": "聪慧",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 16261,
+            "name": "强化闪电之盾",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 16266,
+            "name": "元素武器",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 1223030,
+            "name": "萨满专注",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 16254,
+            "name": "预知",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 16252,
+            "name": "坚韧",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 16256,
+            "name": "乱舞",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 17364,
+            "name": "风暴打击",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 16262,
+            "name": "强化幽魂之狼",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 16268,
+            "name": "灵魂武器",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 30812,
+            "name": "精神敏锐",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1223031,
+            "name": "强化风暴打击",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 408498,
+            "name": "漩涡武器",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 425336,
+            "name": "先知之怒",
+            "maxRanks": 1
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "name": "恢复",
+        "talents": [
+          {
+            "spellId": 16182,
+            "name": "强化治疗波",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 16179,
+            "name": "潮汐集中",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1223033,
+            "name": "全神贯注",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 29187,
+            "name": "自然优雅",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 16173,
+            "name": "图腾集中",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 16184,
+            "name": "强化复生",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 16176,
+            "name": "先祖治疗",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 16181,
+            "name": "治疗专注",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 408510,
+            "name": "水之护盾",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 16194,
+            "name": "潮汐掌握",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 16187,
+            "name": "恢复图腾",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 16190,
+            "name": "法力之潮图腾",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 29206,
+            "name": "治疗之道",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 16188,
+            "name": "自然迅捷",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 16178,
+            "name": "净化",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 408521,
+            "name": "激流",
+            "maxRanks": 1
+          }
+        ]
+      }
+    ]
+  },
+  "8": {
+    "class": "Mage",
+    "trees": [
+      {
+        "index": 1,
+        "name": "奥术",
+        "talents": [
+          {
+            "spellId": 6057,
+            "name": "魔杖专精",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 11237,
+            "name": "强化引导",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 28574,
+            "name": "奥术充沛",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 11210,
+            "name": "奥术精妙",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 29441,
+            "name": "魔法吸收",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 11213,
+            "name": "奥术专注",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 400588,
+            "name": "飞弹连射",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 11247,
+            "name": "魔法协调",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 11242,
+            "name": "奥术冲撞",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 400574,
+            "name": "奥术冲击",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 11252,
+            "name": "奥术护盾",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 11255,
+            "name": "强化法术反制",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 18462,
+            "name": "奥术冥想",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 1326079,
+            "name": "奥术愤怒",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 12043,
+            "name": "气定神闲",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 11232,
+            "name": "奥术心智",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 15058,
+            "name": "奥术增效",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 12042,
+            "name": "奥术强化",
+            "maxRanks": 1
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "name": "火焰",
+        "talents": [
+          {
+            "spellId": 18459,
+            "name": "烧尽",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 11069,
+            "name": "助燃",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 11119,
+            "name": "点燃",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 11100,
+            "name": "烈焰投掷",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 11103,
+            "name": "冲击",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 11083,
+            "name": "燃烧之魂",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 11108,
+            "name": "强化烈焰风暴",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 11366,
+            "name": "炎爆术",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 11078,
+            "name": "强化火焰冲击",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 11095,
+            "name": "强化灼烧",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 11094,
+            "name": "强化防护火焰结界",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 400624,
+            "name": "热力迸发",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 29074,
+            "name": "元素大师",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 11115,
+            "name": "火焰重击",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 11113,
+            "name": "冲击波",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 11124,
+            "name": "火焰强化",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 11129,
+            "name": "燃烧",
+            "maxRanks": 1
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "name": "冰霜",
+        "talents": [
+          {
+            "spellId": 11189,
+            "name": "冰霜障壁",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 11070,
+            "name": "强化寒冰箭",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 29438,
+            "name": "精准",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 11207,
+            "name": "寒冰碎片",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 11071,
+            "name": "冰霜撕咬",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 11165,
+            "name": "强化冰霜新星",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 11175,
+            "name": "极寒冰霜",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 11160,
+            "name": "冰霜导能",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 11185,
+            "name": "强化暴风雪",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 1312002,
+            "name": "冰枪术",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 16757,
+            "name": "极寒延伸",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 11958,
+            "name": "寒冰屏障",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 11170,
+            "name": "碎冰",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 11190,
+            "name": "强化冰锥术",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 12472,
+            "name": "急速冷却",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 400647,
+            "name": "寒冰指",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 11180,
+            "name": "深冬之寒",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 11426,
+            "name": "寒冰护体",
+            "maxRanks": 1
+          }
+        ]
+      }
+    ]
+  },
+  "9": {
+    "class": "Warlock",
+    "trees": [
+      {
+        "index": 1,
+        "name": "痛苦",
+        "talents": [
+          {
+            "spellId": 18182,
+            "name": "强化生命分流",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 18174,
+            "name": "镇压",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 17810,
+            "name": "强化腐蚀术",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 18218,
+            "name": "无情延伸",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 437032,
+            "name": "灵魂收割",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 403511,
+            "name": "强化吸取",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 18288,
+            "name": "诅咒增幅",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 18827,
+            "name": "强化痛苦灾祸",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 17783,
+            "name": "恶魔专注",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 427712,
+            "name": "恶疾",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 1310949,
+            "name": "怨毒",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 18094,
+            "name": "夜幕",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 18223,
+            "name": "疲劳诅咒",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 18265,
+            "name": "生命虹吸",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 17804,
+            "name": "灵魂虹吸",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 18271,
+            "name": "暗影掌握",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1316697,
+            "name": "折磨",
+            "maxRanks": 1
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "name": "恶魔学识",
+        "talents": [
+          {
+            "spellId": 18703,
+            "name": "强化生命通道",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 18694,
+            "name": "强化小鬼",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 18697,
+            "name": "恶魔之拥",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 18769,
+            "name": "邪恶强化",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1235316,
+            "name": "恶魔庇护",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 18705,
+            "name": "强化虚空行者",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 18731,
+            "name": "邪能活力",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 1225214,
+            "name": "恶魔能量",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 18754,
+            "name": "强化萨亚德",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 18788,
+            "name": "恶魔牺牲",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 18709,
+            "name": "召唤大师",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 440870,
+            "name": "屠戮",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 18708,
+            "name": "恶魔支配",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 1293695,
+            "name": "恶魔印记",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 1225217,
+            "name": "强化地狱猎犬",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 19028,
+            "name": "灵魂链接",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 412732,
+            "name": "恶魔知识",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 23785,
+            "name": "恶魔学识大师",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 425464,
+            "name": "恶魔契约",
+            "maxRanks": 1
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "name": "毁灭",
+        "talents": [
+          {
+            "spellId": 17917,
+            "name": "毁灭延伸",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 17793,
+            "name": "强化暗影箭",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 17788,
+            "name": "灾祸",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1225220,
+            "name": "熔岩之肤",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 17778,
+            "name": "灾变",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 18119,
+            "name": "清算",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 17959,
+            "name": "毁灭",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 17877,
+            "name": "暗影灼烧",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 18135,
+            "name": "强烈",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 17927,
+            "name": "苦痛之焰",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 1293817,
+            "name": "燃烧",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 18073,
+            "name": "火焰冲撞",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1225228,
+            "name": "浩劫灾祸",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 412751,
+            "name": "硫磺烈火",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 426316,
+            "name": "影与焰",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 412758,
+            "name": "烧尽",
+            "maxRanks": 1
+          }
+        ]
+      }
+    ]
+  },
+  "11": {
+    "class": "Druid",
+    "trees": [
+      {
+        "index": 1,
+        "name": "平衡",
+        "talents": [
+          {
+            "spellId": 16814,
+            "name": "星光之怒",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1223081,
+            "name": "起源",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 16845,
+            "name": "月光",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 16821,
+            "name": "明月繁星",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1223082,
+            "name": "自然的威严",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 16819,
+            "name": "自然延伸",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 16918,
+            "name": "强化纠缠根须",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 1223083,
+            "name": "自然的壮美",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 5570,
+            "name": "虫群",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 16909,
+            "name": "复仇",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 16850,
+            "name": "强化星火术",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 17245,
+            "name": "繁茂",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 16880,
+            "name": "自然之赐",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 408248,
+            "name": "日月之蚀",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 408258,
+            "name": "迷梦",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 24858,
+            "name": "枭兽形态",
+            "maxRanks": 1
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "name": "野性战斗",
+        "talents": [
+          {
+            "spellId": 16934,
+            "name": "凶暴",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 17056,
+            "name": "激怒",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 17002,
+            "name": "豹之迅捷",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 16947,
+            "name": "野性本能",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 16940,
+            "name": "野蛮冲撞",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 16929,
+            "name": "厚皮",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 16966,
+            "name": "撕碎攻击",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 16998,
+            "name": "野蛮暴怒",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1238122,
+            "name": "野性冲锋",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 16942,
+            "name": "锋利兽爪",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 16972,
+            "name": "猛兽攻击",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 1328617,
+            "name": "割伤",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 1328613,
+            "name": "掠食戒律",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 16958,
+            "name": "血性狂乱",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 17007,
+            "name": "兽群领袖",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 1223242,
+            "name": "自然本能",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 1223246,
+            "name": "狂乱撕扯",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 417051,
+            "name": "自然反射",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 407995,
+            "name": "原始撕咬",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 1322605,
+            "name": "变形之力",
+            "maxRanks": 1
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "name": "恢复",
+        "talents": [
+          {
+            "spellId": 17063,
+            "name": "自然集中",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 17003,
+            "name": "野性之心",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 17069,
+            "name": "自然主义",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 17106,
+            "name": "反射",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 16833,
+            "name": "自然变形",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 17118,
+            "name": "微妙",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 17104,
+            "name": "自然赐福",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 1328621,
+            "name": "绽放",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 24968,
+            "name": "宁静之魂",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 17111,
+            "name": "强化回春术",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 18562,
+            "name": "迅捷治愈",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 17116,
+            "name": "自然迅捷",
+            "maxRanks": 1
+          },
+          {
+            "spellId": 1309631,
+            "name": "生命之魂",
+            "maxRanks": 3
+          },
+          {
+            "spellId": 17123,
+            "name": "强化宁静",
+            "maxRanks": 2
+          },
+          {
+            "spellId": 17074,
+            "name": "强化愈合",
+            "maxRanks": 5
+          },
+          {
+            "spellId": 408120,
+            "name": "野性成长",
+            "maxRanks": 1
+          }
+        ]
+      }
+    ]
+  }
+}

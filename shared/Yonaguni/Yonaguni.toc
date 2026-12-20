@@ -1,0 +1,82 @@
+## Interface: 120100, 120105, 16001
+
+## Title: Yonaguni
+## Version: 1.2.4.0
+## Author: Wayne
+## IconTexture: Interface\AddOns\Yonaguni\core\Spell_Misc_EmotionHappy.blp
+## OptionalDeps: LibRangeCheck-3.0
+## SavedVariables: YonaguniADB
+
+## Category-enUS: Combat
+## Category-deDE: Kampf
+## Category-esES: Combate
+## Category-esMX: Combate
+## Category-frFR: Combat
+## Category-itIT: Combattimento
+## Category-koKR: 전투
+## Category-ptBR: Combate
+## Category-ruRU: Бой
+## Category-zhCN: 战斗
+## Category-zhTW: 戰鬥
+
+## Notes-zhCN: 将信息转化为像素显示在屏幕顶部
+
+## X-Category: Combat
+
+embeds.xml
+Libs/LibRangeCheck-3.0/LibRangeCheck-3.0.lua
+
+core/core.lua
+core/unitcache.lua
+core/retail_config.lua
+core/forever_config.lua
+core/curves.lua
+core/block.lua
+core/countpixels.lua
+core/auracontainers.lua
+core/groupauras.lua
+core/nameplates.lua
+core/stateblocks.lua
+core/commands.lua
+core/quickbutton.lua
+core/macro.lua
+core/retail_classmacros.lua
+core/forever_classmacros.lua
+
+class/retail_Warrior.lua
+class/retail_Paladin.lua
+class/retail_Rogue.lua
+class/retail_Hunter.lua
+class/retail_Priest.lua
+class/retail_DeathKnight.lua
+class/retail_Shaman.lua
+class/retail_Mage.lua
+class/retail_Warlock.lua
+class/retail_Monk.lua
+class/retail_Druid.lua
+class/retail_DemonHunter.lua
+class/retail_Evoker.lua
+
+class/forever_Warrior.lua
+class/forever_Paladin.lua
+class/forever_Rogue.lua
+class/forever_Hunter.lua
+class/forever_Priest.lua
+class/forever_Shaman.lua
+class/forever_Mage.lua
+class/forever_Warlock.lua
+class/forever_Druid.lua
+
+unit/player.lua
+unit/player_specials.lua
+core/spells.lua
+core/items.lua
+core/traits.lua
+unit/target.lua
+unit/group.lua
+unit/boss.lua
+core/encountertimeline.lua
+core/classic_mechanics.lua
+core/events.lua
+core/scheduler.lua
+main.lua

@@ -136,15 +136,15 @@ public sealed partial class MainForm : Form, IMessageFilter
     private bool _shutdownCompleted;
     private LocatedGameWindow? _lastFrontmostGame;
     private bool _switchingProfile;
-    privYonagunit _editorSaveInProgress;
-    privYonaguniring? _manualVersion;
-    privYonaguniol _borderlessCaptureAccessRequested;
+    private int _editorSaveInProgress;
+    private string? _manualVersion;
+    private bool _borderlessCaptureAccessRequested;
 
     private sealed record ProjectConfigUpdateResult(
         GameProfile Profile,
-        YONAGUNIConfigConverter.UpdateResult Config,
-        YONAGUNIKeymapConverter.UpdateResult? Keymap,
-        YONAGUNIAddonSyncResult AddonSync);
+        YonaguniConfigConverter.UpdateResult Config,
+        YonaguniKeymapConverter.UpdateResult? Keymap,
+        YonaguniAddonSyncResult AddonSync);
 
     private sealed record ClassModuleSaveResult(
         int SavedCount,

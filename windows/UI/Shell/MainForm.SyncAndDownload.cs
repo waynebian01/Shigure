@@ -630,14 +630,14 @@ public sealed partial class MainForm
                 if (!_shutdownStarted) AppendLog($"游戏路径切换失败: {ex.Message}");
             }
             finally
-            Yonaguni
+            {
                 _switchingProfile = false;
                 UpdateProfileButtons();
             }
         }
     }
 
-    private YONAGUNIAddonSyncService CreateAddonSyncService(GameProfile profile)
+    private YonaguniAddonSyncService CreateAddonSyncService(GameProfile profile)
         => new(profile.AddonRoot, _executableBindings.GetSelectedPath(profile),
             deployInterfaceIcons: true,
             selectionError: _executableBindings.ConflictError,
@@ -1055,7 +1055,7 @@ public sealed partial class MainForm
         GameProfile profile, string? savedAddonFilePath)
     {
         if (_shutdownStarted) return Task.FromException<ProjectConfigUpdateResult>(new OperationCanceledException("程序正在关闭。"));
-        var syncService = CreYonagunionSyncService(profile);
+        var syncService = CreateAddonSyncService(profile);
         return _configUpdates.Enqueue(() => UpdateConfigFromProjectCoreAsync(profile, syncService, savedAddonFilePath));
     }
 
@@ -1063,7 +1063,7 @@ public sealed partial class MainForm
     private Task WaitForPendingConfigUpdatesAsync() => _configUpdates.WhenIdleAsync();
 
     private async Task<ProjectConfigUpdateResult> UpdateConfigFromProjectCoreAsync(
-        GameProfile profile, YONAGUNIAddonSyncService syncService, string? savedAddonFilePath, int? selectedClassId = null)
+        GameProfile profile, YonaguniAddonSyncService syncService, string? savedAddonFilePath, int? selectedClassId = null)
     {
         if (_shutdownStarted)
         {
@@ -1084,22 +1084,22 @@ public sealed partial class MainForm
                 : $"项目 {profile.Version} ({profile.AddonName}) class: {classDirectory}");
         var configDirectory = Path.Combine(profile.RuntimeDirectory, ConfigService.ConfigDirectoryName);
         var keymapDirectory = Path.Combine(profile.RuntimeDirectory, "keymap");
-        Directory.CreateDirectory(keymapDirectory);Yonaguni
-Yonaguni
-        tryYonaguni
+        Directory.CreateDirectory(keymapDirectory);
+
+        try
         {
             UseWaitCursor = true;
             var result = await Task.Run(() =>
-            {Yonaguni
-                var macrosYonaguni selectedClassId is not null && string.Equals(savedAddonFilePath, classMacrosPath, StringComparison.OrdinalIgnoreCase);
-                var configResult = macrosOnly ? new YONAGUNIConfigConverter.UpdateResult(classDirectory, [], [])
-                    : YONAGUNIConfigConverter.UpdateFromClassDirectory(classDirectory, configDirectory, profile.IsForever, selectedClassId);
-                YONAGUNIKeymapConverter.UpdateResult? keymapResult = null;
+            {
+                var macrosOnly = selectedClassId is not null && string.Equals(savedAddonFilePath, classMacrosPath, StringComparison.OrdinalIgnoreCase);
+                var configResult = macrosOnly ? new YonaguniConfigConverter.UpdateResult(classDirectory, [], [])
+                    : YonaguniConfigConverter.UpdateFromClassDirectory(classDirectory, configDirectory, profile.IsForever, selectedClassId);
+                YonaguniKeymapConverter.UpdateResult? keymapResult = null;
                 if (File.Exists(classMacrosPath))
                 {
                     keymapResult = selectedClassId is not null && !macrosOnly
-                        ? new YONAGUNIKeymapConverter.UpdateResult(classMacrosPath, [], [])
-                        : YONAGUNIKeymapConverter.UpdateFromClassMacros(classMacrosPath, keymapDirectory, profile.IsForever, selectedClassId);
+                        ? new YonaguniKeymapConverter.UpdateResult(classMacrosPath, [], [])
+                        : YonaguniKeymapConverter.UpdateFromClassMacros(classMacrosPath, keymapDirectory, profile.IsForever, selectedClassId);
                 }
 
                 var addonSync = string.IsNullOrWhiteSpace(savedAddonFilePath)
@@ -1191,7 +1191,7 @@ Yonaguni
                 MessageBoxButtons.OK,
                 syncIssue is not null || warningCount > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
         }
-        elseYonaguni
+        else
         {
             _statusForm.ShowToast(
                 $"已更新 {result.Profile.Version} 配置（{result.Config.UpdatedFiles.Count} 个文件）并同步插件",
@@ -1199,7 +1199,7 @@ Yonaguni
         }
     }
 
-    private void LogAddonSyncResult(string operation, YONAGUNIAddonSyncResult result)
+    private void LogAddonSyncResult(string operation, YonaguniAddonSyncResult result)
     {
         foreach (var notice in result.Notices)
         {
@@ -1221,7 +1221,7 @@ Yonaguni
         foreach (var failure in result.Failures.Take(20))
         {
             AppendLog($"插件同步失败: {failure.RelativePath}: {failure.Message}");
-        }Yonaguni
+        }
 
         if (result.Failures.Count > 20)
         {
@@ -1229,7 +1229,7 @@ Yonaguni
         }
     }
 
-    private static string? DescribeAddonSyncIssue(YONAGUNIAddonSyncResult result)
+    private static string? DescribeAddonSyncIssue(YonaguniAddonSyncResult result)
     {
         if (!result.TargetFound)
         {

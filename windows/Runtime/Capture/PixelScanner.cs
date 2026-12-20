@@ -87,7 +87,14 @@ public sealed class PixelScanner : IRuntimeScreenScanner
             IReadOnlyDictionary<int, int>? groupRowData = null;
             if (markers.GroupRowY is { } groupY)
             {
-                (groupRowData, groupHealthData) = ScanCombinedGroupRow(point.X, point.Y + groupY, width);
+                var (decodedGroupRow, decodedHealth) = ScanCombinedGroupRow(point.X, point.Y + groupY, width);
+                if (markers.GroupRowEndY is { } groupEndY && groupEndY > groupY)
+                {
+                    var (_, endHealth) = ScanCombinedGroupRow(point.X, point.Y + groupEndY, width);
+                    PixelScanDecoder.MergeMissingGroupHealth(decodedHealth, endHealth);
+                }
+                groupRowData = decodedGroupRow;
+                groupHealthData = decodedHealth;
             }
             else if (markers.GroupHealthY is { } legacyHealthY)
             {

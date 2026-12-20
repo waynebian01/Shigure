@@ -114,8 +114,16 @@ internal sealed class WindowsGraphicsCaptureScanner : IRuntimeScreenScanner
                 IReadOnlyDictionary<int, int>? groupRowData = null;
                 if (markers.GroupRowY is { } groupY)
                 {
-                    (groupRowData, groupHealthData) = PixelScanDecoder.DecodeCombinedGroupRow(
+                    var (decodedGroupRow, decodedHealth) = PixelScanDecoder.DecodeCombinedGroupRow(
                         pixels.Slice(groupY * frame.Width, frame.Width));
+                    if (markers.GroupRowEndY is { } groupEndY && groupEndY > groupY)
+                    {
+                        var (_, endHealth) = PixelScanDecoder.DecodeCombinedGroupRow(
+                            pixels.Slice(groupEndY * frame.Width, frame.Width));
+                        PixelScanDecoder.MergeMissingGroupHealth(decodedHealth, endHealth);
+                    }
+                    groupRowData = decodedGroupRow;
+                    groupHealthData = decodedHealth;
                 }
                 else if (markers.GroupHealthY is { } legacyHealthY)
                 {

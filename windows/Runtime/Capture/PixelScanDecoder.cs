@@ -10,7 +10,9 @@ internal static class PixelScanDecoder
     public readonly record struct RowMarkers(
         int? GroupHealthY,
         int? GroupRowY,
-        int? LegacyBarY);
+        int? LegacyBarY,
+        int? GroupRowStartY = null,
+        int? GroupRowEndY = null);
 
     private enum IndexedRowKind
     {
@@ -34,6 +36,36 @@ internal static class PixelScanDecoder
     {
         var rowData = DecodeIndexedRow(pixels, IndexedRowKind.Group, out var groupHealth);
         return (rowData, groupHealth!);
+    }
+
+    /// <summary>
+    /// 高分辨率或 UI 缩放下，子框体 SetClipsChildren 裁剪的秘密值字形可能仅落在队伍行下半部分；
+    /// 用行末物理像素补齐中点行读为 0 的生命字段。
+    /// </summary>
+    public static void MergeMissingGroupHealth(
+        Dictionary<int, GroupMemberHealthRaw> target,
+        IReadOnlyDictionary<int, GroupMemberHealthRaw> fallback)
+    {
+        foreach (var (slot, sample) in fallback)
+        {
+            if (!target.TryGetValue(slot, out var existing))
+            {
+                target[slot] = sample;
+                continue;
+            }
+
+            var health = existing.Health != 0 ? existing.Health : sample.Health;
+            var healthMax = existing.HealthMax != 0 ? existing.HealthMax : sample.HealthMax;
+            var incomingHeals = existing.IncomingHeals != 0 ? existing.IncomingHeals : sample.IncomingHeals;
+            var healAbsorbs = existing.HealAbsorbs != 0 ? existing.HealAbsorbs : sample.HealAbsorbs;
+            if (health != existing.Health
+                || healthMax != existing.HealthMax
+                || incomingHeals != existing.IncomingHeals
+                || healAbsorbs != existing.HealAbsorbs)
+            {
+                target[slot] = new GroupMemberHealthRaw(health, healthMax, incomingHeals, healAbsorbs);
+            }
+        }
     }
 
     private static Dictionary<int, int> DecodeIndexedRow(
@@ -401,7 +433,9 @@ internal static class PixelScanDecoder
         return new RowMarkers(
             Midpoint(groupHealthStart, groupHealthEnd),
             Midpoint(groupRowStart, groupRowEnd),
-            legacyBarY);
+            legacyBarY,
+            groupRowStart,
+            groupRowEnd);
     }
 
     public static Dictionary<int, int> DecodeMarkerRow(ReadOnlySpan<int> rowPixels)

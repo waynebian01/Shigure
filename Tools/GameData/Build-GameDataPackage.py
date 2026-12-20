@@ -63,7 +63,7 @@ def read_url(url, timeout=60):
                     break
                 setattr(_connections, attr, connection)
             try:
-                connection.request("GET", target, headers={"User-Agent": "Shigure-DataBuilder/2.0", "Connection": "keep-alive"})
+                connection.request("GET", target, headers={"User-Agent": "Senkoh-DataBuilder/2.0", "Connection": "keep-alive"})
                 response = connection.getresponse()
                 data = response.read()
                 if response.status == 404:
@@ -82,7 +82,7 @@ def read_url(url, timeout=60):
                 if reused and reuse_attempt == 0:
                     continue
                 raise
-    request = urllib.request.Request(url, headers={"User-Agent": "Shigure-DataBuilder/2.0"})
+    request = urllib.request.Request(url, headers={"User-Agent": "Senkoh-DataBuilder/2.0"})
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             return response.read()
@@ -200,7 +200,7 @@ def load_listfile(cache):
             raise FileNotFoundError("离线缓存未命中: " + _LISTFILE_URL)
         list_path.parent.mkdir(parents=True, exist_ok=True)
         temporary = list_path.with_suffix(".csv.download")
-        request = urllib.request.Request(_LISTFILE_URL, headers={"User-Agent": "Shigure-DataBuilder/2.0"})
+        request = urllib.request.Request(_LISTFILE_URL, headers={"User-Agent": "Senkoh-DataBuilder/2.0"})
         with urllib.request.urlopen(request, timeout=120) as response, temporary.open("wb") as out:
             while True:
                 chunk = response.read(1024 * 512)
@@ -489,7 +489,7 @@ def build(args):
     args.output.with_suffix(".report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
     lines = [
-        "# Shigure 两版数据包来源报告",
+        "# Senkoh 两版数据包来源报告",
         "",
         f"生成时间（UTC）：{manifest['createdUtc']}",
         f"包格式：v2；大小：{report['packageBytes'] / 1024 / 1024:.2f} MiB",

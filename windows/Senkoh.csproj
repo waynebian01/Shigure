@@ -1,0 +1,60 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Senkoh</AssemblyName>
+    <RootNamespace>Core</RootNamespace>
+    <Company>Arasaka Corporation</Company>
+    <Version>1.2.4.0</Version>
+    <AssemblyVersion>1.2.4.0</AssemblyVersion>
+    <FileVersion>1.2.4.0</FileVersion>
+    <ApplicationIcon>Assets\arasaka-icon.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+  </PropertyGroup>
+
+  <!-- 提权清单只在 Release（打包）构建生效：Debug 构建（含默认 dotnet run）不要求提权，
+       便于开发调试；Release 产物仍通过 app.manifest 要求管理员权限启动。 -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\*.ico" />
+    <EmbeddedResource Include="Assets\*.png" />
+    <EmbeddedResource Include="Assets\UiIcons\*.svg" />
+    <EmbeddedResource Include="Assets\GameLogos\forever-wordmark.png" />
+    <EmbeddedResource Include="Assets\GameLogos\midnight-wordmark.png" />
+    <EmbeddedResource Include="Assets\Class\*.jpg" />
+    <EmbeddedResource Include="Assets\Spec\*.jpg" />
+    <!-- Only the small, application-specific spell images are embedded. The complete
+         icon catalog is downloaded by the user into data\SpellIcons.shgpack. -->
+    <EmbeddedResource Include="Assets\Spell\*.jpg" />
+    <EmbeddedResource Include="Assets\Spell\*.png" />
+    <None Include="..\shared\Yonaguni\**\*" Link="Yonaguni\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\shared\Retail\**\*" Exclude="..\shared\Retail\reference\**\*;..\shared\Retail\*.md" Link="Retail\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\shared\Forever\**\*" Exclude="..\shared\Forever\reference\**\*;..\shared\Forever\*.md" Link="Forever\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\shared\game_profiles.json" Link="game_profiles.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Assets\Sounds\*.ogg" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Svg" Version="3.4.8" />
+    <PackageReference Include="Vortice.Direct3D11" Version="3.8.3" />
+    <PackageReference Include="NAudio" Version="2.2.1" />
+    <PackageReference Include="NVorbis" Version="0.10.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- artifacts\ 是构建时的中间/输出目录（.gitignore 已忽略）；
+         其中的 AssemblyInfo.cs 会被默认通配符吸入主项目，导致特性重复(CS0579)。 -->
+    <Compile Remove="artifacts\**\*.cs" />
+    <EmbeddedResource Remove="artifacts\**\*" />
+    <None Remove="artifacts\**\*" />
+  </ItemGroup>
+
+</Project>

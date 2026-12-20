@@ -12,6 +12,7 @@ import urllib.error
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
+SHARED = ROOT / "shared"
 CACHE = ROOT / "artifacts" / "forever-spells"
 CLASSES = ["Warrior", "Paladin", "Hunter", "Rogue", "Priest", "Shaman", "Mage", "Warlock", "Druid"]
 
@@ -30,7 +31,7 @@ def fetch(url, filename):
                     shell = shutil.which("pwsh") or shutil.which("powershell")
                     if shell:
                         path.parent.mkdir(parents=True, exist_ok=True)
-                        result = subprocess.run([shell, "-NoProfile", "-File", str(ROOT / "Tools/GameData/fetch_wowhead.ps1"),
+                        result = subprocess.run([shell, "-NoProfile", "-File", str(ROOT / "tools/GameData/fetch_wowhead.ps1"),
                                                  "-Url", url, "-Destination", str(path)], capture_output=True, timeout=60,
                                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                         if result.returncode == 0:
@@ -139,9 +140,9 @@ def generate(data, flags):
             match = re.search(r"\d+", row.get("rank", ""))
             row["Rank"] = int(match[0]) if match else 1
             groups.setdefault(row["family"], []).append(row)
-        path = ROOT / "Forever" / "Shingen" / "class" / (name + ".lua")
+        path = SHARED / "Yonaguni" / "class" / ("forever_" + name + ".lua")
         source = path.read_text(encoding="utf-8")
-        table_match = re.search(r"Shingen\.spellsList\s*=\s*\{(.*?)\n\}", source, re.S)
+        table_match = re.search(r"(?:Yonaguni|Shingen)\.spellsList\s*=\s*\{(.*?)\n\}", source, re.S)
         if not table_match:
             raise ValueError(f"{name}: 找不到 spellsList")
         entry_pattern = re.compile(r'^([ \t]*\[\s*(\d+)\s*\]\s*=\s*\{\s*index\s*=\s*)(\d+)(\s*,\s*name\s*=\s*)("(?:\\.|[^"\\])*")(.*)$', re.M)
@@ -192,7 +193,7 @@ def generate(data, flags):
                                   "completeness": "中英文 spellId 集合一致，0–30 与 31+ 等级分段并集一致", "excluded": excluded,
                                   "spells": [{"spellId": spell_id, **row} for spell_id, row in sorted(assignments.items())]})
         print(f"{name}: 收录 {len(assignments)} 条、{len(groups)} 组", flush=True)
-    staged_files.append((ROOT / "Forever" / "reference" / "职业技能等级来源.json", json.dumps(report, ensure_ascii=False, indent=2) + "\n"))
+    staged_files.append((SHARED / "Forever" / "reference" / "职业技能等级来源.json", json.dumps(report, ensure_ascii=False, indent=2) + "\n"))
     # 完成全部职业的完整性检查后再提交，避免网络失败产生半套职业表。
     for path, text in staged_files:
         temp = path.with_suffix(path.suffix + ".tmp")

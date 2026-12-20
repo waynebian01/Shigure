@@ -1,0 +1,12 @@
+{
+  "profiles": [
+    {
+      "version": "Retail",
+      "addon": "Yonaguni"
+    },
+    {
+      "version": "Forever",
+      "addon": "Yonaguni"
+    }
+  ]
+}

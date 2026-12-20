@@ -1,0 +1,103 @@
+name: Senkoh
+options:
+  bundleIdPrefix: club.senkoh
+  deploymentTarget:
+    macOS: "15.0"
+  developmentLanguage: zh-Hans
+  knownRegions: [zh-Hans, en, Base]
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+packages:
+  SenkohCore:
+    path: .
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MACOSX_DEPLOYMENT_TARGET: "15.0"
+targets:
+  Senkoh:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/SenkohApp
+      - path: Resources/Assets.xcassets
+      - path: Resources/Localizable.xcstrings
+      - path: ../shared/game_profiles.json
+        buildPhase: resources
+      - path: ../shared/Yonaguni
+        type: folder
+        buildPhase: resources
+      - path: ../shared/Retail
+        type: folder
+        buildPhase: resources
+      - path: ../shared/Forever
+        type: folder
+        buildPhase: resources
+      - path: Resources/Icons
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: SenkohCore
+    info:
+      path: Senkoh/Info.plist
+      properties:
+        CFBundleName: Senkoh
+        CFBundleDisplayName: Senkoh
+        CFBundleShortVersionString: "1.2.2"
+        CFBundleVersion: "24"
+        CFBundleIconName: AppIcon
+        CFBundleDevelopmentRegion: zh-Hans
+        CFBundleLocalizations: [zh-Hans, en]
+        LSApplicationCategoryType: public.app-category.utilities
+        LSMinimumSystemVersion: "15.0"
+        NSHumanReadableCopyright: "Copyright © 2026 waynebian01. MIT License."
+        NSPrincipalClass: NSApplication
+        NSAudioCaptureUsageDescription: "Senkoh 需要读取魔兽世界进程的系统音频音量，以支持模块中的「音量识别」条件。"
+        NSSupportsAutomaticTermination: false
+        NSSupportsSuddenTermination: false
+        # SwiftUI draggable/Transferable 的自定义 UTType 必须在此声明，否则拖拽不会启动。
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: club.senkoh.module-rule
+            UTTypeDescription: Senkoh 模块规则
+            UTTypeConformsTo: [public.data]
+          - UTTypeIdentifier: club.senkoh.condition-drag
+            UTTypeDescription: Senkoh 条件
+            UTTypeConformsTo: [public.data]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: club.senkoh.Senkoh
+        PRODUCT_NAME: Senkoh
+        MARKETING_VERSION: "1.2.2"
+        CURRENT_PROJECT_VERSION: "24"
+        GENERATE_INFOPLIST_FILE: NO
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "Apple Development: bian.wayne@gmail.com (9ZLFXJ58BF)"
+        DEVELOPMENT_TEAM: X8NA3636G5
+        PROVISIONING_PROFILE_SPECIFIER: ""
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_EMIT_LOC_STRINGS: YES
+        COMBINE_HIDPI_IMAGES: YES
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    preBuildScripts:
+      - name: Strip xattrs (iCloud Drive)
+        script: |
+          # iCloud Drive 会给文件加 Finder 扩展属性，codesign 会拒绝；构建前剥离。
+          xattr -cr "${SRCROOT}/Resources" "${SRCROOT}/Sources" "${SRCROOT}/../shared" 2>/dev/null || true
+        basedOnDependencyAnalysis: false
+    postCompileScripts:
+      - name: Strip xattrs from bundle
+        script: |
+          xattr -cr "${CODESIGNING_FOLDER_PATH}" 2>/dev/null || true
+        basedOnDependencyAnalysis: false
+schemes:
+  Senkoh:
+    build:
+      targets:
+        Senkoh: all
+    run:
+      config: Debug
+    archive:
+      config: Release

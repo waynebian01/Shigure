@@ -3335,7 +3335,7 @@
         }
       }
     },
-    "已从旧版 Shigure 迁移数据：%@" : {
+    "已从旧版 Senkoh 迁移数据：%@" : {
 
     },
     "已从项目 Shigure 更新配置: %lld 个 config、%lld 个 keymap" : {
@@ -3559,7 +3559,7 @@
         }
       }
     },
-    "已将 %lld 个旧版 Shigure 模块备份至 module-legacy-backup" : {
+    "已将 %lld 个旧版 Senkoh 模块备份至 module-legacy-backup" : {
 
     },
     "已就绪" : {

@@ -25,7 +25,7 @@ public final class LogSink: @unchecked Sendable {
     private var entries: [LogEntry] = []
     private var nextId: UInt64 = 1
     private var fileHandle: FileHandle?
-    private let logger = Logger(subsystem: "club.Shigure.Shigure", category: "runtime")
+    private let logger = Logger(subsystem: "club.shigure.Shigure", category: "runtime")
     private var listeners: [UUID: @Sendable (LogEntry) -> Void] = [:]
 
     public init(capacity: Int = 2000, fileDirectory: URL? = nil) {
@@ -35,7 +35,7 @@ public final class LogSink: @unchecked Sendable {
             let formatter = DateFormatter()
             formatter.locale = Locale(identifier: "en_US_POSIX")
             formatter.dateFormat = "yyyy-MM-dd"
-            let url = fileDirectory.appendingPathComponent("Shigure-\(formatter.string(from: Date())).log")
+            let url = fileDirectory.appendingPathComponent("shigure-\(formatter.string(from: Date())).log")
             if !FileManager.default.fileExists(atPath: url.path) {
                 FileManager.default.createFile(atPath: url.path, contents: nil)
             }

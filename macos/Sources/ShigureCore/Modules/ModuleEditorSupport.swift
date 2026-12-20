@@ -14,11 +14,11 @@ public struct ModuleEditorSupport: Sendable {
         func add(_ f: ConditionField) { if seen.insert(f.name).inserted { fields.append(f) } }
 
         if includeRuleSettings {
-            add(ConditionField(name: ShigureConditionFields.delay, displayName: "延迟 (ms)", type: .int, category: .Shigure))
-            add(ConditionField(name: ShigureConditionFields.logicDelay, displayName: "逻辑延迟 (ms)", type: .int, category: .Shigure))
-            add(ConditionField(name: ShigureConditionFields.hitDelay, displayName: "延迟命中 (ms)", type: .int, category: .Shigure))
-            add(ConditionField(name: ShigureConditionFields.matchDelay, displayName: "持续命中 (ms)", type: .int, category: .Shigure))
-            add(ConditionField(name: ShigureConditionFields.continueLogic, displayName: "继续逻辑", type: .bool, category: .Shigure))
+            add(ConditionField(name: ShigureConditionFields.delay, displayName: "延迟 (ms)", type: .int, category: .shigure))
+            add(ConditionField(name: ShigureConditionFields.logicDelay, displayName: "逻辑延迟 (ms)", type: .int, category: .shigure))
+            add(ConditionField(name: ShigureConditionFields.hitDelay, displayName: "延迟命中 (ms)", type: .int, category: .shigure))
+            add(ConditionField(name: ShigureConditionFields.matchDelay, displayName: "持续命中 (ms)", type: .int, category: .shigure))
+            add(ConditionField(name: ShigureConditionFields.continueLogic, displayName: "继续逻辑", type: .bool, category: .shigure))
         }
         for unit in module.units where !unit.name.isBlank {
             add(ConditionField(name: unit.name, displayName: "\(unit.name) (存在)", type: .bool, category: .dynamicUnit))

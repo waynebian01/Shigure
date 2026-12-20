@@ -10,7 +10,7 @@ import ShigureCore
 final class CoreAudioProcessVolumeInput: VolumeInput, @unchecked Sendable {
     private let locator: WorkspaceGameLocator
     private let lock = NSLock()
-    private let ioQueue = DispatchQueue(label: "club.Shigure.process-volume-tap", qos: .userInteractive)
+    private let ioQueue = DispatchQueue(label: "club.shigure.process-volume-tap", qos: .userInteractive)
     private let accumulator = PeakAccumulator()
 
     private var activePID: pid_t = 0
@@ -141,7 +141,7 @@ final class CoreAudioProcessVolumeInput: VolumeInput, @unchecked Sendable {
     ) -> OSStatus {
         var desc: [String: Any] = [
             kAudioAggregateDeviceNameKey: "Shigure Process Volume Tap",
-            kAudioAggregateDeviceUIDKey: "club.Shigure.process-tap.\(UUID().uuidString)",
+            kAudioAggregateDeviceUIDKey: "club.shigure.process-tap.\(UUID().uuidString)",
             kAudioAggregateDeviceIsPrivateKey: true,
             kAudioAggregateDeviceIsStackedKey: false,
             kAudioAggregateDeviceTapAutoStartKey: true,

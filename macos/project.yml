@@ -1,6 +1,6 @@
 name: Shigure
 options:
-  bundleIdPrefix: club.Shigure
+  bundleIdPrefix: club.shigure
   deploymentTarget:
     macOS: "15.0"
   developmentLanguage: zh-Hans
@@ -58,15 +58,15 @@ targets:
         NSSupportsSuddenTermination: false
         # SwiftUI draggable/Transferable 的自定义 UTType 必须在此声明，否则拖拽不会启动。
         UTExportedTypeDeclarations:
-          - UTTypeIdentifier: club.Shigure.module-rule
+          - UTTypeIdentifier: club.shigure.module-rule
             UTTypeDescription: Shigure 模块规则
             UTTypeConformsTo: [public.data]
-          - UTTypeIdentifier: club.Shigure.condition-drag
+          - UTTypeIdentifier: club.shigure.condition-drag
             UTTypeDescription: Shigure 条件
             UTTypeConformsTo: [public.data]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: club.Shigure.Shigure
+        PRODUCT_BUNDLE_IDENTIFIER: club.shigure.Shigure
         PRODUCT_NAME: Shigure
         MARKETING_VERSION: "1.2.2"
         CURRENT_PROJECT_VERSION: "24"

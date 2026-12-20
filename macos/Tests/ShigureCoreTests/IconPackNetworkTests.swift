@@ -3,12 +3,12 @@ import Testing
 @testable import ShigureCore
 
 /// 联网的端到端下载验证：默认跳过，需要显式开启（会下载约 300 MiB）。
-///     Shigure_NETWORK_TEST=1 swift test --filter 图标包联网下载
-@Suite("图标包联网下载", .enabled(if: ProcessInfo.processInfo.environment["Shigure_NETWORK_TEST"] == "1"))
+///     SHIGURE_NETWORK_TEST=1 swift test --filter 图标包联网下载
+@Suite("图标包联网下载", .enabled(if: ProcessInfo.processInfo.environment["SHIGURE_NETWORK_TEST"] == "1"))
 struct IconPackNetworkTests {
     @Test("下载、校验、验包、安装全流程")
     func fullDownload() async throws {
-        let directory = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("Shigure-packtest-\(UUID().uuidString)")
+        let directory = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("shigure-packtest-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let target = directory.appendingPathComponent("SpellIcons.shgpack")

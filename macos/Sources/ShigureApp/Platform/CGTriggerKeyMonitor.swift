@@ -69,7 +69,7 @@ final class CGTriggerKeyMonitor: TriggerKeyState, @unchecked Sendable {
             CGEvent.tapEnable(tap: tap, enable: true)
             CFRunLoopRun()
         }
-        thread.name = "Shigure.trigger-latch"
+        thread.name = "shigure.trigger-latch"
         thread.qualityOfService = .userInteractive
         thread.start()
         lock.withLock { self.thread = thread }

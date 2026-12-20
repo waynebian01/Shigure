@@ -6,7 +6,7 @@ import Testing
 struct AppPathsTests {
     private func makeTempDir() throws -> URL {
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("Shigure-apppaths-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("shigure-apppaths-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }
@@ -82,7 +82,7 @@ struct AppPathsTests {
         #expect(!AppPaths.isUserEditableAddonFile("core/block.lua"))
     }
 
-    @Test("旧版 Shigure 目录首次启动自动迁移")
+    @Test("旧版 Senkoh 目录首次启动自动迁移")
     func legacyMigration() throws {
         let fm = FileManager.default
         let legacy = try makeTempDir()

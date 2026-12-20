@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
-DD="${Shigure_DERIVED_DATA:-${TMPDIR:-/tmp}/Shigure-DerivedData}"
+DD="${SHIGURE_DERIVED_DATA:-${TMPDIR:-/tmp}/Shigure-DerivedData}"
 xcodegen generate
 case "${1:-}" in
   --build)

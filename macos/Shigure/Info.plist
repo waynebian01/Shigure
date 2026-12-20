@@ -51,7 +51,7 @@
 			<key>UTTypeDescription</key>
 			<string>Shigure 模块规则</string>
 			<key>UTTypeIdentifier</key>
-			<string>club.Shigure.module-rule</string>
+			<string>club.shigure.module-rule</string>
 		</dict>
 		<dict>
 			<key>UTTypeConformsTo</key>
@@ -61,7 +61,7 @@
 			<key>UTTypeDescription</key>
 			<string>Shigure 条件</string>
 			<key>UTTypeIdentifier</key>
-			<string>club.Shigure.condition-drag</string>
+			<string>club.shigure.condition-drag</string>
 		</dict>
 	</array>
 </dict>

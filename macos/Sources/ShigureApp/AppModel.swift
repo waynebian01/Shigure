@@ -143,9 +143,9 @@ final class AppModel {
                     if migration.migratedSettings { parts.append(String(localized: "应用设置")) }
                     if migration.migratedIconPack { parts.append(String(localized: "图标数据包")) }
                     if migration.backedUpModuleCount > 0 {
-                        parts.append(String(localized: "已将 \(migration.backedUpModuleCount) 个旧版 Shigure 模块备份至 module-legacy-backup"))
+                        parts.append(String(localized: "已将 \(migration.backedUpModuleCount) 个旧版 Senkoh 模块备份至 module-legacy-backup"))
                     }
-                    log.append(String(localized: "已从旧版 Shigure 迁移数据：\(parts.joined(separator: "、"))"))
+                    log.append(String(localized: "已从旧版 Senkoh 迁移数据：\(parts.joined(separator: "、"))"))
                 }
                 try paths.seed(fromBundleResources: resources)
                 let upgraded = try paths.upgradeFrameworkFiles(fromBundleResources: resources)

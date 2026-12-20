@@ -17,9 +17,9 @@ public struct AppPaths: Sendable {
         return AppPaths(root: base.appendingPathComponent(appName, isDirectory: true))
     }
 
-    public static func legacyShigureRoot() -> URL {
+    public static func legacySenkohRoot() -> URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        return base.appendingPathComponent("Shigure", isDirectory: true)
+        return base.appendingPathComponent("Senkoh", isDirectory: true)
     }
 
     public struct LegacyMigrationResult: Sendable, Equatable {
@@ -32,10 +32,10 @@ public struct AppPaths: Sendable {
         }
     }
 
-    /// 首次从旧版 Shigure 升级到 Shigure 时，迁移设置与图标包，并将旧版模块备份至 `module-legacy-backup/`。
+    /// 首次从旧版 Senkoh 升级到 Shigure 时，迁移设置与图标包，并将旧版模块备份至 `module-legacy-backup/`。
     /// 仅在目标根目录尚不存在且旧版目录存在时执行一次，不修改或删除旧目录。
     @discardableResult
-    public func migrateLegacyDataIfNeeded(from legacyRoot: URL = AppPaths.legacyShigureRoot()) throws -> LegacyMigrationResult {
+    public func migrateLegacyDataIfNeeded(from legacyRoot: URL = AppPaths.legacySenkohRoot()) throws -> LegacyMigrationResult {
         let fm = FileManager.default
         var result = LegacyMigrationResult()
         guard !fm.fileExists(atPath: root.path), fm.fileExists(atPath: legacyRoot.path) else {
@@ -126,8 +126,8 @@ public struct AppPaths: Sendable {
 
     // MARK: 正式服便捷别名（兼容旧调用方过渡）
 
-    public var ShigureDirectory: URL { yonaguniDirectory }
-    public var ShigureClassDirectory: URL { yonaguniClassDirectory }
+    public var shigureDirectory: URL { yonaguniDirectory }
+    public var shigureClassDirectory: URL { yonaguniClassDirectory }
     public var classMacrosFile: URL { classMacrosFile(isForever: false) }
     public var configDirectory: URL { configDirectory(for: .retail) }
     public var keymapDirectory: URL { keymapDirectory(for: .retail) }

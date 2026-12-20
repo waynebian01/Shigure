@@ -471,12 +471,12 @@ private struct ModuleRuleDrag: Codable, Transferable {
     let ruleId: String
 
     static var transferRepresentation: some TransferRepresentation {
-        CodableRepresentation(contentType: .ShigureModuleRule)
+        CodableRepresentation(contentType: .shigureModuleRule)
     }
 }
 
 private extension UTType {
-    static let ShigureModuleRule = UTType(exportedAs: "club.Shigure.module-rule")
+    static let shigureModuleRule = UTType(exportedAs: "club.shigure.module-rule")
 }
 
 /// 延迟弹出选择器：仅在用户点击时构建选项列表，使用可滚动画布（长列表附带搜索过滤），

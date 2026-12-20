@@ -43,9 +43,10 @@ end
 
 local ROW_HEIGHT = ComputeRowHeight()
 
--- 32 位秘密数字两行排版：字号 24 + BOTTOM 偏移 -12 使第 2 行 ███ 居中对齐像素格，避免高分辨率下超大字形被裁剪异常。
+-- 32 位秘密数字两行排版：实测第 2 行 ███ 位于底部约 1.3..13.0 UI 单位（字号 24），
+-- BOTTOM 偏移 -6 使第 2 行覆盖 -4.7..+7.0，确保完整覆盖整行像素并避开上方第 1 行文字。
 local RGB_SECRET_FONT_HEIGHT = 24
-local RGB_SECRET_SHIFT_OFFSET = -12
+local RGB_SECRET_SHIFT_OFFSET = -6
 
 -- 队伍合并行（YonaguniGroupBar）位于 Row 1（紧贴主行下方）：
 -- 第 0 格起始锚点 (0, 2, 161) + 第 1..160 格（40 队员 × 4 RGB24 生命格）+ 第 161..160+capacity 格（队伍索引格）+ 纯红终止格。

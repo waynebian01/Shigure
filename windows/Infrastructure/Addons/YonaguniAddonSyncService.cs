@@ -12,19 +12,17 @@ internal sealed class YonaguniAddonSyncService
     private readonly string? _selectedExecutablePath;
     private readonly bool _deployInterfaceIcons;
     private readonly string? _interfaceIconsDirectory;
-    private readonly bool _checkLegacyShingenAddon;
     private readonly string? _selectionError;
 
     public YonaguniAddonSyncService(
         string sourceRoot, string? selectedExecutablePath, bool deployInterfaceIcons,
-        string? selectionError = null, string? interfaceIconsDirectory = null, bool checkLegacyShingenAddon = false)
+        string? selectionError = null, string? interfaceIconsDirectory = null)
     {
         _sourceRoot = Path.GetFullPath(sourceRoot);
         _addonName = Path.GetFileName(_sourceRoot);
         _selectedExecutablePath = selectedExecutablePath;
         _deployInterfaceIcons = deployInterfaceIcons;
         _interfaceIconsDirectory = interfaceIconsDirectory;
-        _checkLegacyShingenAddon = checkLegacyShingenAddon;
         _selectionError = selectionError;
     }
 
@@ -64,7 +62,6 @@ internal sealed class YonaguniAddonSyncService
 
         var results = new List<YonaguniAddonSyncTargetResult>();
         var iconsUpdated = false;
-        var legacyShingenPaths = new List<string>();
         foreach (var targetRoot in targets)
         {
             var copied = new List<string>();
@@ -93,28 +90,12 @@ internal sealed class YonaguniAddonSyncService
                     iconsUpdated |= copied.Count > copiedBeforeIcons;
                 }
             }
-            if (_checkLegacyShingenAddon)
-            {
-                var addOnsRoot = Path.GetDirectoryName(targetRoot);
-                if (!string.IsNullOrWhiteSpace(addOnsRoot))
-                {
-                    var legacyShingen = Path.Combine(addOnsRoot, "Shingen");
-                    if (Directory.Exists(legacyShingen))
-                    {
-                        legacyShingenPaths.Add(legacyShingen);
-                    }
-                }
-            }
             results.Add(new YonaguniAddonSyncTargetResult(targetRoot, copied, skipped, failures));
         }
         var notices = new List<string>();
         if (iconsUpdated)
         {
             notices.Add("图标纹理已更新；请完全退出并重新启动游戏，/reload 无法保证加载新纹理。");
-        }
-        foreach (var legacyPath in legacyShingenPaths)
-        {
-            notices.Add($"检测到旧版 Shingen 插件目录仍存在：{legacyPath}。为避免与合并后的 Yonaguni 同时加载导致像素条重叠，请手动删除该旧目录。");
         }
         return new YonaguniAddonSyncResult(_sourceRoot, results, null, warnings)
         {

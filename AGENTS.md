@@ -111,7 +111,7 @@ tools/                      GameData 数据维护脚本（图标包构建、永�
 
 ## 插件集成（配置/宏页面）
 
-设置窗口的「配置」「宏」「模块」页签按通用页选定的**界面版本**编辑统一插件目录 `Yonaguni/` 下对应前缀的配置与宏（`class/retail_*.lua` + `core/retail_classmacros.lua` 或 `class/forever_*.lua` + `core/forever_classmacros.lua`），**不直接读取游戏插件目录**。前台游戏独立决定运行版本；通用页的手动按钮只切换编辑界面。项目插件是唯一权威源：保存后重新生成该版本的 config/keymap，并部署到映射的游戏 `Interface\AddOns\Yonaguni`；启动和「更新配置」会全量校验并部署对应插件（部署无限服时若检测到旧 `Interface\AddOns\Shingen` 会提示用户手动删除）。当前模块和默认模块设置仍跟随运行版本。
+设置窗口的「配置」「宏」「模块」页签按通用页选定的**界面版本**编辑统一插件目录 `Yonaguni/` 下对应前缀的配置与宏（`class/retail_*.lua` + `core/retail_classmacros.lua` 或 `class/forever_*.lua` + `core/forever_classmacros.lua`），**不直接读取游戏插件目录**。前台游戏独立决定运行版本；通用页的手动按钮只切换编辑界面。项目插件是唯一权威源：保存后重新生成该版本的 config/keymap，并部署到映射的游戏 `Interface\AddOns\Yonaguni`；启动和「更新配置」会全量校验并部署对应插件。当前模块和默认模块设置仍跟随运行版本。
 
 ### 定位与部署
 

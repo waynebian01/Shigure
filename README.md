@@ -136,7 +136,7 @@ dotnet run --project .\Shigure.csproj -- --toggle XBUTTON2 --mode switch --logic
 - `click`：每次按下只执行一轮逻辑。
 - `hold`：按住时运行，松开后停止。
 
-程序会直接从当前 EXE 所在目录运行。统一插件源码位于 `Yonaguni/`（游戏内自动识别正式服与无限服，两套职业配置以 `class/retail_*.lua`、`class/forever_*.lua` 区分），运行时数据按版本分置在 `Retail/`（`config/`、`keymap/`、`Interface/Icons/`）和 `Forever/`（`config/`、`keymap/`、`Interface/Icons/`）。正式服模块位于 `{MyDocuments}/Shigure/module`，无限服模块位于 `{MyDocuments}/Shigure/module-Forever`（自动兼容已有 `{MyDocuments}/Shigure/module-Shingen`）；UI 缓存位于 `{MyDocuments}/Shigure/cache`。
+程序会直接从当前 EXE 所在目录运行。统一插件源码位于 `Yonaguni/`（游戏内自动识别正式服与无限服，两套职业配置以 `class/retail_*.lua`、`class/forever_*.lua` 区分），运行时数据按版本分置在 `Retail/`（`config/`、`keymap/`、`Interface/Icons/`）和 `Forever/`（`config/`、`keymap/`、`Interface/Icons/`）。正式服模块位于 `{MyDocuments}/Shigure/module`，无限服模块位于 `{MyDocuments}/Shigure/module-Forever`；UI 缓存位于 `{MyDocuments}/Shigure/cache`。
 
 ## 构建
 

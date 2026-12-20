@@ -52,13 +52,12 @@ public struct AddonSyncResult: Sendable {
 }
 
 /// 项目内 Yonaguni/ 是唯一权威源：按 SHA-256 单向部署到游戏 AddOns（不删除目标额外文件），
-/// 全量同步时一并部署版本专属 `Interface/ICONS/`（首次覆盖前备份 `.shigure-original`），并检查旧插件冲突。
+/// 全量同步时一并部署版本专属 `Interface/ICONS/`（首次覆盖前备份 `.shigure-original`）。
 public enum ShigureAddonSync {
     public static func synchronizeAll(
         sourceRoot: URL,
         targetRoot: URL?,
-        interfaceIconsSource: URL? = nil,
-        checkLegacyAddons: [String] = ["Senkoh", "Shigure", "Shingen"]
+        interfaceIconsSource: URL? = nil
     ) throws -> AddonSyncResult {
         let fm = FileManager.default
         var isDir: ObjCBool = false
@@ -99,15 +98,6 @@ public enum ShigureAddonSync {
             }
             if copied.count > copiedBefore {
                 notices.append("图标纹理已更新；请完全退出并重新启动游戏，/reload 无法保证加载新纹理。")
-            }
-        }
-
-        // 检查旧版独立插件目录，避免与合并后的 Yonaguni 同时加载导致像素条冲突
-        let addOnsRoot = targetRoot.deletingLastPathComponent()
-        for legacyName in checkLegacyAddons where !legacyName.equalsIgnoringCase(targetRoot.lastPathComponent) {
-            let legacyDir = addOnsRoot.appendingPathComponent(legacyName, isDirectory: true)
-            if fm.fileExists(atPath: legacyDir.path) {
-                notices.append("检测到旧版 \(legacyName) 插件目录仍存在：\(legacyDir.path)。为避免与统一插件 Yonaguni 冲突，请手动删除该旧目录。")
             }
         }
 

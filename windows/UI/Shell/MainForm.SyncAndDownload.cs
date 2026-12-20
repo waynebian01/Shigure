@@ -641,8 +641,7 @@ public sealed partial class MainForm
         => new(profile.AddonRoot, _executableBindings.GetSelectedPath(profile),
             deployInterfaceIcons: true,
             selectionError: _executableBindings.ConflictError,
-            interfaceIconsDirectory: profile.InterfaceIconsDirectory,
-            checkLegacyShingenAddon: profile.IsForever);
+            interfaceIconsDirectory: profile.InterfaceIconsDirectory);
 
     private GameWorkspace Workspace(GameProfile profile) => _workspaces[profile.Version];
 

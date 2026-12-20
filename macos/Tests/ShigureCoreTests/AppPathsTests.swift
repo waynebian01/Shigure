@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import ShigureCore
 
-@Suite("用户数据目录种子、框架升级与旧版迁移")
+@Suite("用户数据目录种子与框架升级")
 struct AppPathsTests {
     private func makeTempDir() throws -> URL {
         let url = FileManager.default.temporaryDirectory
@@ -80,31 +80,5 @@ struct AppPathsTests {
         #expect(!AppPaths.isUserEditableAddonFile("core/macro.lua"))
         #expect(!AppPaths.isUserEditableAddonFile("main.lua"))
         #expect(!AppPaths.isUserEditableAddonFile("core/block.lua"))
-    }
-
-    @Test("旧版 Senkoh 目录首次启动自动迁移")
-    func legacyMigration() throws {
-        let fm = FileManager.default
-        let legacy = try makeTempDir()
-        let target = try makeTempDir().appendingPathComponent("Shigure", isDirectory: true)
-        defer {
-            try? fm.removeItem(at: legacy)
-            try? fm.removeItem(at: target.deletingLastPathComponent())
-        }
-        try write(#"{"toggleKey":"F10","logicMs":80}"#, to: legacy.appendingPathComponent("settings.json"))
-        try write("PACKDATA", to: legacy.appendingPathComponent("data/SpellIcons.shgpack"))
-        try write(#"{"Name":"OldMod"}"#, to: legacy.appendingPathComponent("module/OldMod.json"))
-
-        let paths = AppPaths(root: target)
-        let migrated = try paths.migrateLegacyDataIfNeeded(from: legacy)
-        #expect(migrated.didMigrateAnything)
-        #expect(migrated.migratedSettings)
-        #expect(migrated.migratedIconPack)
-        #expect(migrated.backedUpModuleCount == 1)
-        #expect(fm.fileExists(atPath: paths.settingsFile.path))
-        #expect(fm.fileExists(atPath: paths.iconPackFile.path))
-        #expect(fm.fileExists(atPath: target.appendingPathComponent("module-legacy-backup/OldMod.json").path))
-        // 再次调用不重复迁移
-        #expect(try !paths.migrateLegacyDataIfNeeded(from: legacy).didMigrateAnything)
     }
 }

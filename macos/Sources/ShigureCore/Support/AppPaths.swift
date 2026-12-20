@@ -17,62 +17,6 @@ public struct AppPaths: Sendable {
         return AppPaths(root: base.appendingPathComponent(appName, isDirectory: true))
     }
 
-    public static func legacySenkohRoot() -> URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        return base.appendingPathComponent("Senkoh", isDirectory: true)
-    }
-
-    public struct LegacyMigrationResult: Sendable, Equatable {
-        public var migratedSettings = false
-        public var migratedIconPack = false
-        public var backedUpModuleCount = 0
-
-        public var didMigrateAnything: Bool {
-            migratedSettings || migratedIconPack || backedUpModuleCount > 0
-        }
-    }
-
-    /// 首次从旧版 Senkoh 升级到 Shigure 时，迁移设置与图标包，并将旧版模块备份至 `module-legacy-backup/`。
-    /// 仅在目标根目录尚不存在且旧版目录存在时执行一次，不修改或删除旧目录。
-    @discardableResult
-    public func migrateLegacyDataIfNeeded(from legacyRoot: URL = AppPaths.legacySenkohRoot()) throws -> LegacyMigrationResult {
-        let fm = FileManager.default
-        var result = LegacyMigrationResult()
-        guard !fm.fileExists(atPath: root.path), fm.fileExists(atPath: legacyRoot.path) else {
-            return result
-        }
-        try ensureDirectories()
-
-        let oldSettings = legacyRoot.appendingPathComponent("settings.json")
-        if fm.fileExists(atPath: oldSettings.path), !fm.fileExists(atPath: settingsFile.path) {
-            try fm.copyItem(at: oldSettings, to: settingsFile)
-            result.migratedSettings = true
-        }
-
-        let oldPack = legacyRoot.appendingPathComponent("data/SpellIcons.shgpack")
-        if fm.fileExists(atPath: oldPack.path), !fm.fileExists(atPath: iconPackFile.path) {
-            do {
-                try fm.linkItem(at: oldPack, to: iconPackFile)
-            } catch {
-                try fm.copyItem(at: oldPack, to: iconPackFile)
-            }
-            result.migratedIconPack = true
-        }
-
-        let oldModules = legacyRoot.appendingPathComponent("module", isDirectory: true)
-        if fm.fileExists(atPath: oldModules.path) {
-            let entries = (try? fm.contentsOfDirectory(at: oldModules, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
-            if !entries.isEmpty {
-                let backupDir = root.appendingPathComponent("module-legacy-backup", isDirectory: true)
-                if !fm.fileExists(atPath: backupDir.path) {
-                    try fm.copyItem(at: oldModules, to: backupDir)
-                    result.backedUpModuleCount = entries.count
-                }
-            }
-        }
-        return result
-    }
-
     // MARK: 统一插件与双版本路径
 
     public var gameProfilesFile: URL { root.appendingPathComponent("game_profiles.json") }

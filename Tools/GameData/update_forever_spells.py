@@ -142,7 +142,7 @@ def generate(data, flags):
             groups.setdefault(row["family"], []).append(row)
         path = SHARED / "Yonaguni" / "class" / ("forever_" + name + ".lua")
         source = path.read_text(encoding="utf-8")
-        table_match = re.search(r"(?:Yonaguni|Shingen)\.spellsList\s*=\s*\{(.*?)\n\}", source, re.S)
+        table_match = re.search(r"Yonaguni\.spellsList\s*=\s*\{(.*?)\n\}", source, re.S)
         if not table_match:
             raise ValueError(f"{name}: 找不到 spellsList")
         entry_pattern = re.compile(r'^([ \t]*\[\s*(\d+)\s*\]\s*=\s*\{\s*index\s*=\s*)(\d+)(\s*,\s*name\s*=\s*)("(?:\\.|[^"\\])*")(.*)$', re.M)

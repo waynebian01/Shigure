@@ -14,17 +14,10 @@ internal sealed record GameProfile(string AddonName, string Version, string Base
     public string DisplayName => IsForever ? "无限服" : "正式服";
     public string ModuleDirectory => IsRetail
         ? ModuleStore.ResolveModuleDirectory()
-        : ResolveForeverModuleDirectory();
+        : Path.Combine(AppPaths.UserDataDirectory, "module-Forever");
 
     public string GetClassLuaPath(int classId)
         => Path.Combine(ClassDirectory, AddonConventions.GetClassLuaFileName(classId, IsForever));
-
-    private static string ResolveForeverModuleDirectory()
-    {
-        var preferred = Path.Combine(AppPaths.UserDataDirectory, "module-Forever");
-        var legacy = Path.Combine(AppPaths.UserDataDirectory, "module-Shingen");
-        return !Directory.Exists(preferred) && Directory.Exists(legacy) ? legacy : preferred;
-    }
 }
 
 internal sealed class GameProfiles
@@ -56,12 +49,7 @@ internal sealed class GameProfiles
             return profile;
         }
 
-        // 兼容旧缓存中以插件名记录的手动选择（Shingen -> Forever，Yonaguni -> Retail）。
-        if (version.Trim().Equals("Shingen", StringComparison.OrdinalIgnoreCase))
-        {
-            return _byVersion.GetValueOrDefault(AddonConventions.ForeverVersion);
-        }
-
+        // 兼容旧缓存中以插件名记录的手动选择（Yonaguni -> Retail）。
         if (version.Trim().Equals(AddonConventions.AddonName, StringComparison.OrdinalIgnoreCase))
         {
             return _byVersion.GetValueOrDefault(AddonConventions.RetailVersion);
@@ -93,10 +81,7 @@ internal sealed class GameProfiles
         foreach (var entry in entries)
         {
             var addon = entry.Addon?.Trim() ?? string.Empty;
-            var version = entry.Version?.Trim();
-            version ??= addon.Equals("Shingen", StringComparison.OrdinalIgnoreCase)
-                ? AddonConventions.ForeverVersion
-                : AddonConventions.RetailVersion;
+            var version = entry.Version?.Trim() ?? AddonConventions.RetailVersion;
             if (version.Equals(AddonConventions.RetailVersion, StringComparison.OrdinalIgnoreCase))
             {
                 version = AddonConventions.RetailVersion;

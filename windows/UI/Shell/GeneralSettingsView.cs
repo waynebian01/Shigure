@@ -421,7 +421,7 @@ internal sealed class GeneralSettingsView : UserControl
     {
         return
         [
-            new("运行与编辑版本", "通用设置", "版本 retail forever yonaguni shingen 自动 手动 profile", () => activateKey("version")),
+            new("运行与编辑版本", "通用设置", "版本 retail forever yonaguni 自动 手动 profile", () => activateKey("version")),
             new("正式服游戏路径", "通用设置", "retail wow.exe 路径 插件 目录", () => activateKey("retail-path")),
             new("无限服游戏路径", "通用设置", "forever wow.exe 路径 插件 目录", () => activateKey("forever-path")),
             new("触发键", "通用设置", "按键 hotkey toggle xbutton 鼠标 侧键 手柄", () => activateKey("toggle-key")),

@@ -23,7 +23,7 @@ public enum GameVersion: String, Sendable, Codable, CaseIterable, Hashable {
         guard let trimmed = text?.trimmed(), !trimmed.isEmpty else { return nil }
         if trimmed.equalsIgnoringCase("Retail") || trimmed.equalsIgnoringCase("Yonaguni") {
             self = .retail
-        } else if trimmed.equalsIgnoringCase("Forever") || trimmed.equalsIgnoringCase("Shingen") {
+        } else if trimmed.equalsIgnoringCase("Forever") {
             self = .forever
         } else {
             return nil
@@ -116,13 +116,9 @@ public struct GameProfile: Sendable, Equatable, Hashable {
     public var spellIconsReferenceFile: URL { runtimeDirectory.appendingPathComponent("spell_icons.json") }
 
     public var moduleDirectory: URL {
-        if isRetail {
-            return baseDirectory.appendingPathComponent("module", isDirectory: true)
-        }
-        let preferred = baseDirectory.appendingPathComponent("module-Forever", isDirectory: true)
-        let legacy = baseDirectory.appendingPathComponent("module-Shingen", isDirectory: true)
-        let fm = FileManager.default
-        return !fm.fileExists(atPath: preferred.path) && fm.fileExists(atPath: legacy.path) ? legacy : preferred
+        isRetail
+            ? baseDirectory.appendingPathComponent("module", isDirectory: true)
+            : baseDirectory.appendingPathComponent("module-Forever", isDirectory: true)
     }
 
     public func classLuaFile(classId: Int) -> URL {
@@ -167,7 +163,7 @@ public struct GameProfiles: Sendable, Equatable {
         var map: [GameVersion: GameProfile] = [:]
         for entry in decoded.profiles {
             let addon = entry.addon.trimmed()
-            let version = GameVersion(parsing: entry.version) ?? (addon.equalsIgnoringCase("Shingen") ? .forever : .retail)
+            let version = GameVersion(parsing: entry.version) ?? .retail
             guard !addon.isEmpty, !addon.contains("/"), addon != ".", addon != ".." else {
                 throw LuaStoreError("game_profiles.json 包含无效的插件名称: \(addon)")
             }

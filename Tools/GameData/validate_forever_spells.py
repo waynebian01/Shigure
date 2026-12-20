@@ -10,7 +10,7 @@ total = 0
 for cls in report["classes"]:
     path = SHARED / "Yonaguni/class" / ("forever_" + cls["class"] + ".lua")
     source = path.read_text(encoding="utf-8")
-    table = re.search(r"(?:Yonaguni|Shingen)\.spellsList\s*=\s*\{(.*?)\n\}", source, re.S)[1]
+    table = re.search(r"Yonaguni\.spellsList\s*=\s*\{(.*?)\n\}", source, re.S)[1]
     rows = re.findall(r'\[(\d+)\]\s*=\s*\{\s*index\s*=\s*(\d+),\s*name\s*=\s*("(?:\\.|[^"\\])*"),\s*Rank\s*=\s*(\d+)\s*\}', table)
     parsed = {int(spell_id): {"index": int(index), "name": json.loads(name), "Rank": int(rank)} for spell_id, index, name, rank in rows}
     order = [(json.loads(name), int(rank), int(spell_id)) for spell_id, _, name, rank in rows]

@@ -34,10 +34,18 @@ local TOP_GUIDE_COLOR = { 1, 0, 1, 1 }
 local TOP_GUIDE_HEIGHT = 512
 
 -- 低 UI 缩放下确保每行至少覆盖 1.25 物理像素，防止任意一行落入像素缝隙。
-local effectiveScale = (UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1
-local ROW_HEIGHT = (effectiveScale > 0 and effectiveScale < 1)
-    and (1.25 / effectiveScale)
-    or BLOCK_HEIGHT
+local function ComputeRowHeight()
+    local effectiveScale = (UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1
+    return (effectiveScale > 0 and effectiveScale < 1)
+        and (1.25 / effectiveScale)
+        or BLOCK_HEIGHT
+end
+
+local ROW_HEIGHT = ComputeRowHeight()
+
+-- 32 位秘密数字两行排版：字号 24 + BOTTOM 偏移 -12 使第 2 行 ███ 居中对齐像素格，避免高分辨率下超大字形被裁剪异常。
+local RGB_SECRET_FONT_HEIGHT = 24
+local RGB_SECRET_SHIFT_OFFSET = -12
 
 -- 队伍合并行（YonaguniGroupBar）位于 Row 1（紧贴主行下方）：
 -- 第 0 格起始锚点 (0, 2, 161) + 第 1..160 格（40 队员 × 4 RGB24 生命格）+ 第 161..160+capacity 格（队伍索引格）+ 纯红终止格。
@@ -212,6 +220,8 @@ local blockInternal = {
     BLOCK_SCHEME_SPAN = BLOCK_SCHEME_SPAN,
     BLOCK_MAX_CAPACITY = BLOCK_MAX_CAPACITY,
     RGB_MARKER_BASE_RED = RGB_MARKER_BASE_RED,
+    RGB_SECRET_FONT_HEIGHT = RGB_SECRET_FONT_HEIGHT,
+    RGB_SECRET_SHIFT_OFFSET = RGB_SECRET_SHIFT_OFFSET,
     COLOR_BARS_STRATA = COLOR_BARS_STRATA,
     GROUP_HEALTH_MAX_SLOTS = GROUP_HEALTH_MAX_SLOTS,
     GROUP_HEALTH_FIELDS_PER_SLOT = GROUP_HEALTH_FIELDS_PER_SLOT,
@@ -328,7 +338,7 @@ local function RefreshRowRgbPixelText(row, index, hasText, formatted, shifted)
         local glyph = frame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
         glyph:SetJustifyH("CENTER")
         glyph:SetJustifyV("MIDDLE")
-        glyph:SetFontHeight(88)
+        glyph:SetFontHeight(RGB_SECRET_FONT_HEIGHT)
         glyph:SetTextColor(1, 1, 1)
         glyph:SetFixedColor(false)
         entry = { frame = frame, glyph = glyph }
@@ -345,7 +355,7 @@ local function RefreshRowRgbPixelText(row, index, hasText, formatted, shifted)
         entry.glyph:ClearAllPoints()
         if isShifted then
             -- 两行文本：第 1 行为低 8 位十六进制（被裁在格上方），第 2 行 ███ 居中对准像素格。
-            entry.glyph:SetPoint("BOTTOM", frame, "BOTTOM", 0, -44)
+            entry.glyph:SetPoint("BOTTOM", frame, "BOTTOM", 0, RGB_SECRET_SHIFT_OFFSET)
         else
             entry.glyph:SetPoint("CENTER", frame, "CENTER")
         end
@@ -496,6 +506,53 @@ end
 function Yonaguni:ApplyGroupPixelCapacity(required)
     return ApplyRowCapacity(groupRow, required)
 end
+
+local function RefreshRowGeometry(row, rowIndex)
+    row.layoutVersion = row.layoutVersion + 1
+    row.blockWidth = screenWidth / row.blockCount
+    row.blockHeight = ROW_HEIGHT
+    row.frame:ClearAllPoints()
+    row.frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, -rowIndex * ROW_HEIGHT)
+    row.frame:SetSize(screenWidth, ROW_HEIGHT)
+    for slotIndex, tex in pairs(row.textures) do
+        if slotIndex <= row.blockCount then
+            AnchorRowTexture(row, tex, slotIndex)
+        end
+    end
+    DrawRowMarkers(row)
+end
+
+local function RefreshPixelLayoutScale()
+    local nextWidth = GetScreenWidth()
+    local nextRowHeight = ComputeRowHeight()
+    if math.abs(nextWidth - screenWidth) < 0.01 and math.abs(nextRowHeight - ROW_HEIGHT) < 0.001 then
+        return
+    end
+    screenWidth = nextWidth
+    ROW_HEIGHT = nextRowHeight
+    AURA_BLOCK_H = ROW_HEIGHT
+    blockInternal.AURA_BLOCK_H = ROW_HEIGHT
+    if topLeftGuide then
+        topLeftGuide.frame:SetSize(ROW_HEIGHT, TOP_GUIDE_HEIGHT)
+    end
+    Yonaguni:ResetPixelWriteCache()
+    RefreshRowGeometry(mainRow, 0)
+    RefreshRowGeometry(groupRow, 1)
+    if Yonaguni.RefreshHealthRgbStateBlocks then
+        Yonaguni:RefreshHealthRgbStateBlocks()
+    end
+    if Yonaguni.groupList and Yonaguni.RefreshGroupMemberHealth then
+        for i = 1, #Yonaguni.groupList do
+            Yonaguni:RefreshGroupMemberHealth(Yonaguni.groupList[i])
+        end
+    end
+end
+
+local scaleWatchFrame = CreateFrame("Frame")
+scaleWatchFrame:RegisterEvent("UI_SCALE_CHANGED")
+scaleWatchFrame:RegisterEvent("DISPLAY_SIZE_CHANGED")
+scaleWatchFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+scaleWatchFrame:SetScript("OnEvent", RefreshPixelLayoutScale)
 
 for i = 1, mainRow.capacity do
     SetRowTexture(mainRow, i, 0)

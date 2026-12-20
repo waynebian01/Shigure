@@ -14,6 +14,8 @@ local isSec = issecretvalue
 
 local blockInternal = Yonaguni._blockInternal
 local COLOR_BARS_STRATA = blockInternal.COLOR_BARS_STRATA
+local RGB_SECRET_FONT_HEIGHT = blockInternal.RGB_SECRET_FONT_HEIGHT
+local RGB_SECRET_SHIFT_OFFSET = blockInternal.RGB_SECRET_SHIFT_OFFSET
 local GROUP_HEALTH_MAX_SLOTS = blockInternal.GROUP_HEALTH_MAX_SLOTS
 local GROUP_HEALTH_FIELDS_PER_SLOT = blockInternal.GROUP_HEALTH_FIELDS_PER_SLOT
 local GROUP_HEALTH_CELL_COUNT = blockInternal.GROUP_HEALTH_CELL_COUNT
@@ -73,13 +75,13 @@ local function GetGroupHealthFont(cell)
         local glyph = frame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
         glyph:SetJustifyH("CENTER")
         glyph:SetJustifyV("MIDDLE")
-        glyph:SetFontHeight(88)
+        glyph:SetFontHeight(RGB_SECRET_FONT_HEIGHT)
         glyph:SetTextColor(1, 1, 1)
         glyph:SetFixedColor(false)
         if Yonaguni.isForever then
             glyph:SetPoint("CENTER", frame, "CENTER")
         else
-            glyph:SetPoint("BOTTOM", frame, "BOTTOM", 0, -44)
+            glyph:SetPoint("BOTTOM", frame, "BOTTOM", 0, RGB_SECRET_SHIFT_OFFSET)
         end
         entry = { frame = frame, glyph = glyph }
         groupHealthFonts[cell] = entry

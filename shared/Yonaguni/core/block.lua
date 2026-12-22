@@ -554,6 +554,12 @@ local function RefreshPixelLayoutScale()
             Yonaguni:RefreshGroupMemberHealth(Yonaguni.groupList[i])
         end
     end
+    if Yonaguni.ReleaseUnitAuraContainers then
+        Yonaguni:ReleaseUnitAuraContainers()
+    end
+    if Yonaguni.RefreshUnitAuraContainers then
+        Yonaguni:RefreshUnitAuraContainers()
+    end
 end
 
 local scaleWatchFrame = CreateFrame("Frame")

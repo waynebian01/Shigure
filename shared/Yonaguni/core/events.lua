@@ -653,6 +653,7 @@ end
 
 function Yonaguni:PLAYER_TARGET_CHANGED()
     self:RefreshTargetState()
+    self:UpdatePlayerPower("COMBO_POINTS")
     if self.isForever then
         self:UpdateStateBlock("目标", "NPCID")
     end

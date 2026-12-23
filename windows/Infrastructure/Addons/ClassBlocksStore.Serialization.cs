@@ -448,6 +448,9 @@ internal static partial class ClassBlocksStore
         // equippedItems
         EquippedItemLayout.WriteLua(sb, spec.EquippedItems, indent);
 
+        // totems
+        TotemLayout.WriteLua(sb, spec.Totems, indent);
+
         // traits
         TraitsLayout.WriteLua(sb, spec.Traits, indent);
 

@@ -201,6 +201,14 @@ Yonaguni.ClassBlocks = {
             [18] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
             [19] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
         },
+        totems = {
+            [1] = { haveTotem = true, spellID = true, duration = true },
+            [2] = { haveTotem = true, spellID = true, duration = true },
+            [3] = { haveTotem = true, spellID = true, duration = true },
+            [4] = { haveTotem = true, spellID = true, duration = true },
+            [5] = { haveTotem = true, spellID = true, duration = true },
+            [6] = { haveTotem = true, spellID = true, duration = true },
+        },
         traits = { spent = true, ranks = true },
         group = {
             state = { "health", "healthMax", "incomingHeals", "healAbsorbs", "role", },

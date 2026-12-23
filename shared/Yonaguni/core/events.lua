@@ -140,6 +140,9 @@ function Yonaguni:PLAYER_ENTERING_WORLD()
     end
     self:RefreshEquippedItems()
     self:UpdateEquippedItemEnchants()
+    if self.RefreshTotems then
+        self:RefreshTotems()
+    end
     if self.isRetail and self.SyncEncounterTimeline then
         self:SyncEncounterTimeline()
     end
@@ -471,6 +474,12 @@ end
 function Yonaguni:GET_ITEM_INFO_RECEIVED(_, itemID, success)
     if success and not isSec(itemID) and type(itemID) == "number" then
         self:RefreshEquippedItemByItemID(itemID)
+    end
+end
+
+function Yonaguni:PLAYER_TOTEM_UPDATE(_, slot)
+    if self.RefreshTotems then
+        self:RefreshTotems(slot)
     end
 end
 

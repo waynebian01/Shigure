@@ -50,7 +50,7 @@ public sealed partial class ConditionEditorForm
                         {
                             if (category.Category == ConditionFieldCategory.State
                                 && (UnitClassifications.Contains(classification, StringComparer.Ordinal)
-                                    || classification is "天赋" or "姓名板" or EquippedItemLayout.Category)) continue;
+                                    || classification is "天赋" or "姓名板" or EquippedItemLayout.Category or TotemLayout.Category)) continue;
                             var groupFields = fields.Where(field => NormalizeClassification(field.Classification) == classification).ToArray();
                             var group = UiCascadingMenu.LazyItem(_conditionsGrid,
                                 GetClassificationDisplayName(category.Category, classification),
@@ -81,7 +81,7 @@ public sealed partial class ConditionEditorForm
                     });
                     units.Enabled = enabled;
                     menu.Items.Add(units);
-                    foreach (var classification in new[] { "天赋", "姓名板", EquippedItemLayout.Category })
+                    foreach (var classification in new[] { "天赋", "姓名板", EquippedItemLayout.Category, TotemLayout.Category })
                     {
                         var groupFields = fields.Where(field => NormalizeClassification(field.Classification) == classification).ToArray();
                         var group = UiCascadingMenu.LazyItem(_conditionsGrid, classification, entries =>
@@ -89,6 +89,10 @@ public sealed partial class ConditionEditorForm
                             if (classification == EquippedItemLayout.Category)
                             {
                                 AddEquippedItemFields(entries, groupFields, row, columnIndex);
+                            }
+                            else if (classification == TotemLayout.Category)
+                            {
+                                AddTotemFields(entries, groupFields, row, columnIndex);
                             }
                             else if (classification == TraitsLayout.Category)
                             {
@@ -104,7 +108,7 @@ public sealed partial class ConditionEditorForm
                     }
                 }
             }
-            var order = new[] { "状态", "单位", "装备", "冷却", "光环", "天赋", "时间轴", "动态单位", "动态数值", "自定义", "姓名板", AppInfo.AppName };
+            var order = new[] { "状态", "单位", "装备", "图腾", "冷却", "光环", "天赋", "时间轴", "动态单位", "动态数值", "自定义", "姓名板", AppInfo.AppName };
             for (var index = 0; index < order.Length; index++)
             {
                 var item = menu.Items.OfType<ToolStripMenuItem>().First(item => item.Text == order[index]);
@@ -192,6 +196,33 @@ public sealed partial class ConditionEditorForm
                 foreach (var entry in entries)
                 {
                     var item = UiCascadingMenu.Item(_conditionsGrid, EquippedItemLayout.MetricLabel(entry.Metric),
+                        () => SelectOperandField(row, columnIndex, entry.Field));
+                    item.Checked = string.Equals(current, entry.Field.Name, StringComparison.Ordinal);
+                    children.Add(item);
+                }
+            });
+            items.Add(slotMenu);
+        }
+    }
+
+    private void AddTotemFields(ToolStripItemCollection items, ConditionField[] fields,
+        DataGridViewRow row, int columnIndex)
+    {
+        var current = _conditionsGrid.Columns[columnIndex].Name == FieldColumn ? SelectedField(row)?.Name
+            : ConditionOperand.TryReference(ReadRowValue(row), out var reference) ? reference : ReadRowValue(row);
+        foreach (var group in fields
+            .Select(field => (Field: field, Parsed: TotemLayout.TryParseField(field.Name, out var slot, out var metric), Slot: slot, Metric: metric))
+            .Where(item => item.Parsed)
+            .GroupBy(item => item.Slot)
+            .OrderBy(group => group.Key))
+        {
+            var slot = group.Key;
+            var entries = group.ToArray();
+            var slotMenu = UiCascadingMenu.LazyItem(_conditionsGrid, TotemLayout.SlotLabel(slot), children =>
+            {
+                foreach (var entry in entries)
+                {
+                    var item = UiCascadingMenu.Item(_conditionsGrid, TotemLayout.MetricLabel(entry.Metric),
                         () => SelectOperandField(row, columnIndex, entry.Field));
                     item.Checked = string.Equals(current, entry.Field.Name, StringComparison.Ordinal);
                     children.Add(item);

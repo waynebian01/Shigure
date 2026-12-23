@@ -201,6 +201,13 @@ public sealed class ConditionFieldCatalog
                         ConditionFieldType.Int, ConditionFieldCategory.State, EquippedItemLayout.Category);
                     continue;
                 }
+                if (TotemLayout.TryParseField(key, out var totemSlot, out var totemMetric))
+                {
+                    AddField(fields, seen, key, TotemLayout.DisplayName(totemSlot, totemMetric),
+                        totemMetric == TotemLayout.HaveTotem ? ConditionFieldType.Bool : ConditionFieldType.Int,
+                        ConditionFieldCategory.State, TotemLayout.Category);
+                    continue;
+                }
                 if (TraitsLayout.TryGetDisplayName(key, _isForever, out var traitDisplayName))
                 {
                     if (TraitsLayout.TryParseSpentField(key, out var spentTreeIndex)

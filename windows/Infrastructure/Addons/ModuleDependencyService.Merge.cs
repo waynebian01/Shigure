@@ -78,6 +78,25 @@ internal sealed partial class ModuleDependencyService
             counters.ConfigAdded++;
         }
 
+        foreach (var (slot, incomingSlot) in incoming.Totems ?? [])
+        {
+            if (!TotemLayout.IsValidSlot(slot) || TotemLayout.IsEmpty(incomingSlot)) continue;
+            if (!local.Totems.TryGetValue(slot, out var localSlot))
+            {
+                local.Totems.Add(slot, incomingSlot);
+                counters.ConfigAdded++;
+                continue;
+            }
+
+            var merged = new TotemSlot(
+                HaveTotem: localSlot.HaveTotem || incomingSlot.HaveTotem,
+                SpellId: localSlot.SpellId || incomingSlot.SpellId,
+                Duration: localSlot.Duration || incomingSlot.Duration);
+            if (merged == localSlot) continue;
+            local.Totems[slot] = merged;
+            counters.ConfigAdded++;
+        }
+
         if (incoming.Traits is { HasAny: true } incomingTraits)
         {
             var localTraits = local.Traits ?? default;

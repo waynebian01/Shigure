@@ -71,6 +71,7 @@ unit/player.lua
 unit/player_specials.lua
 core/spells.lua
 core/items.lua
+core/totems.lua
 core/traits.lua
 unit/target.lua
 unit/group.lua

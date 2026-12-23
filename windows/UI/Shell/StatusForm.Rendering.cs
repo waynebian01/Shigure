@@ -29,6 +29,7 @@ public sealed partial class StatusForm
                     || key.StartsWith('$')
                     || EncounterTimelineStateLayout.IsField(key)
                     || EquippedItemLayout.IsField(key)
+                    || TotemLayout.IsField(key)
                     || TraitsLayout.IsField(key)
                     || key.StartsWith("talent.", StringComparison.Ordinal)
                     || key.StartsWith(CurrentSpellLayout.Prefix, StringComparison.Ordinal)
@@ -77,6 +78,7 @@ public sealed partial class StatusForm
                     || key.StartsWith('$')
                     || EncounterTimelineStateLayout.IsField(key)
                     || EquippedItemLayout.IsField(key)
+                    || TotemLayout.IsField(key)
                     || TraitsLayout.IsField(key)
                     || key.StartsWith(CurrentSpellLayout.Prefix, StringComparison.Ordinal)
                     || key.StartsWith(OverrideSpellLayout.Prefix, StringComparison.Ordinal)
@@ -480,6 +482,46 @@ public sealed partial class StatusForm
         }
 
         ReplaceItems(_equippedItemsList, items);
+    }
+
+    private void UpdateTotemsList(RenderSnapshot? snapshot)
+    {
+        var items = new List<StatusRow>();
+        var values = snapshot?.State?.Values;
+        if (values is not null)
+        {
+            for (var slot = 1; slot <= TotemLayout.SlotCount; slot++)
+            {
+                var hasHaveTotem = values.TryGetValue(TotemLayout.FieldKey(slot, TotemLayout.HaveTotem), out var haveTotem);
+                var hasSpellId = values.TryGetValue(TotemLayout.FieldKey(slot, TotemLayout.SpellId), out var spellId);
+                var hasDuration = values.TryGetValue(TotemLayout.FieldKey(slot, TotemLayout.Duration), out var duration);
+
+                if (!hasHaveTotem && !hasSpellId && !hasDuration)
+                {
+                    continue;
+                }
+
+                var spellText = hasSpellId ? UiTheme.FormatValue(spellId) : "-";
+                if (hasSpellId && spellId is int sid and > 0 && Catalog.ResolveSuggestionName(sid, null) is { } spellName)
+                {
+                    spellText = $"{spellName} ({sid})";
+                }
+
+                items.Add(new StatusRow([
+                    TotemLayout.SlotLabel(slot),
+                    hasHaveTotem ? UiTheme.FormatValue(haveTotem) : "-",
+                    spellText,
+                    hasDuration ? UiTheme.FormatValue(duration) : "-"
+                ]) { Key = $"totem:{slot}" });
+            }
+        }
+
+        if (items.Count == 0)
+        {
+            items.Add(new StatusRow(["-", "无数据", "-", "-"]));
+        }
+
+        ReplaceItems(_totemsList, items);
     }
 
     private void UpdateTalentList(RenderSnapshot? snapshot)

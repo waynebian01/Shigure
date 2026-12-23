@@ -1469,26 +1469,146 @@
       "pixelFormat": "rgb24",
       "payloadStep": 332
     },
-    "traits.count": {
+    "图腾.1.haveTotem": {
       "step": 333,
+      "type": "bool",
+      "category": "图腾",
+      "displayName": "图腾1 / 存在"
+    },
+    "图腾.1.spellID": {
+      "step": 334,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾1 / 法术ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 335
+    },
+    "图腾.1.duration": {
+      "step": 336,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾1 / 剩余时间"
+    },
+    "图腾.2.haveTotem": {
+      "step": 337,
+      "type": "bool",
+      "category": "图腾",
+      "displayName": "图腾2 / 存在"
+    },
+    "图腾.2.spellID": {
+      "step": 338,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾2 / 法术ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 339
+    },
+    "图腾.2.duration": {
+      "step": 340,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾2 / 剩余时间"
+    },
+    "图腾.3.haveTotem": {
+      "step": 341,
+      "type": "bool",
+      "category": "图腾",
+      "displayName": "图腾3 / 存在"
+    },
+    "图腾.3.spellID": {
+      "step": 342,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾3 / 法术ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 343
+    },
+    "图腾.3.duration": {
+      "step": 344,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾3 / 剩余时间"
+    },
+    "图腾.4.haveTotem": {
+      "step": 345,
+      "type": "bool",
+      "category": "图腾",
+      "displayName": "图腾4 / 存在"
+    },
+    "图腾.4.spellID": {
+      "step": 346,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾4 / 法术ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 347
+    },
+    "图腾.4.duration": {
+      "step": 348,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾4 / 剩余时间"
+    },
+    "图腾.5.haveTotem": {
+      "step": 349,
+      "type": "bool",
+      "category": "图腾",
+      "displayName": "图腾5 / 存在"
+    },
+    "图腾.5.spellID": {
+      "step": 350,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾5 / 法术ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 351
+    },
+    "图腾.5.duration": {
+      "step": 352,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾5 / 剩余时间"
+    },
+    "图腾.6.haveTotem": {
+      "step": 353,
+      "type": "bool",
+      "category": "图腾",
+      "displayName": "图腾6 / 存在"
+    },
+    "图腾.6.spellID": {
+      "step": 354,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾6 / 法术ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 355
+    },
+    "图腾.6.duration": {
+      "step": 356,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾6 / 剩余时间"
+    },
+    "traits.count": {
+      "step": 357,
       "type": "int",
       "category": "天赋",
       "displayName": "天赋总数"
     },
     "traits.spent.1": {
-      "step": 334,
+      "step": 358,
       "type": "int",
       "category": "天赋",
       "displayName": "通用天赋花费"
     },
     "traits.spent.2": {
-      "step": 335,
+      "step": 359,
       "type": "int",
       "category": "天赋",
       "displayName": "专精天赋花费"
     },
     "traits": {
-      "start": 333,
+      "start": 357,
       "spent": true,
       "ranks": true,
       "treeCount": 2,
@@ -2119,42 +2239,42 @@
       "num": 2
     },
     "姓名板目标": {
-      "step": 337,
+      "step": 361,
       "type": "int",
       "category": "姓名板"
     },
     "姓名板焦点": {
-      "step": 338,
+      "step": 362,
       "type": "int",
       "category": "姓名板"
     },
     "姓名板首领1": {
-      "step": 339,
+      "step": 363,
       "type": "int",
       "category": "姓名板"
     },
     "姓名板首领2": {
-      "step": 340,
+      "step": 364,
       "type": "int",
       "category": "姓名板"
     },
     "姓名板首领3": {
-      "step": 341,
+      "step": 365,
       "type": "int",
       "category": "姓名板"
     },
     "姓名板首领4": {
-      "step": 342,
+      "step": 366,
       "type": "int",
       "category": "姓名板"
     },
     "姓名板首领5": {
-      "step": 343,
+      "step": 367,
       "type": "int",
       "category": "姓名板"
     },
     "nameplates": {
-      "start": 337,
+      "start": 361,
       "mappingCount": 7,
       "healthPercent": 1,
       "range": 2,
@@ -3328,26 +3448,146 @@
       "pixelFormat": "rgb24",
       "payloadStep": 262
     },
-    "traits.count": {
+    "图腾.1.haveTotem": {
       "step": 263,
+      "type": "bool",
+      "category": "图腾",
+      "displayName": "图腾1 / 存在"
+    },
+    "图腾.1.spellID": {
+      "step": 264,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾1 / 法术ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 265
+    },
+    "图腾.1.duration": {
+      "step": 266,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾1 / 剩余时间"
+    },
+    "图腾.2.haveTotem": {
+      "step": 267,
+      "type": "bool",
+      "category": "图腾",
+      "displayName": "图腾2 / 存在"
+    },
+    "图腾.2.spellID": {
+      "step": 268,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾2 / 法术ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 269
+    },
+    "图腾.2.duration": {
+      "step": 270,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾2 / 剩余时间"
+    },
+    "图腾.3.haveTotem": {
+      "step": 271,
+      "type": "bool",
+      "category": "图腾",
+      "displayName": "图腾3 / 存在"
+    },
+    "图腾.3.spellID": {
+      "step": 272,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾3 / 法术ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 273
+    },
+    "图腾.3.duration": {
+      "step": 274,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾3 / 剩余时间"
+    },
+    "图腾.4.haveTotem": {
+      "step": 275,
+      "type": "bool",
+      "category": "图腾",
+      "displayName": "图腾4 / 存在"
+    },
+    "图腾.4.spellID": {
+      "step": 276,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾4 / 法术ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 277
+    },
+    "图腾.4.duration": {
+      "step": 278,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾4 / 剩余时间"
+    },
+    "图腾.5.haveTotem": {
+      "step": 279,
+      "type": "bool",
+      "category": "图腾",
+      "displayName": "图腾5 / 存在"
+    },
+    "图腾.5.spellID": {
+      "step": 280,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾5 / 法术ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 281
+    },
+    "图腾.5.duration": {
+      "step": 282,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾5 / 剩余时间"
+    },
+    "图腾.6.haveTotem": {
+      "step": 283,
+      "type": "bool",
+      "category": "图腾",
+      "displayName": "图腾6 / 存在"
+    },
+    "图腾.6.spellID": {
+      "step": 284,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾6 / 法术ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 285
+    },
+    "图腾.6.duration": {
+      "step": 286,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾6 / 剩余时间"
+    },
+    "traits.count": {
+      "step": 287,
       "type": "int",
       "category": "天赋",
       "displayName": "天赋总数"
     },
     "traits.spent.1": {
-      "step": 264,
+      "step": 288,
       "type": "int",
       "category": "天赋",
       "displayName": "通用天赋花费"
     },
     "traits.spent.2": {
-      "step": 265,
+      "step": 289,
       "type": "int",
       "category": "天赋",
       "displayName": "专精天赋花费"
     },
     "traits": {
-      "start": 263,
+      "start": 287,
       "spent": true,
       "ranks": true,
       "treeCount": 2,
@@ -4738,26 +4978,146 @@
       "pixelFormat": "rgb24",
       "payloadStep": 306
     },
-    "traits.count": {
+    "图腾.1.haveTotem": {
       "step": 307,
+      "type": "bool",
+      "category": "图腾",
+      "displayName": "图腾1 / 存在"
+    },
+    "图腾.1.spellID": {
+      "step": 308,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾1 / 法术ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 309
+    },
+    "图腾.1.duration": {
+      "step": 310,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾1 / 剩余时间"
+    },
+    "图腾.2.haveTotem": {
+      "step": 311,
+      "type": "bool",
+      "category": "图腾",
+      "displayName": "图腾2 / 存在"
+    },
+    "图腾.2.spellID": {
+      "step": 312,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾2 / 法术ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 313
+    },
+    "图腾.2.duration": {
+      "step": 314,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾2 / 剩余时间"
+    },
+    "图腾.3.haveTotem": {
+      "step": 315,
+      "type": "bool",
+      "category": "图腾",
+      "displayName": "图腾3 / 存在"
+    },
+    "图腾.3.spellID": {
+      "step": 316,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾3 / 法术ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 317
+    },
+    "图腾.3.duration": {
+      "step": 318,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾3 / 剩余时间"
+    },
+    "图腾.4.haveTotem": {
+      "step": 319,
+      "type": "bool",
+      "category": "图腾",
+      "displayName": "图腾4 / 存在"
+    },
+    "图腾.4.spellID": {
+      "step": 320,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾4 / 法术ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 321
+    },
+    "图腾.4.duration": {
+      "step": 322,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾4 / 剩余时间"
+    },
+    "图腾.5.haveTotem": {
+      "step": 323,
+      "type": "bool",
+      "category": "图腾",
+      "displayName": "图腾5 / 存在"
+    },
+    "图腾.5.spellID": {
+      "step": 324,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾5 / 法术ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 325
+    },
+    "图腾.5.duration": {
+      "step": 326,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾5 / 剩余时间"
+    },
+    "图腾.6.haveTotem": {
+      "step": 327,
+      "type": "bool",
+      "category": "图腾",
+      "displayName": "图腾6 / 存在"
+    },
+    "图腾.6.spellID": {
+      "step": 328,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾6 / 法术ID",
+      "pixelFormat": "rgb24",
+      "payloadStep": 329
+    },
+    "图腾.6.duration": {
+      "step": 330,
+      "type": "int",
+      "category": "图腾",
+      "displayName": "图腾6 / 剩余时间"
+    },
+    "traits.count": {
+      "step": 331,
       "type": "int",
       "category": "天赋",
       "displayName": "天赋总数"
     },
     "traits.spent.1": {
-      "step": 308,
+      "step": 332,
       "type": "int",
       "category": "天赋",
       "displayName": "通用天赋花费"
     },
     "traits.spent.2": {
-      "step": 309,
+      "step": 333,
       "type": "int",
       "category": "天赋",
       "displayName": "专精天赋花费"
     },
     "traits": {
-      "start": 307,
+      "start": 331,
       "spent": true,
       "ranks": true,
       "treeCount": 2,

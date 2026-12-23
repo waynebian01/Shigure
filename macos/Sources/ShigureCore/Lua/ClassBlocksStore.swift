@@ -154,6 +154,7 @@ public enum ClassBlocksStore {
         public var timeline: Bool?
         public var items: [ItemEntry] = []
         public var equippedItems: [Int: EquippedItemSlot] = [:]
+        public var totems: [Int: TotemSlot] = [:]
         public var traits: TraitsConfig?
         public var group: GroupBlocks?
         public var nameplates: NameplateBlocks?
@@ -332,7 +333,7 @@ public enum ClassBlocksStore {
         let isModern = spec.table("states") != nil || spec.table("auras") != nil || spec.table("spells") != nil
             || spec.table("items") != nil || spec.table("group") != nil || spec.table("nameplates") != nil
             || spec.table("talents") != nil || spec.table("override") != nil || spec.table("equippedItems") != nil
-            || spec.table("traits") != nil
+            || spec.table("totems") != nil || spec.table("traits") != nil
         if !isModern { return (result, false) }
 
         if let states = spec.table("states") {
@@ -436,6 +437,10 @@ public enum ClassBlocksStore {
 
         if let eq = spec.table("equippedItems") {
             result.equippedItems = parseEquippedItems(eq)
+        }
+
+        if let tt = spec.table("totems") {
+            result.totems = parseTotems(tt)
         }
 
         if let tr = spec.table("traits") {
@@ -554,6 +559,20 @@ public enum ClassBlocksStore {
                 setID: entry.bool(EquippedItemLayout.setId) == true,
                 enchantInfo: entry.bool(EquippedItemLayout.enchantInfo) == true
             ))
+            if !cfg.isEmpty { slots[slot] = cfg }
+        }
+        return slots
+    }
+
+    static func parseTotems(_ table: LuaTable) -> [Int: TotemSlot] {
+        var slots: [Int: TotemSlot] = [:]
+        for slot in 1...TotemLayout.slotCount {
+            guard let entry = table.table(Int64(slot)) else { continue }
+            let cfg = TotemSlot(
+                haveTotem: entry.bool(TotemLayout.haveTotem) == true,
+                spellID: entry.bool(TotemLayout.spellId) == true,
+                duration: entry.bool(TotemLayout.duration) == true
+            )
             if !cfg.isEmpty { slots[slot] = cfg }
         }
         return slots
@@ -738,6 +757,7 @@ public enum ClassBlocksStore {
             }
             writeItems(&sb, spec.items)
             writeEquippedItems(&sb, spec.equippedItems)
+            writeTotems(&sb, spec.totems)
             writeTraits(&sb, spec.traits)
             if let group = spec.group { writeGroup(&sb, group) }
             if let np = spec.nameplates { writeNameplates(&sb, np) }
@@ -928,6 +948,24 @@ public enum ClassBlocksStore {
             if e.enchantInfo { flags.append("enchantInfo = true") }
             let pad = slot < 10 ? " " : ""
             sb += "            [\(slot)]\(pad) = { \(flags.joined(separator: ", ")) },\n"
+        }
+        sb += "        },\n"
+    }
+
+    private static func writeTotems(_ sb: inout String, _ slots: [Int: TotemSlot]) {
+        let ordered = slots.keys.filter { TotemLayout.isValidSlot($0) }.sorted()
+            .compactMap { slot -> (Int, TotemSlot)? in
+                guard let entry = slots[slot], !entry.isEmpty else { return nil }
+                return (slot, entry)
+            }
+        guard !ordered.isEmpty else { return }
+        sb += "        totems = {\n"
+        for (slot, e) in ordered {
+            var flags: [String] = []
+            if e.haveTotem { flags.append("haveTotem = true") }
+            if e.spellID { flags.append("spellID = true") }
+            if e.duration { flags.append("duration = true") }
+            sb += "            [\(slot)] = { \(flags.joined(separator: ", ")) },\n"
         }
         sb += "        },\n"
     }

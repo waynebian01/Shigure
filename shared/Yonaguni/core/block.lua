@@ -549,6 +549,9 @@ local function RefreshPixelLayoutScale()
     if Yonaguni.RefreshHealthRgbStateBlocks then
         Yonaguni:RefreshHealthRgbStateBlocks()
     end
+    if blockInternal.RefreshAllCreatedCountPixels then
+        blockInternal.RefreshAllCreatedCountPixels()
+    end
     if Yonaguni.groupList and Yonaguni.RefreshGroupMemberHealth then
         for i = 1, #Yonaguni.groupList do
             Yonaguni:RefreshGroupMemberHealth(Yonaguni.groupList[i])

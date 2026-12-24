@@ -353,7 +353,13 @@ function Yonaguni:UpdatePlayerPower(powerType)
         local _, _, b = powerPercent:GetRGB()
         state.power[powerType] = b
     else
-        local power = UnitPower("player", EnumPowerType[powerType])
+        local power
+        if self.isForever and powerType == "COMBO_POINTS" and GetComboPoints then
+            local unit = UnitHasVehicleUI and UnitHasVehicleUI("player") and "vehicle" or "player"
+            power = GetComboPoints(unit, "target")
+        else
+            power = UnitPower("player", EnumPowerType[powerType])
+        end
         if isSec(power) then
             if not self.powerCurves[powerType] then self:CreatePowerCurve(powerType) end
             local powerPercent = UnitPowerPercent("player", EnumPowerType[powerType], nil, self.powerCurves[powerType])
@@ -361,7 +367,7 @@ function Yonaguni:UpdatePlayerPower(powerType)
             local _, _, b = powerPercent:GetRGB()
             state.power[powerType] = b
         else
-            state.power[powerType] = power / 255
+            state.power[powerType] = (power or 0) / 255
         end
     end
     self:UpdateBareStateBlock(powerName, CATS_POWER_STATE)

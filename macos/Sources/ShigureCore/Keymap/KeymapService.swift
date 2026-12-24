@@ -107,7 +107,7 @@ public struct KeymapSelection: KeymapResolver, Sendable {
 
     public var isEmpty: Bool { hotkeys.isEmpty }
 
-    /// v1.2.4.0 精确匹配 `(unit, spell, macroCondition)`，nil/空字符串表示“无宏条件”，不回退到同技能的其他宏条件。
+    /// v1.2.4.1 精确匹配 `(unit, spell, macroCondition)`，nil/空字符串表示“无宏条件”，不回退到同技能的其他宏条件。
     public func hotkey(unit: Int?, spell: String, macroCondition: String?) -> String? {
         let normalizedUnit = unit ?? 0
         let normalizedCondition = MacroConditionText.normalize(macroCondition)

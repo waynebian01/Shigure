@@ -42,7 +42,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         switch self {
         case .general: return "双版本客户端、运行控制、配置同步与数据包"
         case .config: return "编辑职业、专精配置与职业宏（动态宏 / 静态宏 / 特殊宏）"
-        case .modules: return "创建、匹配并维护 v1.2.4.0 模块与次逻辑"
+        case .modules: return "创建、匹配并维护 v1.2.4.1 模块与次逻辑"
         case .status: return "角色核心状态、能量、特殊资源与属性"
         case .units: return "目标、焦点、鼠标指向、宠物与首领 1–5 实时状态"
         case .auras: return "玩家、目标、焦点与首领 1–5 光环及减益槽位"

@@ -1,6 +1,6 @@
 import Foundation
 
-/// 单位身份编号体系（对齐 Shigure-Forever 1.2.4.0 / keymap UnitMappingVersion = 4）：
+/// 单位身份编号体系（对齐 Shigure-Forever 1.2.4.1 / keymap UnitMappingVersion = 4）：
 /// - `0`: 无目标
 /// - `1..40`: 团队槽位（小队中 1=自己, 2..5=party1..4）
 /// - `41`: 玩家，`42`: 目标，`43`: 焦点，`44`: 地面，`45`: 鼠标

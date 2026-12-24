@@ -2,9 +2,9 @@ import Foundation
 import Testing
 @testable import ShigureCore
 
-@Suite("模块模型 v1.2.4.0、DAG 计算、APL、延迟追踪与依赖快照")
+@Suite("模块模型 v1.2.4.1、DAG 计算、APL、延迟追踪与依赖快照")
 struct ModuleTests {
-    @Test("v1.2.4.0 全字段 JSON 解码 → 规范化 → 编码 round-trip")
+    @Test("v1.2.4.1 全字段 JSON 解码 → 规范化 → 编码 round-trip")
     func roundTrip() throws {
         var module = ModuleDefinition.createDefault(name: "戒律测试")
         module.author = "作者"

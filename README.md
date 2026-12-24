@@ -39,7 +39,7 @@ Shigure 是一个跨平台桌面程序，提供 **Windows（WinForms / .NET 10�
 
 程序采用单实例运行；Windows 端再次启动时会提示“Shigure 已经在运行”，随后退出新实例。
 
-当前版本：`1.2.4.0`
+当前版本：`1.2.4.1`
 
 ## 主要功能
 
@@ -350,7 +350,7 @@ Retail 的首领时间轴通过配置页“替换技”后的“时间轴”页�
   "Name": "戒律",
   "Author": "模块作者",
   "RecommendedTalent": "推荐天赋代码或说明",
-  "Version": "1.2.4.0",
+  "Version": "1.2.4.1",
   "Enabled": true,
   "Match": {
     "ClassId": 5,

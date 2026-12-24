@@ -136,6 +136,12 @@ public struct ConditionFieldCatalog: Sendable {
                                    category: .equipped, classification: EquippedItemLayout.category))
                 continue
             }
+            if let parsedTotem = TotemLayout.parseField(key) {
+                add(ConditionField(name: key, displayName: Self.readDisplayName(field) ?? key,
+                                   type: parsedTotem.metric == TotemLayout.haveTotem ? .bool : .int,
+                                   category: .state, classification: TotemLayout.category))
+                continue
+            }
             if key.hasPrefix("talent.") || TraitsLayout.isField(key) {
                 let display = Self.readDisplayName(field) ?? key
                 add(ConditionField(name: key, displayName: spellId.map { "\(display) / \($0)" } ?? display,

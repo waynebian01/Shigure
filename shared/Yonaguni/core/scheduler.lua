@@ -102,6 +102,8 @@ function Yonaguni:RebuildPixelUpdateNeeds()
     needs.equippedItemEnchant = equipped ~= nil
         and ((equipped[16] and equipped[16].enchantInfo ~= nil)
             or (equipped[17] and equipped[17].enchantInfo ~= nil))
+    local totems = self.blocks and self.blocks.totems
+    needs.totems = totems ~= nil and next(totems) ~= nil
     needs.powerRegen = false
     for name in pairs(fields) do
         if name:match("基础恢复$") or name:match("施法恢复$") then
@@ -270,6 +272,9 @@ function Yonaguni:OnUpdate(elapsed)
 
         RunUpdateSafely(self, "RefreshNameplatePixels")
         RunUpdateSafely(self, "UpdateItemCooldown")
+        if needs and needs.totems then
+            RunUpdateSafely(self, "RefreshTotems")
+        end
         self.timeElapsed = 0
     end
 

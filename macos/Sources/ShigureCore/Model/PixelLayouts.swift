@@ -628,3 +628,71 @@ public enum TraitsLayout {
         return key == countField || parseSpentField(key) != nil || parseRankField(key) != nil
     }
 }
+
+public struct TotemSlot: Sendable, Equatable, Codable {
+    public var haveTotem: Bool
+    public var spellID: Bool
+    public var duration: Bool
+
+    public init(haveTotem: Bool = false, spellID: Bool = false, duration: Bool = false) {
+        self.haveTotem = haveTotem
+        self.spellID = spellID
+        self.duration = duration
+    }
+
+    public var isEmpty: Bool { !haveTotem && !spellID && !duration }
+}
+
+public enum TotemLayout {
+    public static let slotCount = 6
+    public static let category = "图腾"
+    public static let prefix = "图腾."
+
+    public static let haveTotem = "haveTotem"
+    public static let spellId = "spellID"
+    public static let duration = "duration"
+
+    public static func isValidSlot(_ slot: Int) -> Bool { (1...slotCount).contains(slot) }
+    public static func slotLabel(_ slot: Int) -> String { "图腾\(slot)" }
+
+    public static func metricLabel(_ metric: String) -> String {
+        switch metric {
+        case haveTotem: return "存在"
+        case spellId: return "法术ID"
+        case duration: return "剩余时间"
+        default: return metric
+        }
+    }
+
+    public static func fieldKey(slot: Int, metric: String) -> String { "\(prefix)\(slot).\(metric)" }
+    public static func displayName(slot: Int, metric: String) -> String { "\(slotLabel(slot)) / \(metricLabel(metric))" }
+
+    public static func pixelCount(_ entry: TotemSlot) -> Int {
+        (entry.haveTotem ? 1 : 0) + (entry.spellID ? 2 : 0) + (entry.duration ? 1 : 0)
+    }
+
+    public static func totalPixelCount(_ slots: [Int: TotemSlot]) -> Int {
+        (1...slotCount).reduce(0) { sum, slot in
+            sum + (slots[slot].map { pixelCount($0) } ?? 0)
+        }
+    }
+
+    public static func enabledMetrics(_ entry: TotemSlot) -> [(metric: String, type: String, isRgb: Bool)] {
+        var out: [(String, String, Bool)] = []
+        if entry.haveTotem { out.append((haveTotem, "bool", false)) }
+        if entry.spellID { out.append((spellId, "int", true)) }
+        if entry.duration { out.append((duration, "int", false)) }
+        return out
+    }
+
+    public static func parseField(_ key: String?) -> (slot: Int, metric: String)? {
+        let text = SpellFieldKey.stripRoot(key ?? "")
+        guard text.hasPrefix(prefix) else { return nil }
+        let rest = text.dropFirst(prefix.count)
+        guard let dot = rest.firstIndex(of: ".") else { return nil }
+        guard let slot = Int(rest[..<dot]), isValidSlot(slot) else { return nil }
+        let metric = String(rest[rest.index(after: dot)...])
+        guard [haveTotem, spellId, duration].contains(metric) else { return nil }
+        return (slot, metric)
+    }
+}

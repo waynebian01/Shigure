@@ -1,6 +1,6 @@
 import Foundation
 
-/// 与 Windows Shigure-Forever (1.2.4.0) System.Text.Json 互认的 PascalCase 模块编解码。
+/// 与 Windows Shigure-Forever (1.2.4.1) System.Text.Json 互认的 PascalCase 模块编解码。
 /// 只读写当前格式（`Condition`、`Value`、单位号 `41–55`、`SubLogics`、`NumberArrays`、Schema v4 `Dependencies`），
 /// 忽略未知历史字段，保存时不写出废弃字段。
 public enum ModuleJSON {

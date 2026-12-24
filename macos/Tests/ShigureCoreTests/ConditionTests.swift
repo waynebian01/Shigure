@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import ShigureCore
 
-@Suite("条件语言与 v1.2.4.0 扩展")
+@Suite("条件语言与 v1.2.4.1 扩展")
 struct ConditionTests {
     static func state(
         _ values: [String: StateValue] = [:],

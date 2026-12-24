@@ -63,6 +63,8 @@ public sealed partial class ClassConfigEditorControl : UserControl
     private readonly TextBox _itemsSearchBox = new UiThemedTextBox();
     private readonly DataGridView _equippedItemsGrid = new UiThemedDataGridView();
     private readonly Label _equippedItemsPixelSummary = new() { AutoSize = true };
+    private readonly DataGridView _totemsGrid = new UiThemedDataGridView();
+    private readonly Label _totemsPixelSummary = new() { AutoSize = true };
     private readonly DataGridView _itemsListGrid = new UiThemedDataGridView();
     private readonly TextBox _itemsListSearchBox = new UiThemedTextBox();
     private readonly DataGridView _itemDatabaseGrid = new UiThemedDataGridView();
@@ -663,14 +665,15 @@ public sealed partial class ClassConfigEditorControl : UserControl
     private const int PageSpellCooldowns = 2;
     private const int PageItemCooldowns = 3;
     private const int PageEquippedItems = 4;
-    private const int PageTalents = 5;
-    private const int PageOverrides = 6;
-    private const int PageCurrentQueue = 7;
-    private const int PageTimeline = 8;
-    private const int PageGroup = 9;
-    private const int PageNameplates = 10;
-    private const int PageSpellsList = 11;
-    private const int PageItemsList = 12;
+    private const int PageTotems = 5;
+    private const int PageTalents = 6;
+    private const int PageOverrides = 7;
+    private const int PageCurrentQueue = 8;
+    private const int PageTimeline = 9;
+    private const int PageGroup = 10;
+    private const int PageNameplates = 11;
+    private const int PageSpellsList = 12;
+    private const int PageItemsList = 13;
 
     private static IReadOnlyList<ConfigTreeNode> BuildConfigTreeNodes()
     {
@@ -695,6 +698,7 @@ public sealed partial class ClassConfigEditorControl : UserControl
             new ConfigTreeNode($"page:{PageSpellCooldowns}", "技能冷却", tooltip: "专精技能冷却监控"),
             new ConfigTreeNode($"page:{PageItemCooldowns}", "物品冷却", tooltip: "专精物品冷却监控"),
             new ConfigTreeNode($"page:{PageEquippedItems}", EquippedItemLayout.Category, tooltip: "玩家当前装备槽位像素监控"),
+            new ConfigTreeNode($"page:{PageTotems}", TotemLayout.Category, tooltip: "玩家图腾槽位（1–6）像素监控"),
             new ConfigTreeNode($"page:{PageTalents}", "天赋", tooltip: "天赋像素监控"),
             new ConfigTreeNode($"page:{PageOverrides}", "替换技", tooltip: "技能替换映射"),
             new ConfigTreeNode($"page:{PageCurrentQueue}", "技能列队", tooltip: "技能列队状态监控"),
@@ -740,6 +744,7 @@ public sealed partial class ClassConfigEditorControl : UserControl
             WrapInDarkSectionCard(BuildSpellCooldownsPage()),
             WrapInDarkSectionCard(BuildItemCooldownsPage()),
             WrapInDarkSectionCard(BuildEquippedItemsPage()),
+            WrapInDarkSectionCard(BuildTotemsPage()),
             WrapInDarkSectionCard(BuildTalentsPage()),
             WrapInDarkSectionCard(BuildOverridesPage()),
             WrapInDarkSectionCard(BuildCurrentQueuePage()),
@@ -789,6 +794,10 @@ public sealed partial class ClassConfigEditorControl : UserControl
             case PageEquippedItems:
                 _equippedItemsGrid.EndEdit();
                 WriteBackEquippedItems();
+                break;
+            case PageTotems:
+                _totemsGrid.EndEdit();
+                WriteBackTotems();
                 break;
             case PageTalents:
                 _talentsGrid.EndEdit();
@@ -920,6 +929,7 @@ public sealed partial class ClassConfigEditorControl : UserControl
                 PageSpellCooldowns => "技能冷却",
                 PageItemCooldowns => "物品冷却",
                 PageEquippedItems => EquippedItemLayout.Category,
+                PageTotems => TotemLayout.Category,
                 PageTalents => "天赋",
                 PageOverrides => "替换技",
                 PageCurrentQueue => "技能列队",
@@ -1046,6 +1056,14 @@ public sealed partial class ClassConfigEditorControl : UserControl
             if (equippedCount > 0)
             {
                 badges[$"page:{PageEquippedItems}"] = (equippedCount.ToString(CultureInfo.InvariantCulture), false);
+            }
+
+            var totemsCount = _editorTabIndex == PageTotems
+                ? CountEnabledTotemRows()
+                : spec.Totems.Count;
+            if (totemsCount > 0)
+            {
+                badges[$"page:{PageTotems}"] = (totemsCount.ToString(CultureInfo.InvariantCulture), false);
             }
 
             var talentsCount = _editorTabIndex == PageTalents

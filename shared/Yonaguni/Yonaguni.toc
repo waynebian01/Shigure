@@ -1,7 +1,7 @@
 ## Interface: 120100, 120105, 16001
 
 ## Title: Yonaguni
-## Version: 1.2.4.0
+## Version: 1.2.4.1
 ## Author: Wayne
 ## IconTexture: Interface\AddOns\Yonaguni\core\Spell_Misc_EmotionHappy.blp
 ## OptionalDeps: LibRangeCheck-3.0
@@ -71,6 +71,7 @@ unit/player.lua
 unit/player_specials.lua
 core/spells.lua
 core/items.lua
+core/totems.lua
 core/traits.lua
 unit/target.lua
 unit/group.lua

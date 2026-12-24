@@ -321,6 +321,7 @@ public enum YonaguniConfigConverter {
         mainUsed += spec.items.count
         let eqPixels = EquippedItemLayout.totalPixelCount(spec.equippedItems)
         mainUsed += eqPixels
+        mainUsed += TotemLayout.totalPixelCount(spec.totems)
         if let tr = spec.traits, tr.hasAny {
             mainUsed += TraitsLayout.countPixels
             if tr.spent { mainUsed += TraitsLayout.treeCount(isForever: isForever) }
@@ -418,6 +419,7 @@ public enum YonaguniConfigConverter {
         compileEncounterTimeline(spec, into: &result, index: &index, supported: supportsEncounterTimeline)
         compileItems(spec, into: &result, index: &index, warnings: &warnings, label: label)
         compileEquippedItems(spec, into: &result, index: &index)
+        compileTotems(spec, into: &result, index: &index)
         compileTraits(spec, into: &result, index: &index, isForever: isForever)
 
         if !aurasObj.isEmpty { result["auras"] = .object(aurasObj) }
@@ -719,6 +721,27 @@ public enum YonaguniConfigConverter {
                 let key = EquippedItemLayout.fieldKey(slot: slot, metric: metric)
                 var f = field(step: index, type: "int", classification: EquippedItemLayout.category)
                 f["displayName"] = .string(EquippedItemLayout.displayName(slot: slot, metric: metric))
+                if isRgb {
+                    f["pixelFormat"] = .string("rgb24")
+                    f["payloadStep"] = .int(Int64(index + 1))
+                    index += 2
+                } else {
+                    index += 1
+                }
+                result[key] = .object(f)
+            }
+        }
+    }
+
+    private static func compileTotems(_ spec: LuaTable, into result: inout JSONObject, index: inout Int) {
+        guard let table = spec.table("totems") else { return }
+        let slots = ClassBlocksStore.parseTotems(table)
+        for slot in slots.keys.sorted() {
+            guard let cfg = slots[slot] else { continue }
+            for (metric, type, isRgb) in TotemLayout.enabledMetrics(cfg) {
+                let key = TotemLayout.fieldKey(slot: slot, metric: metric)
+                var f = field(step: index, type: type, classification: TotemLayout.category)
+                f["displayName"] = .string(TotemLayout.displayName(slot: slot, metric: metric))
                 if isRgb {
                     f["pixelFormat"] = .string("rgb24")
                     f["payloadStep"] = .int(Int64(index + 1))

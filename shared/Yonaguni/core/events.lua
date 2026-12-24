@@ -140,6 +140,9 @@ function Yonaguni:PLAYER_ENTERING_WORLD()
     end
     self:RefreshEquippedItems()
     self:UpdateEquippedItemEnchants()
+    if self.RefreshTotems then
+        self:RefreshTotems()
+    end
     if self.isRetail and self.SyncEncounterTimeline then
         self:SyncEncounterTimeline()
     end
@@ -474,6 +477,12 @@ function Yonaguni:GET_ITEM_INFO_RECEIVED(_, itemID, success)
     end
 end
 
+function Yonaguni:PLAYER_TOTEM_UPDATE(_, slot)
+    if self.RefreshTotems then
+        self:RefreshTotems(slot)
+    end
+end
+
 local function RefreshUnitIdentityIfTracked(self, unit)
     if not TRACKED_IDENTITY_UNITS[unit] then return end
     local needs = self.pixelUpdateNeeds
@@ -653,6 +662,7 @@ end
 
 function Yonaguni:PLAYER_TARGET_CHANGED()
     self:RefreshTargetState()
+    self:UpdatePlayerPower("COMBO_POINTS")
     if self.isForever then
         self:UpdateStateBlock("目标", "NPCID")
     end

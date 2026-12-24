@@ -21,6 +21,7 @@ public sealed partial class ClassConfigEditorControl
             FillTimelineEditors();
             FillItemsGrid();
             FillEquippedItemsGrid();
+            FillTotemsGrid();
             FillGroupEditors();
             FillNameplateEditors();
         }
@@ -61,6 +62,7 @@ public sealed partial class ClassConfigEditorControl
         _itemsGrid.Rows.Clear();
         _itemsSearchBox.Clear();
         FillEquippedItemsGrid();
+        FillTotemsGrid();
         if (_currentSpec is null)
         {
             return;

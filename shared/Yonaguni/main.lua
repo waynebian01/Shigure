@@ -463,6 +463,36 @@ local function LoadEquippedItemBlocks(equippedItems, blocks, index)
     return index
 end
 
+local function LoadTotemBlocks(totems, blocks, index)
+    if type(totems) ~= "table" then return index end
+    for slot = 1, 6 do
+        local info = totems[slot]
+        if type(info) == "table" then
+            local entry = {}
+            local hasAny = false
+            if info.haveTotem == true then
+                entry.haveTotem = index
+                index = index + 1
+                hasAny = true
+            end
+            if info.spellID == true then
+                entry.spellID = index
+                index = index + 2
+                hasAny = true
+            end
+            if info.duration == true then
+                entry.duration = index
+                index = index + 1
+                hasAny = true
+            end
+            if hasAny then
+                blocks.totems[slot] = entry
+            end
+        end
+    end
+    return index
+end
+
 -- 天赋树像素块位于已装备物品之后（正式服与无限服均支持）。
 local function LoadTraitBlocks(self, traits, blocks, index)
     if not self.CollectTraitsData then return index end
@@ -704,6 +734,9 @@ local function ApplyLoadedBlocks(self, blocks, index)
     self:RefreshEquippedItems()
     self:UpdateEquippedItemCooldowns()
     self:UpdateEquippedItemEnchants()
+    if self.RefreshTotems then
+        self:RefreshTotems()
+    end
     if self.isForever then
         self:UpdateStateBlock("目标", "NPCID")
     end
@@ -773,6 +806,7 @@ function Yonaguni:LoadPlayerBlocks(specIndex)
         state = {},
         items = {},
         equippedItems = {},
+        totems = {},
         auras = {},
         playerDebuffs = {},
         spells = {},
@@ -796,6 +830,7 @@ function Yonaguni:LoadPlayerBlocks(specIndex)
     end
     index = LoadItemBlocks(t.items, blocks, index)
     index = LoadEquippedItemBlocks(t.equippedItems, blocks, index)
+    index = LoadTotemBlocks(t.totems, blocks, index)
     index = LoadTraitBlocks(self, t.traits, blocks, index)
     LoadGroupBlocks(self, t.group, blocks)
     index = LoadNameplateBlocks(self, t.nameplates, specIndex, blocks, index)

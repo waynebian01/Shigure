@@ -43,6 +43,7 @@ public sealed class ModuleSpecSnapshot
     public Dictionary<string, List<string>> CategorizedStates { get; set; } = new(StringComparer.Ordinal);
     public List<ModuleItemSnapshot> Items { get; set; } = new();
     public Dictionary<int, EquippedItemSlot> EquippedItems { get; set; } = new();
+    public Dictionary<int, TotemSlot> Totems { get; set; } = new();
     public TraitsConfig? Traits { get; set; }
     public List<ModuleAuraSnapshot> PlayerAuras { get; set; } = new();
     public Dictionary<int, PlayerDebuffSlot> PlayerDebuffs { get; set; } = new();
@@ -73,6 +74,7 @@ public sealed class ModuleSpecSnapshot
             StringComparer.Ordinal),
         Items = (Items ?? []).Where(entry => entry is not null).Select(entry => entry.Clone()).ToList(),
         EquippedItems = new(EquippedItems ?? []),
+        Totems = new(Totems ?? []),
         Traits = Traits,
         PlayerAuras = CloneEntries(PlayerAuras),
         PlayerDebuffs = new(PlayerDebuffs ?? []),
@@ -132,6 +134,8 @@ public readonly record struct PlayerDebuffSlot(bool RemainingDuration, bool Tota
 public readonly record struct GroupDebuffSlot(bool RemainingDuration, bool TotalDurationTime, bool Icon, bool IsPlayer);
 
 public readonly record struct EquippedItemSlot(bool ItemId, bool Cooldown, bool ItemType, bool ItemSubType, bool SetId, bool EnchantInfo);
+
+public readonly record struct TotemSlot(bool HaveTotem, bool SpellId, bool Duration);
 
 public sealed class ModuleAuraSnapshot
 {

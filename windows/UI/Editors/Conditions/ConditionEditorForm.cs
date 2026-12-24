@@ -876,6 +876,8 @@ public sealed partial class ConditionEditorForm : UiFluentDialogForm
             return EncounterTimelineStateLayout.Classification(slot);
         if (EquippedItemLayout.IsField(fieldName))
             return EquippedItemLayout.Category;
+        if (TotemLayout.IsField(fieldName))
+            return TotemLayout.Category;
         if (TraitsLayout.IsField(fieldName))
             return TraitsLayout.Category;
         var field = FindField(fieldName);

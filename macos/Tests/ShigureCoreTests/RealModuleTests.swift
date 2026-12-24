@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import ShigureCore
 
-/// 用本机 Application Support 中的真实 v1.2.4.0 模块做 round-trip 测试（目录不存在或无兼容模块时跳过）。
+/// 用本机 Application Support 中的真实 v1.2.4.1 模块做 round-trip 测试（目录不存在或无兼容模块时跳过）。
 @Suite("真实模块（本机数据目录）")
 struct RealModuleTests {
     static let moduleDirectory = AppPaths.defaultUserData().moduleDirectory(for: .retail)

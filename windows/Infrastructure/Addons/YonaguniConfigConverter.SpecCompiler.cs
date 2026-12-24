@@ -32,6 +32,7 @@ internal static partial class YonaguniConfigConverter
         CompileEncounterTimeline(spec, result, ref index, supportsEncounterTimeline);
         CompileItems(spec, result, ref index, warnings, label);
         CompileEquippedItems(spec, result, ref index);
+        CompileTotems(spec, result, ref index);
         CompileTraits(spec, result, ref index, isForever);
 
         if (aurasObject.Count > 0)
@@ -390,6 +391,36 @@ internal static partial class YonaguniConfigConverter
                 var key = EquippedItemLayout.FieldKey(slot, metric);
                 var field = Field(index, "int", EquippedItemLayout.Category);
                 field["displayName"] = EquippedItemLayout.DisplayName(slot, metric);
+                if (isRgb)
+                {
+                    field["pixelFormat"] = "rgb24";
+                    field["payloadStep"] = index + 1;
+                    index += 2;
+                }
+                else
+                {
+                    index++;
+                }
+
+                result[key] = field;
+            }
+        }
+    }
+
+    private static void CompileTotems(TableValue spec, JsonObject result, ref int index)
+    {
+        if (spec.GetTable("totems") is not { } totems)
+        {
+            return;
+        }
+
+        foreach (var (slot, slotConfig) in TotemLayout.Read(totems).OrderBy(pair => pair.Key))
+        {
+            foreach (var (metric, type, isRgb) in TotemLayout.EnumerateEnabledMetrics(slotConfig))
+            {
+                var key = TotemLayout.FieldKey(slot, metric);
+                var field = Field(index, type, TotemLayout.Category);
+                field["displayName"] = TotemLayout.DisplayName(slot, metric);
                 if (isRgb)
                 {
                     field["pixelFormat"] = "rgb24";

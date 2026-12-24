@@ -148,6 +148,6 @@ public struct AppPaths: Sendable {
 
 public enum AppInfo {
     /// 与模块 `Version` 字段比较（ordinal）。与 Windows 版 Shigure-Forever 保持一致以便共享模块文件。
-    public static let version = "1.2.4.0"
+    public static let version = "1.2.4.1"
     public static let company = "Arasaka Corporation"
 }

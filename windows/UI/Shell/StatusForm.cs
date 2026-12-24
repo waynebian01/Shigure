@@ -16,6 +16,7 @@ internal enum SettingsPage
     Cooldowns,
     Skills,
     EquippedItems,
+    Totems,
     Talents,
     DynamicUnits,
     Party,
@@ -186,6 +187,7 @@ public sealed partial class StatusForm : Form
         ClassStateCatalog.CategoryBoss5
     ];
     private ListView _equippedItemsList = null!;
+    private ListView _totemsList = null!;
     private ListView _talentList = null!;
     private string _selectedTalentFilter = string.Empty;
     private ListView _partyList = null!;
@@ -640,6 +642,11 @@ public sealed partial class StatusForm : Form
             new UiTheme.ListColumn("子类型", 116, 180),
             new UiTheme.ListColumn("套装", 96, 160),
             new UiTheme.ListColumn("临时附魔", 96, 600, FillRemaining: true));
+        _totemsList = UiTheme.CreateListView(Font, "status-totems-v1",
+            new UiTheme.ListColumn("槽位", 96, 140),
+            new UiTheme.ListColumn("存在", 84, 120),
+            new UiTheme.ListColumn("法术ID", 140, 220),
+            new UiTheme.ListColumn("剩余时间", 120, 600, FillRemaining: true));
         _talentList = UiTheme.CreateListView(Font, "status-talents-v1",
             new UiTheme.ListColumn("#", 28, 28, FixedWidth: true),
             new UiTheme.ListColumn("分类", 64, 2000, FixedWidth: true, RemainingWidthWeight: 1),
@@ -681,6 +688,7 @@ public sealed partial class StatusForm : Form
         AddNavItem(nav, SettingsPage.Cooldowns, "冷却", "book", BuildFixedWidthSectionPage("冷却", _spellList, "冷却、充能与次数"), "实时数据");
         AddNavItem(nav, SettingsPage.Skills, "技能", "Macros", BuildSkillsStatePage(), "实时数据");
         AddNavItem(nav, SettingsPage.EquippedItems, "装备", "EquippedItems", BuildFixedWidthSectionPage("装备", _equippedItemsList, "玩家当前装备槽位信息"), "实时数据");
+        AddNavItem(nav, SettingsPage.Totems, "图腾", "Talents", BuildFixedWidthSectionPage("图腾", _totemsList, "玩家当前图腾槽位信息"), "实时数据");
         AddNavItem(nav, SettingsPage.Talents, "天赋", "Talents", BuildTalentsStatePage(), "实时数据");
         AddNavItem(nav, SettingsPage.DynamicUnits, "动态单位", "person-gear", BuildFixedWidthSectionPage("动态单位", _dynamicUnitList, "模块运行时计算值"), "实时数据");
         AddNavItem(nav, SettingsPage.Party, "队伍", "Party", BuildFixedWidthSectionPage("队伍成员", _partyList, "实时队伍数据"), "实时数据");
@@ -718,6 +726,7 @@ public sealed partial class StatusForm : Form
         ResumeLayout(false);
         UpdateTimelineList(null);
         UpdateEquippedItemsList(null);
+        UpdateTotemsList(null);
         UpdateTalentList(null);
         SelectView(SettingsPage.General);
     }
@@ -918,6 +927,7 @@ public sealed partial class StatusForm : Form
             .Select(slot => CreateUnitStatusRow(_nameplateList, $"nameplate{slot}", null, true)).ToArray());
         UpdateTimelineList(null);
         UpdateEquippedItemsList(null);
+        UpdateTotemsList(null);
         UpdateTalentList(null);
         ReplaceItems(_unitInfoList, [new StatusRow(["逻辑信息", "无推荐目标"])]);
     }
@@ -1542,6 +1552,9 @@ public sealed partial class StatusForm : Form
                 break;
             case SettingsPage.EquippedItems:
                 UpdateEquippedItemsList(snapshot);
+                break;
+            case SettingsPage.Totems:
+                UpdateTotemsList(snapshot);
                 break;
             case SettingsPage.Talents:
                 UpdateTalentList(snapshot);

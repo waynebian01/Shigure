@@ -32,7 +32,7 @@ struct KeymapTests {
         #expect(MacKeyCodes.mouseButton(for: "XBUTTON2") == 4)
     }
 
-    @Test("三元组精确匹配、last-wins（与 Windows v1.2.4.0 一致）")
+    @Test("三元组精确匹配、last-wins（与 Windows v1.2.4.1 一致）")
     func resolution() {
         let keymap = KeymapSelection.make(entries: [
             (unit: ReservedUnit.target, spell: "惩击", condition: "", hotkey: "CTRL-F1"),

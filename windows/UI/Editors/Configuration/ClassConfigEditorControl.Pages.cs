@@ -835,6 +835,239 @@ public sealed partial class ClassConfigEditorControl
         _currentSpec.EquippedItems = ReadEquippedItemsFromGrid();
     }
 
+    private Control BuildTotemsPage()
+    {
+        var page = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            BackColor = UiTheme.Surface,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
+        };
+        page.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        page.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        page.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+
+        var card = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            BackColor = UiTheme.Surface,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
+        };
+        card.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        card.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+        card.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var header = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 3,
+            RowCount = 1,
+            BackColor = Color.Transparent,
+            Margin = Padding.Empty,
+            Padding = new Padding(12, 0, 12, 0)
+        };
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        header.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var title = CreateCardTitle(TotemLayout.Category);
+        title.AutoSize = true;
+        title.Dock = DockStyle.None;
+        title.Anchor = AnchorStyles.Left;
+        header.Controls.Add(title, 0, 0);
+
+        _totemsPixelSummary.Dock = DockStyle.Fill;
+        _totemsPixelSummary.ForeColor = UiTheme.Muted;
+        _totemsPixelSummary.BackColor = Color.Transparent;
+        _totemsPixelSummary.TextAlign = ContentAlignment.MiddleLeft;
+        _totemsPixelSummary.Padding = new Padding(12, 0, 12, 0);
+        header.Controls.Add(_totemsPixelSummary, 1, 0);
+
+        var actions = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Anchor = AnchorStyles.Right,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            BackColor = Color.Transparent,
+            Margin = Padding.Empty,
+            Padding = new Padding(0, 8, 0, 8)
+        };
+        var selectAllButton = UiTheme.CreateButton("全选", UiTheme.ButtonKind.Secondary);
+        var clearAllButton = UiTheme.CreateButton("全部取消", UiTheme.ButtonKind.Secondary);
+        selectAllButton.Margin = new Padding(0, 0, 8, 0);
+        clearAllButton.Margin = Padding.Empty;
+        selectAllButton.Click += (_, _) => SetAllTotems(true);
+        clearAllButton.Click += (_, _) => SetAllTotems(false);
+        actions.Controls.Add(selectAllButton);
+        actions.Controls.Add(clearAllButton);
+        header.Controls.Add(actions, 2, 0);
+        card.Controls.Add(header, 0, 0);
+
+        ConfigureGrid(_totemsGrid, "class-config-totems");
+        _totemsGrid.AllowUserToAddRows = false;
+        _totemsGrid.AllowUserToDeleteRows = false;
+        _totemsGrid.CurrentCellDirtyStateChanged += (_, _) =>
+        {
+            if (_totemsGrid.IsCurrentCellDirty)
+            {
+                _totemsGrid.CommitEdit(DataGridViewDataErrorContexts.Commit);
+            }
+        };
+        _totemsGrid.CellValueChanged += (_, e) =>
+        {
+            if (_suppressUi || e.RowIndex < 0 || e.RowIndex >= _totemsGrid.Rows.Count)
+            {
+                return;
+            }
+
+            UpdateTotemsPixelSummary();
+            MarkDirty();
+        };
+        _totemsGrid.DataError += (_, e) => e.ThrowException = false;
+
+        var slotColumn = new DataGridViewTextBoxColumn
+        {
+            Name = "Slot",
+            HeaderText = "槽位",
+            Width = 64,
+            ReadOnly = true,
+            SortMode = DataGridViewColumnSortMode.NotSortable
+        };
+        slotColumn.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        _totemsGrid.Columns.Add(slotColumn);
+
+        var nameColumn = CreateSpellTextColumn("SlotName", "图腾槽", 120, fill: true);
+        nameColumn.ReadOnly = true;
+        _totemsGrid.Columns.Add(nameColumn);
+        _totemsGrid.Columns.Add(CreateSpellCheckColumn("HaveTotem", "存在 (1格)", 110));
+        _totemsGrid.Columns.Add(CreateSpellCheckColumn("SpellId", "法术ID (2格)", 120));
+        _totemsGrid.Columns.Add(CreateSpellCheckColumn("Duration", "剩余时间 (1格)", 130));
+
+        card.Controls.Add(_totemsGrid, 0, 1);
+        page.Controls.Add(card, 0, 0);
+
+        var hint = CreateFieldCaption(
+            "每个图腾槽位（1–6）：存在占 1 格（0/1），法术ID 占 2 格 RGB24 像素，剩余时间占 1 格（秒，正式服通过 GetTotemDuration 曲线编码）。");
+        hint.Dock = DockStyle.Fill;
+        hint.Padding = new Padding(4, 8, 4, 2);
+        page.Controls.Add(hint, 0, 1);
+
+        return page;
+    }
+
+    private void FillTotemsGrid()
+    {
+        var previousSuppress = _suppressUi;
+        _suppressUi = true;
+        try
+        {
+            _totemsGrid.Rows.Clear();
+            var slots = _currentSpec?.Totems;
+            for (var slot = 1; slot <= TotemLayout.SlotCount; slot++)
+            {
+                var config = slots is not null && slots.TryGetValue(slot, out var existing)
+                    ? existing
+                    : default;
+                var row = UiEditorHelpers.AddRowByColumnNames(_totemsGrid,
+                    ("Slot", slot.ToString(CultureInfo.InvariantCulture)),
+                    ("SlotName", TotemLayout.SlotLabel(slot)),
+                    ("HaveTotem", config.HaveTotem),
+                    ("SpellId", config.SpellId),
+                    ("Duration", config.Duration));
+                row.Tag = slot;
+            }
+
+            _totemsGrid.Enabled = _currentSpec is not null;
+            UpdateTotemsPixelSummary();
+        }
+        finally
+        {
+            _suppressUi = previousSuppress;
+        }
+    }
+
+    private void SetAllTotems(bool enabled)
+    {
+        if (_currentSpec is null)
+        {
+            return;
+        }
+
+        var previousSuppress = _suppressUi;
+        _suppressUi = true;
+        try
+        {
+            foreach (DataGridViewRow row in _totemsGrid.Rows)
+            {
+                row.Cells["HaveTotem"].Value = enabled;
+                row.Cells["SpellId"].Value = enabled;
+                row.Cells["Duration"].Value = enabled;
+            }
+            UpdateTotemsPixelSummary();
+        }
+        finally
+        {
+            _suppressUi = previousSuppress;
+        }
+
+        MarkDirty();
+    }
+
+    private Dictionary<int, TotemSlot> ReadTotemsFromGrid()
+    {
+        var result = new Dictionary<int, TotemSlot>();
+        foreach (DataGridViewRow row in _totemsGrid.Rows)
+        {
+            var slot = row.Tag is int s ? s : row.Index + 1;
+            if (!TotemLayout.IsValidSlot(slot))
+            {
+                continue;
+            }
+
+            var config = new TotemSlot(
+                HaveTotem: row.Cells["HaveTotem"].Value is true,
+                SpellId: row.Cells["SpellId"].Value is true,
+                Duration: row.Cells["Duration"].Value is true);
+            if (!TotemLayout.IsEmpty(config))
+            {
+                result[slot] = config;
+            }
+        }
+
+        return result;
+    }
+
+    private int CountEnabledTotemRows()
+        => ReadTotemsFromGrid().Count;
+
+    private void UpdateTotemsPixelSummary()
+    {
+        var slots = ReadTotemsFromGrid();
+        var pixels = TotemLayout.TotalPixelCount(slots);
+        _totemsPixelSummary.Text = slots.Count == 0
+            ? "未启用任何图腾槽位"
+            : $"已启用 {slots.Count} 个槽位 · 共占用 {pixels} 格像素";
+    }
+
+    private void WriteBackTotems()
+    {
+        if (_currentSpec is null)
+        {
+            return;
+        }
+
+        _currentSpec.Totems = ReadTotemsFromGrid();
+    }
+
 
 
     private Control BuildTimelinePage()

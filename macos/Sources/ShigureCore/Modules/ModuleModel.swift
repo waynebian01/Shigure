@@ -628,7 +628,7 @@ public struct DefaultModuleSelection: Sendable, Equatable, Codable, Identifiable
 }
 
 public enum ModuleNormalizer {
-    /// 与 Windows Shigure-Forever 1.2.4.0 一致：只做当前格式的基础规范化，不迁移旧字段。
+    /// 与 Windows Shigure-Forever 1.2.4.1 一致：只做当前格式的基础规范化，不迁移旧字段。
     public static func normalize(_ module: inout ModuleDefinition) {
         module.name = module.name.trimmed().isEmpty ? "新模块" : module.name.trimmed()
         if module.id.isBlank { module.id = ModuleStore.createModuleId(name: module.name) }

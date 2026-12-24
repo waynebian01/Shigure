@@ -139,7 +139,7 @@ function Yonaguni:CreateCreatureTypePixel(key, unit, index)
     creatureTypePixels[key] = CreateSecretCountPixel(index, function()
         if not UnitExists(unit) then return 0 end
         local name, id = UnitCreatureType(unit)
-        if id ~= nil then
+        if issecretvalue(id) or id ~= nil then
             return id
         end
         if not issecretvalue(name) and type(name) == "string" then

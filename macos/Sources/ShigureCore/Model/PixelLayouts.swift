@@ -685,6 +685,8 @@ public enum TotemLayout {
         return out
     }
 
+    public static func isField(_ key: String?) -> Bool { parseField(key) != nil }
+
     public static func parseField(_ key: String?) -> (slot: Int, metric: String)? {
         let text = SpellFieldKey.stripRoot(key ?? "")
         guard text.hasPrefix(prefix) else { return nil }
@@ -745,9 +747,21 @@ public enum PlayerStatLayout {
         supportedStats(isForever: isForever).filter { enabled.contains($0.key) }.count * pixelsPerStat
     }
 
+    public static func isField(_ fieldName: String?) -> Bool { parseField(fieldName) != nil }
+
     public static func parseField(_ fieldName: String?) -> StatDefinition? {
         let text = SpellFieldKey.stripRoot(fieldName ?? "")
         guard text.hasPrefix(prefix) else { return nil }
         return byKey[String(text.dropFirst(prefix.count))]
+    }
+
+    public static func formatValue(_ definition: StatDefinition, value: StateValue?) -> String {
+        if definition.valueType == TimeValueEncoding.centiseconds {
+            let text = TimeValueEncoding.format(value, centiseconds: true)
+            if definition.isPercent { return "\(text)%" }
+            if let suffix = definition.unitSuffix, !suffix.isEmpty { return "\(text)\(suffix)" }
+            return text
+        }
+        return value?.displayText ?? "-"
     }
 }

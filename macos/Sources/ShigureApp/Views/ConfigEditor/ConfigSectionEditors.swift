@@ -711,6 +711,194 @@ struct EquippedItemsEditor: View {
     }
 }
 
+// MARK: - 5.1 图腾编辑器（6 槽位 × 3 指标 + 像素统计 + 全选/清空）
+
+struct TotemsEditor: View {
+    @Bindable var store: ConfigEditorStore
+
+    private var totalPixels: Int {
+        TotemLayout.totalPixelCount(store.spec.totems)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                StatusPill(
+                    String(localized: "已启用 \(store.spec.totems.count) 槽 · 共占 \(totalPixels) 格"),
+                    tone: totalPixels > 0 ? .accent : .neutral
+                )
+                Spacer()
+                Button("全选") { setAll(true) }.controlSize(.small)
+                Button("全部取消") { setAll(false) }.controlSize(.small)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            Divider()
+
+            TableColumnHeaderBar(horizontalPadding: 16) {
+                HStack(spacing: 8) {
+                    Text("槽位").frame(width: 48, alignment: .leading)
+                    Text("名称").frame(minWidth: 100, maxWidth: .infinity, alignment: .leading)
+                    Text("存在(1格)").frame(width: 80)
+                    Text("法术ID(2格)").frame(width: 88)
+                    Text("剩余时间(1格)").frame(width: 92)
+                }
+            }
+            Divider()
+
+            List {
+                ForEach(1...TotemLayout.slotCount, id: \.self) { slot in
+                    HStack(spacing: 8) {
+                        Text("\(slot)")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .frame(width: 48, alignment: .leading)
+                        Text(TotemLayout.slotLabel(slot))
+                            .font(.callout)
+                            .frame(minWidth: 100, maxWidth: .infinity, alignment: .leading)
+                        Toggle("", isOn: toggleBinding(slot, keyPath: \.haveTotem)).labelsHidden().frame(width: 80)
+                        Toggle("", isOn: toggleBinding(slot, keyPath: \.spellID)).labelsHidden().frame(width: 88)
+                        Toggle("", isOn: toggleBinding(slot, keyPath: \.duration)).labelsHidden().frame(width: 92)
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+            .listStyle(.inset(alternatesRowBackgrounds: true))
+
+            Divider()
+            Text("法术ID 占 2 格 RGB24；存在 / 剩余时间各占 1 格；仅萨满 / 猎人等拥有图腾槽位的职业有效。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+        }
+    }
+
+    private func setAll(_ enabled: Bool) {
+        if !enabled {
+            store.spec.totems = [:]
+            return
+        }
+        var next: [Int: TotemSlot] = [:]
+        for slot in 1...TotemLayout.slotCount {
+            next[slot] = TotemSlot(haveTotem: true, spellID: true, duration: true)
+        }
+        store.spec.totems = next
+    }
+
+    private func toggleBinding(_ slot: Int, keyPath: WritableKeyPath<TotemSlot, Bool>) -> Binding<Bool> {
+        Binding(
+            get: { store.spec.totems[slot]?[keyPath: keyPath] ?? false },
+            set: { val in
+                var entry = store.spec.totems[slot] ?? TotemSlot()
+                entry[keyPath: keyPath] = val
+                if entry.isEmpty { store.spec.totems.removeValue(forKey: slot) } else { store.spec.totems[slot] = entry }
+            }
+        )
+    }
+}
+
+// MARK: - 5.2 属性编辑器（按版本过滤支持的角色属性 + 像素统计 + 全选/清空）
+
+struct StatsEditor: View {
+    @Bindable var store: ConfigEditorStore
+
+    private var supportedStats: [PlayerStatLayout.StatDefinition] {
+        PlayerStatLayout.supportedStats(isForever: store.isForever)
+    }
+
+    private var enabledCount: Int {
+        supportedStats.filter { store.spec.stats.contains($0.key) }.count
+    }
+
+    private var totalPixels: Int {
+        PlayerStatLayout.totalPixelCount(store.spec.stats, isForever: store.isForever)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                StatusPill(
+                    String(localized: "已启用 \(enabledCount) 项 · 共占 \(totalPixels) 格"),
+                    tone: totalPixels > 0 ? .accent : .neutral
+                )
+                Spacer()
+                Button("全选") { setAll(true) }.controlSize(.small)
+                Button("全部取消") { setAll(false) }.controlSize(.small)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            Divider()
+
+            TableColumnHeaderBar(horizontalPadding: 16) {
+                HStack(spacing: 8) {
+                    Text("启用").frame(width: 48)
+                    Text("属性").frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
+                    Text("字段名").frame(width: 150, alignment: .leading)
+                    Text("类型").frame(width: 80, alignment: .leading)
+                    Text("像素").frame(width: 56, alignment: .trailing)
+                }
+            }
+            Divider()
+
+            List {
+                ForEach(supportedStats, id: \.key) { def in
+                    HStack(spacing: 8) {
+                        Toggle("", isOn: toggleBinding(def.key)).labelsHidden().frame(width: 48)
+                        Text(def.label)
+                            .font(.callout)
+                            .frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
+                        Text(PlayerStatLayout.fieldKey(def.key))
+                            .font(.caption.monospaced())
+                            .foregroundStyle(.secondary)
+                            .frame(width: 150, alignment: .leading)
+                        Text(def.isPercent ? "百分比" : (def.unitSuffix ?? (def.valueType == "centiseconds" ? "小数" : "整数")))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .frame(width: 80, alignment: .leading)
+                        Text("\(PlayerStatLayout.pixelsPerStat) 格")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .frame(width: 56, alignment: .trailing)
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+            .listStyle(.inset(alternatesRowBackgrounds: true))
+
+            Divider()
+            Text("每项属性占 \(PlayerStatLayout.pixelsPerStat) 格 RGB24；自动根据当前编辑版本显示正式服或永久服支持的属性列表。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+        }
+    }
+
+    private func setAll(_ enabled: Bool) {
+        if enabled {
+            for def in supportedStats {
+                store.spec.stats.insert(def.key)
+            }
+        } else {
+            for def in supportedStats {
+                store.spec.stats.remove(def.key)
+            }
+        }
+    }
+
+    private func toggleBinding(_ key: String) -> Binding<Bool> {
+        Binding(
+            get: { store.spec.stats.contains(key) },
+            set: { val in
+                if val { store.spec.stats.insert(key) } else { store.spec.stats.remove(key) }
+            }
+        )
+    }
+}
+
 // MARK: - 6. 天赋与 Traits 编辑器（支持双版本 Traits + 搜索）
 
 struct TalentsAndTraitsEditor: View {

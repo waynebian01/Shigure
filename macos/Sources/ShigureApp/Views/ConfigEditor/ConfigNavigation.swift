@@ -11,6 +11,8 @@ enum ConfigTreeNodeId: Hashable {
     case spellCooldowns
     case itemCooldowns
     case equippedItems
+    case totems
+    case stats
     case talents
     case overrides
     case currentQueue
@@ -52,6 +54,8 @@ enum ConfigTreeNodeId: Hashable {
         case .spellCooldowns: return [String(localized: "技能冷却")]
         case .itemCooldowns: return [String(localized: "物品冷却")]
         case .equippedItems: return [String(localized: "装备")]
+        case .totems: return [String(localized: "图腾")]
+        case .stats: return [String(localized: "属性")]
         case .talents: return [String(localized: "天赋")]
         case .overrides: return [String(localized: "替换技")]
         case .currentQueue: return [String(localized: "技能列队")]
@@ -317,6 +321,13 @@ struct ConfigTreeSidebar: View {
                 treeLeafRow(title: String(localized: "技能冷却"), symbol: "timer", node: .spellCooldowns, badge: countBadge(configStore.spec.spells.count))
                 treeLeafRow(title: String(localized: "物品冷却"), symbol: "bag", node: .itemCooldowns, badge: countBadge(configStore.spec.items.count))
                 treeLeafRow(title: String(localized: "装备"), symbol: "shield.lefthalf.filled", node: .equippedItems, badge: countBadge(configStore.spec.equippedItems.count))
+                treeLeafRow(title: String(localized: "图腾"), symbol: "flame", node: .totems, badge: countBadge(configStore.spec.totems.count))
+                treeLeafRow(
+                    title: String(localized: "属性"),
+                    symbol: "chart.bar.doc.horizontal",
+                    node: .stats,
+                    badge: countBadge(PlayerStatLayout.supportedStats(isForever: configStore.isForever).filter { configStore.spec.stats.contains($0.key) }.count)
+                )
                 treeLeafRow(title: String(localized: "天赋"), symbol: "star.circle", node: .talents, badge: talentsBadge)
                 treeLeafRow(title: String(localized: "替换技"), symbol: "arrow.triangle.swap", node: .overrides, badge: countBadge(configStore.spec.overrides.count))
                 treeLeafRow(title: String(localized: "技能列队"), symbol: "list.bullet", node: .currentQueue, badge: countBadge(configStore.spec.current.count))

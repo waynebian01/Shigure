@@ -227,6 +227,8 @@ struct StatusPage: View {
             && !key.hasPrefix(OverrideSpellLayout.prefix)
             && !key.hasPrefix(CurrentSpellLayout.prefix)
             && !EquippedItemLayout.isField(key)
+            && !TotemLayout.isField(key)
+            && !PlayerStatLayout.isField(key)
             && !PlayerDebuffLayout.isField(key)
             && !TraitsLayout.isField(key) {
             let cat = (key == BuiltinConditionFields.volumeRecognition || key == "音量识别错误")
@@ -419,6 +421,111 @@ struct EquippedItemsLivePage: View {
             .listStyle(.inset(alternatesRowBackgrounds: true))
         } else {
             LiveEmptyPlaceholder(title: "等待已装备物品数据", symbol: "shield.lefthalf.filled")
+        }
+    }
+}
+
+// MARK: - 6.1 角色属性页
+
+struct StatsLivePage: View {
+    @Environment(AppModel.self) private var model
+
+    @ViewBuilder
+    var body: some View {
+        if let state = model.snapshot.state {
+            let isForever = model.snapshot.runningVersion.isForever
+            let rows: [StatusRow] = PlayerStatLayout.supportedStats(isForever: isForever).compactMap { def in
+                let key = PlayerStatLayout.fieldKey(def.key)
+                guard state.values.keys.contains(key) else { return nil }
+                let value = state.values[key] ?? nil
+                return StatusRow(
+                    id: "stat:\(def.key)",
+                    category: PlayerStatLayout.category,
+                    unit: "",
+                    name: def.label,
+                    spellId: "",
+                    type: "",
+                    value: PlayerStatLayout.formatValue(def, value: value),
+                    iconId: 0,
+                    isItem: false
+                )
+            }
+            if rows.isEmpty {
+                ContentUnavailableView {
+                    Label("无属性数据", systemImage: "chart.bar.doc.horizontal")
+                } description: {
+                    Text("请在「配置 → 属性」中启用需要监控的角色属性并保存。")
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List {
+                    StatusSection(title: "角色属性", rows: rows, columns: [.name, .value])
+                }
+                .listStyle(.inset(alternatesRowBackgrounds: true))
+            }
+        } else {
+            LiveEmptyPlaceholder(title: "等待角色属性数据", symbol: "chart.bar.doc.horizontal")
+        }
+    }
+}
+
+// MARK: - 6.2 图腾页
+
+struct TotemsLivePage: View {
+    @Environment(AppModel.self) private var model
+
+    @ViewBuilder
+    var body: some View {
+        if let state = model.snapshot.state {
+            let rows: [StatusRow] = (1...TotemLayout.slotCount).compactMap { slot in
+                let haveKey = TotemLayout.fieldKey(slot: slot, metric: TotemLayout.haveTotem)
+                let spellKey = TotemLayout.fieldKey(slot: slot, metric: TotemLayout.spellId)
+                let durKey = TotemLayout.fieldKey(slot: slot, metric: TotemLayout.duration)
+                let hasHave = state.values.keys.contains(haveKey)
+                let hasSpell = state.values.keys.contains(spellKey)
+                let hasDur = state.values.keys.contains(durKey)
+                guard hasHave || hasSpell || hasDur else { return nil }
+
+                let haveText = hasHave ? ((state.values[haveKey] ?? nil)?.displayText ?? "-") : "-"
+                let sidVal = hasSpell ? (state.values[spellKey] ?? nil) : nil
+                let sid = sidVal?.int64Value ?? 0
+                let spellText: String
+                if !hasSpell {
+                    spellText = "-"
+                } else if sid > 0, let name = model.iconCatalog.spellName(sid) {
+                    spellText = "\(name) (\(sid))"
+                } else {
+                    spellText = sidVal?.displayText ?? "-"
+                }
+                let durText = hasDur ? ((state.values[durKey] ?? nil)?.displayText ?? "-") : "-"
+
+                return StatusRow(
+                    id: "totem:\(slot)",
+                    category: TotemLayout.category,
+                    unit: "",
+                    name: TotemLayout.slotLabel(slot),
+                    spellId: sid > 0 ? String(sid) : "",
+                    type: haveText,
+                    value: "\(haveText) · \(spellText) · \(durText)",
+                    iconId: sid,
+                    isItem: false
+                )
+            }
+            if rows.isEmpty {
+                ContentUnavailableView {
+                    Label("无图腾数据", systemImage: "flame")
+                } description: {
+                    Text("请在「配置 → 图腾」中启用需要监控的图腾槽位并保存。")
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List {
+                    StatusSection(title: "图腾槽位（1–6）· 存在 / 法术 / 剩余时间", rows: rows, columns: [.name, .value])
+                }
+                .listStyle(.inset(alternatesRowBackgrounds: true))
+            }
+        } else {
+            LiveEmptyPlaceholder(title: "等待图腾数据", symbol: "flame")
         }
     }
 }

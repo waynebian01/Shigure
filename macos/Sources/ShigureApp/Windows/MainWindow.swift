@@ -4,8 +4,8 @@ import ShigureCore
 enum AppPage: String, CaseIterable, Identifiable {
     // 设置（配置已整合职业宏，与 Windows 版一致）
     case general, config, modules
-    // 实时数据（13 页）
-    case status, units, auras, cooldowns, skills, equippedItems, talents, dynamicUnits, party, nameplates, timeline, logic, logs
+    // 实时数据（15 页）
+    case status, units, auras, cooldowns, skills, equippedItems, stats, totems, talents, dynamicUnits, party, nameplates, timeline, logic, logs
     // 参考（3 页）
     case bosses, dungeonSpells, fields
     // 其他
@@ -24,6 +24,8 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .cooldowns: return "冷却"
         case .skills: return "技能"
         case .equippedItems: return "已装备"
+        case .stats: return "属性"
+        case .totems: return "图腾"
         case .talents: return "天赋"
         case .dynamicUnits: return "动态单位"
         case .party: return "队伍"
@@ -49,6 +51,8 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .cooldowns: return "法术冷却、充能与专精物品冷却"
         case .skills: return "替换技与技能列队实时状态"
         case .equippedItems: return "19 槽位已装备物品 ID、冷却与类型"
+        case .stats: return "玩家当前角色属性（耐力、力量、敏捷、智力、暴击、急速等）"
+        case .totems: return "玩家图腾槽位（1–6）存在状态、法术 ID 与剩余时间"
         case .talents: return "英雄天赋、专精天赋与无限服天赋点"
         case .dynamicUnits: return "模块实时计算出的动态单位、数量、平均血量与公式值"
         case .party: return "40 人队伍实时生命值、治疗吸收、五类驱散与光环"
@@ -74,6 +78,8 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .cooldowns: return "timer"
         case .skills: return "wand.and.stars"
         case .equippedItems: return "shield.lefthalf.filled"
+        case .stats: return "chart.bar.doc.horizontal"
+        case .totems: return "flame"
         case .talents: return "star.circle"
         case .dynamicUnits: return "function"
         case .party: return "person.3"
@@ -90,7 +96,7 @@ enum AppPage: String, CaseIterable, Identifiable {
 
     static let groups: [(title: LocalizedStringResource, pages: [AppPage])] = [
         ("设置", [.general, .config, .modules]),
-        ("实时数据", [.status, .units, .auras, .cooldowns, .skills, .equippedItems, .talents, .dynamicUnits, .party, .nameplates, .timeline, .logic, .logs]),
+        ("实时数据", [.status, .units, .auras, .cooldowns, .skills, .equippedItems, .stats, .totems, .talents, .dynamicUnits, .party, .nameplates, .timeline, .logic, .logs]),
         ("参考", [.bosses, .dungeonSpells, .fields]),
         ("其他", [.about])
     ]
@@ -160,6 +166,8 @@ struct MainWindow: View {
         case .cooldowns: CooldownsLivePage()
         case .skills: SkillsLivePage()
         case .equippedItems: EquippedItemsLivePage()
+        case .stats: StatsLivePage()
+        case .totems: TotemsLivePage()
         case .talents: TalentsLivePage()
         case .dynamicUnits: DynamicUnitsLivePage()
         case .party: PartyPage()

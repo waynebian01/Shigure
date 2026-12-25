@@ -155,6 +155,7 @@ public enum ClassBlocksStore {
         public var items: [ItemEntry] = []
         public var equippedItems: [Int: EquippedItemSlot] = [:]
         public var totems: [Int: TotemSlot] = [:]
+        public var stats: Set<String> = []
         public var traits: TraitsConfig?
         public var group: GroupBlocks?
         public var nameplates: NameplateBlocks?
@@ -333,7 +334,7 @@ public enum ClassBlocksStore {
         let isModern = spec.table("states") != nil || spec.table("auras") != nil || spec.table("spells") != nil
             || spec.table("items") != nil || spec.table("group") != nil || spec.table("nameplates") != nil
             || spec.table("talents") != nil || spec.table("override") != nil || spec.table("equippedItems") != nil
-            || spec.table("totems") != nil || spec.table("traits") != nil
+            || spec.table("totems") != nil || spec.table("stats") != nil || spec.table("traits") != nil
         if !isModern { return (result, false) }
 
         if let states = spec.table("states") {
@@ -443,6 +444,10 @@ public enum ClassBlocksStore {
             result.totems = parseTotems(tt)
         }
 
+        if let st = spec.table("stats") {
+            result.stats = parseStats(st)
+        }
+
         if let tr = spec.table("traits") {
             let cfg = TraitsConfig(spent: tr.bool("spent") == true, ranks: tr.bool("ranks") == true)
             if cfg.hasAny { result.traits = cfg }
@@ -508,6 +513,16 @@ public enum ClassBlocksStore {
         return slots
     }
 
+    static func parseStats(_ table: LuaTable) -> Set<String> {
+        var enabled = Set<String>()
+        for def in PlayerStatLayout.allStats {
+            if table.bool(def.key) == true {
+                enabled.insert(def.key)
+            }
+        }
+        return enabled
+    }
+
     static func parseOverrides(_ table: LuaTable) throws -> [OverrideEntry] {
         var result: [OverrideEntry] = []
         for entry in table.entries {
@@ -564,6 +579,16 @@ public enum ClassBlocksStore {
         return slots
     }
 
+    static func parseStats(_ table: LuaTable) -> Set<String> {
+        var enabled = Set<String>()
+        for def in PlayerStatLayout.allStats {
+            if table.bool(def.key) == true {
+                enabled.insert(def.key)
+            }
+        }
+        return enabled
+    }
+
     static func parseTotems(_ table: LuaTable) -> [Int: TotemSlot] {
         var slots: [Int: TotemSlot] = [:]
         for slot in 1...TotemLayout.slotCount {
@@ -576,6 +601,16 @@ public enum ClassBlocksStore {
             if !cfg.isEmpty { slots[slot] = cfg }
         }
         return slots
+    }
+
+    static func parseStats(_ table: LuaTable) -> Set<String> {
+        var enabled = Set<String>()
+        for def in PlayerStatLayout.allStats {
+            if table.bool(def.key) == true {
+                enabled.insert(def.key)
+            }
+        }
+        return enabled
     }
 
     static func parseGroup(_ group: LuaTable) -> GroupBlocks {
@@ -758,6 +793,7 @@ public enum ClassBlocksStore {
             writeItems(&sb, spec.items)
             writeEquippedItems(&sb, spec.equippedItems)
             writeTotems(&sb, spec.totems)
+            writeStats(&sb, spec.stats)
             writeTraits(&sb, spec.traits)
             if let group = spec.group { writeGroup(&sb, group) }
             if let np = spec.nameplates { writeNameplates(&sb, np) }
@@ -966,6 +1002,16 @@ public enum ClassBlocksStore {
             if e.spellID { flags.append("spellID = true") }
             if e.duration { flags.append("duration = true") }
             sb += "            [\(slot)] = { \(flags.joined(separator: ", ")) },\n"
+        }
+        sb += "        },\n"
+    }
+
+    private static func writeStats(_ sb: inout String, _ enabled: Set<String>) {
+        let ordered = PlayerStatLayout.allStats.filter { enabled.contains($0.key) }
+        guard !ordered.isEmpty else { return }
+        sb += "        stats = {\n"
+        for def in ordered {
+            sb += "            \(def.key) = true,\n"
         }
         sb += "        },\n"
     }

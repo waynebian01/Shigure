@@ -181,6 +181,7 @@ internal static partial class ClassBlocksStore
             || spec.GetTable("items") is not null
             || spec.GetTable("equippedItems") is not null
             || spec.GetTable("totems") is not null
+            || spec.GetTable("stats") is not null
             || spec.GetTable("traits") is not null
             || spec.GetTable("group") is not null
             || spec.GetTable("nameplates") is not null;
@@ -325,6 +326,7 @@ internal static partial class ClassBlocksStore
 
         result.EquippedItems = EquippedItemLayout.Read(spec.GetTable("equippedItems"));
         result.Totems = TotemLayout.Read(spec.GetTable("totems"));
+        result.Stats = PlayerStatLayout.Read(spec.GetTable("stats"));
         result.Traits = TraitsLayout.Read(spec.GetTable("traits"));
 
         if (spec.GetTable("group") is { } group)

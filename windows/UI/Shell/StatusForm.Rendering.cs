@@ -30,6 +30,7 @@ public sealed partial class StatusForm
                     || EncounterTimelineStateLayout.IsField(key)
                     || EquippedItemLayout.IsField(key)
                     || TotemLayout.IsField(key)
+                    || PlayerStatLayout.IsField(key)
                     || TraitsLayout.IsField(key)
                     || key.StartsWith("talent.", StringComparison.Ordinal)
                     || key.StartsWith(CurrentSpellLayout.Prefix, StringComparison.Ordinal)
@@ -79,6 +80,7 @@ public sealed partial class StatusForm
                     || EncounterTimelineStateLayout.IsField(key)
                     || EquippedItemLayout.IsField(key)
                     || TotemLayout.IsField(key)
+                    || PlayerStatLayout.IsField(key)
                     || TraitsLayout.IsField(key)
                     || key.StartsWith(CurrentSpellLayout.Prefix, StringComparison.Ordinal)
                     || key.StartsWith(OverrideSpellLayout.Prefix, StringComparison.Ordinal)
@@ -522,6 +524,38 @@ public sealed partial class StatusForm
         }
 
         ReplaceItems(_totemsList, items);
+    }
+
+    private void UpdateStatsList(RenderSnapshot? snapshot)
+    {
+        var items = new List<StatusRow>();
+        var values = snapshot?.State?.Values;
+        if (values is not null)
+        {
+            var isForever = _resolveProfile().IsForever;
+            var index = 0;
+            foreach (var def in PlayerStatLayout.GetSupportedStats(isForever))
+            {
+                if (!values.TryGetValue(PlayerStatLayout.FieldKey(def.Key), out var value))
+                {
+                    continue;
+                }
+
+                index++;
+                items.Add(new StatusRow([
+                    index.ToString(),
+                    def.Label,
+                    PlayerStatLayout.FormatValue(def, value)
+                ]) { Key = $"stat:{def.Key}" });
+            }
+        }
+
+        if (items.Count == 0)
+        {
+            items.Add(new StatusRow(["-", "无数据", "-"]));
+        }
+
+        ReplaceItems(_statsList, items);
     }
 
     private void UpdateTalentList(RenderSnapshot? snapshot)

@@ -65,6 +65,7 @@ internal static partial class ClassBlocksStore
         public List<ItemEntry> Items { get; } = new();
         public Dictionary<int, EquippedItemSlot> EquippedItems { get; set; } = new();
         public Dictionary<int, TotemSlot> Totems { get; set; } = new();
+        public HashSet<string> Stats { get; set; } = new(StringComparer.Ordinal);
         public TraitsConfig? Traits { get; set; }
         public List<AuraEntry> TargetHarmfulAuras { get; } = new();
         public List<AuraEntry> TargetHelpfulAuras { get; } = new();

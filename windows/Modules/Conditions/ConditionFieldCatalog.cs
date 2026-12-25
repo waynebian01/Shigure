@@ -208,6 +208,13 @@ public sealed class ConditionFieldCatalog
                         ConditionFieldCategory.State, TotemLayout.Category);
                     continue;
                 }
+                if (PlayerStatLayout.TryParseField(key, out var statDef))
+                {
+                    AddField(fields, seen, key, statDef.Label,
+                        statDef.ValueType == TimeValueEncoding.Centiseconds ? ConditionFieldType.Number : ConditionFieldType.Int,
+                        ConditionFieldCategory.State, PlayerStatLayout.Category);
+                    continue;
+                }
                 if (TraitsLayout.TryGetDisplayName(key, _isForever, out var traitDisplayName))
                 {
                     if (TraitsLayout.TryParseSpentField(key, out var spentTreeIndex)

@@ -696,3 +696,58 @@ public enum TotemLayout {
         return (slot, metric)
     }
 }
+
+public enum PlayerStatLayout {
+    public static let category = "属性"
+    public static let prefix = "属性."
+    public static let pixelsPerStat = 2
+
+    public struct StatDefinition: Sendable, Equatable {
+        public let key: String
+        public let label: String
+        public let valueType: String
+        public let retailSupported: Bool
+        public let foreverSupported: Bool
+        public let isPercent: Bool
+        public let unitSuffix: String?
+    }
+
+    public static let allStats: [StatDefinition] = [
+        .init(key: "stamina", label: "耐力", valueType: "int", retailSupported: true, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "strength", label: "力量", valueType: "int", retailSupported: true, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "agility", label: "敏捷", valueType: "int", retailSupported: true, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "intellect", label: "智力", valueType: "int", retailSupported: true, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "spirit", label: "精神", valueType: "int", retailSupported: false, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "attackPower", label: "攻击强度", valueType: "int", retailSupported: false, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "spellDamage", label: "法术伤害", valueType: "int", retailSupported: false, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "spellHealing", label: "法术治疗", valueType: "int", retailSupported: false, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "crit", label: "暴击", valueType: "centiseconds", retailSupported: true, foreverSupported: true, isPercent: true, unitSuffix: nil),
+        .init(key: "mastery", label: "精通", valueType: "centiseconds", retailSupported: true, foreverSupported: false, isPercent: true, unitSuffix: nil),
+        .init(key: "haste", label: "急速", valueType: "centiseconds", retailSupported: true, foreverSupported: true, isPercent: true, unitSuffix: nil),
+        .init(key: "versatility", label: "全能", valueType: "centiseconds", retailSupported: true, foreverSupported: false, isPercent: true, unitSuffix: nil),
+        .init(key: "defense", label: "防御", valueType: "int", retailSupported: false, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "dodge", label: "躲闪", valueType: "centiseconds", retailSupported: false, foreverSupported: true, isPercent: true, unitSuffix: nil),
+        .init(key: "armor", label: "护甲", valueType: "int", retailSupported: false, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "weaponDamageMin", label: "武器最低伤害", valueType: "int", retailSupported: false, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "weaponDamageMax", label: "武器最高伤害", valueType: "int", retailSupported: false, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "attackSpeed", label: "攻击速度", valueType: "centiseconds", retailSupported: false, foreverSupported: true, isPercent: false, unitSuffix: "秒"),
+    ]
+
+    private static let byKey: [String: StatDefinition] = Dictionary(uniqueKeysWithValues: allStats.map { ($0.key, $0) })
+
+    public static func supportedStats(isForever: Bool) -> [StatDefinition] {
+        allStats.filter { isForever ? $0.foreverSupported : $0.retailSupported }
+    }
+
+    public static func fieldKey(_ key: String) -> String { "\(prefix)\(key)" }
+
+    public static func totalPixelCount(_ enabled: Set<String>, isForever: Bool) -> Int {
+        supportedStats(isForever: isForever).filter { enabled.contains($0.key) }.count * pixelsPerStat
+    }
+
+    public static func parseField(_ fieldName: String?) -> StatDefinition? {
+        let text = SpellFieldKey.stripRoot(fieldName ?? "")
+        guard text.hasPrefix(prefix) else { return nil }
+        return byKey[String(text.dropFirst(prefix.count))]
+    }
+}

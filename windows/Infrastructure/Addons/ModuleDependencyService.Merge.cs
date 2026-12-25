@@ -97,6 +97,14 @@ internal sealed partial class ModuleDependencyService
             counters.ConfigAdded++;
         }
 
+        foreach (var statKey in incoming.Stats ?? [])
+        {
+            if (PlayerStatLayout.IsValidKey(statKey) && local.Stats.Add(statKey))
+            {
+                counters.ConfigAdded++;
+            }
+        }
+
         if (incoming.Traits is { HasAny: true } incomingTraits)
         {
             var localTraits = local.Traits ?? default;

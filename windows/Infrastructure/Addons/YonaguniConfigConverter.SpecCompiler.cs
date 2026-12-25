@@ -33,6 +33,7 @@ internal static partial class YonaguniConfigConverter
         CompileItems(spec, result, ref index, warnings, label);
         CompileEquippedItems(spec, result, ref index);
         CompileTotems(spec, result, ref index);
+        CompileStats(spec, result, ref index, isForever);
         CompileTraits(spec, result, ref index, isForever);
 
         if (aurasObject.Count > 0)
@@ -434,6 +435,31 @@ internal static partial class YonaguniConfigConverter
 
                 result[key] = field;
             }
+        }
+    }
+
+    private static void CompileStats(TableValue spec, JsonObject result, ref int index, bool isForever)
+    {
+        if (spec.GetTable("stats") is not { } statsTable)
+        {
+            return;
+        }
+
+        var enabled = PlayerStatLayout.Read(statsTable);
+        foreach (var def in PlayerStatLayout.GetSupportedStats(isForever))
+        {
+            if (!enabled.Contains(def.Key))
+            {
+                continue;
+            }
+
+            var key = PlayerStatLayout.FieldKey(def.Key);
+            var field = Field(index, def.ValueType, PlayerStatLayout.Category);
+            field["displayName"] = def.Label;
+            field["pixelFormat"] = "rgb24";
+            field["payloadStep"] = index + 1;
+            index += PlayerStatLayout.PixelsPerStat;
+            result[key] = field;
         }
     }
 

@@ -322,6 +322,7 @@ public enum YonaguniConfigConverter {
         let eqPixels = EquippedItemLayout.totalPixelCount(spec.equippedItems)
         mainUsed += eqPixels
         mainUsed += TotemLayout.totalPixelCount(spec.totems)
+        mainUsed += PlayerStatLayout.totalPixelCount(spec.stats, isForever: isForever)
         if let tr = spec.traits, tr.hasAny {
             mainUsed += TraitsLayout.countPixels
             if tr.spent { mainUsed += TraitsLayout.treeCount(isForever: isForever) }
@@ -420,6 +421,7 @@ public enum YonaguniConfigConverter {
         compileItems(spec, into: &result, index: &index, warnings: &warnings, label: label)
         compileEquippedItems(spec, into: &result, index: &index)
         compileTotems(spec, into: &result, index: &index)
+        compileStats(spec, into: &result, index: &index, isForever: isForever)
         compileTraits(spec, into: &result, index: &index, isForever: isForever)
 
         if !aurasObj.isEmpty { result["auras"] = .object(aurasObj) }
@@ -751,6 +753,21 @@ public enum YonaguniConfigConverter {
                 }
                 result[key] = .object(f)
             }
+        }
+    }
+
+    private static func compileStats(_ spec: LuaTable, into result: inout JSONObject, index: inout Int, isForever: Bool) {
+        guard let table = spec.table("stats") else { return }
+        let enabled = ClassBlocksStore.parseStats(table)
+        for def in PlayerStatLayout.supportedStats(isForever: isForever) {
+            guard enabled.contains(def.key) else { continue }
+            let key = PlayerStatLayout.fieldKey(def.key)
+            var f = field(step: index, type: def.valueType, classification: PlayerStatLayout.category)
+            f["displayName"] = .string(def.label)
+            f["pixelFormat"] = .string("rgb24")
+            f["payloadStep"] = .int(Int64(index + 1))
+            index += PlayerStatLayout.pixelsPerStat
+            result[key] = .object(f)
         }
     }
 

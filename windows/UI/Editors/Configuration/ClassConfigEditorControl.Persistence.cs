@@ -16,6 +16,7 @@ public sealed partial class ClassConfigEditorControl
         _itemsGrid.EndEdit();
         _equippedItemsGrid.EndEdit();
         _totemsGrid.EndEdit();
+        _statsGrid.EndEdit();
         _spellsGrid.EndEdit();
         _aurasGrid.EndEdit();
         NormalizeFixedStateNames(_currentSpec);
@@ -26,6 +27,7 @@ public sealed partial class ClassConfigEditorControl
         WriteBackItems();
         WriteBackEquippedItems();
         WriteBackTotems();
+        WriteBackStats();
         WriteBackGroup();
         WriteBackNameplates();
     }
@@ -732,6 +734,7 @@ public sealed partial class ClassConfigEditorControl
             _itemsGrid.EndEdit();
             _equippedItemsGrid.EndEdit();
             _totemsGrid.EndEdit();
+            _statsGrid.EndEdit();
             if (!TryCommitTalents() || !TryCommitOverrides() || !TryCommitCurrent()) return;
             if (!TryValidateSpellsList(out var validationError))
             {

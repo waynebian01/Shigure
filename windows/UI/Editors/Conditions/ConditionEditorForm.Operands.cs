@@ -50,7 +50,7 @@ public sealed partial class ConditionEditorForm
                         {
                             if (category.Category == ConditionFieldCategory.State
                                 && (UnitClassifications.Contains(classification, StringComparer.Ordinal)
-                                    || classification is "天赋" or "姓名板" or EquippedItemLayout.Category or TotemLayout.Category)) continue;
+                                    || classification is "天赋" or "姓名板" or EquippedItemLayout.Category or TotemLayout.Category or PlayerStatLayout.Category)) continue;
                             var groupFields = fields.Where(field => NormalizeClassification(field.Classification) == classification).ToArray();
                             var group = UiCascadingMenu.LazyItem(_conditionsGrid,
                                 GetClassificationDisplayName(category.Category, classification),
@@ -81,7 +81,7 @@ public sealed partial class ConditionEditorForm
                     });
                     units.Enabled = enabled;
                     menu.Items.Add(units);
-                    foreach (var classification in new[] { "天赋", "姓名板", EquippedItemLayout.Category, TotemLayout.Category })
+                    foreach (var classification in new[] { "天赋", "姓名板", EquippedItemLayout.Category, TotemLayout.Category, PlayerStatLayout.Category })
                     {
                         var groupFields = fields.Where(field => NormalizeClassification(field.Classification) == classification).ToArray();
                         var group = UiCascadingMenu.LazyItem(_conditionsGrid, classification, entries =>
@@ -108,7 +108,7 @@ public sealed partial class ConditionEditorForm
                     }
                 }
             }
-            var order = new[] { "状态", "单位", "装备", "图腾", "冷却", "光环", "天赋", "时间轴", "动态单位", "动态数值", "自定义", "姓名板", AppInfo.AppName };
+            var order = new[] { "状态", "单位", "属性", "装备", "图腾", "冷却", "光环", "天赋", "时间轴", "动态单位", "动态数值", "自定义", "姓名板", AppInfo.AppName };
             for (var index = 0; index < order.Length; index++)
             {
                 var item = menu.Items.OfType<ToolStripMenuItem>().First(item => item.Text == order[index]);

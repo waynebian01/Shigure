@@ -878,6 +878,8 @@ public sealed partial class ConditionEditorForm : UiFluentDialogForm
             return EquippedItemLayout.Category;
         if (TotemLayout.IsField(fieldName))
             return TotemLayout.Category;
+        if (PlayerStatLayout.IsField(fieldName))
+            return PlayerStatLayout.Category;
         if (TraitsLayout.IsField(fieldName))
             return TraitsLayout.Category;
         var field = FindField(fieldName);

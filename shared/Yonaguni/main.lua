@@ -493,6 +493,35 @@ local function LoadTotemBlocks(totems, blocks, index)
     return index
 end
 
+local PLAYER_STAT_ORDER = {
+    "stamina", "strength", "agility", "intellect",
+    "spirit", "attackPower", "spellDamage", "spellHealing",
+    "crit", "mastery", "haste", "versatility",
+    "defense", "dodge", "armor",
+    "weaponDamageMin", "weaponDamageMax", "attackSpeed",
+}
+
+local RETAIL_ONLY_STATS = { mastery = true, versatility = true }
+local FOREVER_ONLY_STATS = {
+    spirit = true, attackPower = true, spellDamage = true, spellHealing = true,
+    defense = true, dodge = true, armor = true,
+    weaponDamageMin = true, weaponDamageMax = true, attackSpeed = true,
+}
+
+local function LoadStatBlocks(self, stats, blocks, index)
+    if type(stats) ~= "table" then return index end
+    local isForever = self.isForever == true
+    for _, key in ipairs(PLAYER_STAT_ORDER) do
+        local allowed = (not isForever and not FOREVER_ONLY_STATS[key])
+            or (isForever and not RETAIL_ONLY_STATS[key])
+        if allowed and stats[key] == true then
+            blocks.stats[key] = index
+            index = index + 2
+        end
+    end
+    return index
+end
+
 -- 天赋树像素块位于已装备物品之后（正式服与无限服均支持）。
 local function LoadTraitBlocks(self, traits, blocks, index)
     if not self.CollectTraitsData then return index end
@@ -737,6 +766,9 @@ local function ApplyLoadedBlocks(self, blocks, index)
     if self.RefreshTotems then
         self:RefreshTotems()
     end
+    if self.RefreshPlayerStats then
+        self:RefreshPlayerStats()
+    end
     if self.isForever then
         self:UpdateStateBlock("目标", "NPCID")
     end
@@ -807,6 +839,7 @@ function Yonaguni:LoadPlayerBlocks(specIndex)
         items = {},
         equippedItems = {},
         totems = {},
+        stats = {},
         auras = {},
         playerDebuffs = {},
         spells = {},
@@ -831,6 +864,7 @@ function Yonaguni:LoadPlayerBlocks(specIndex)
     index = LoadItemBlocks(t.items, blocks, index)
     index = LoadEquippedItemBlocks(t.equippedItems, blocks, index)
     index = LoadTotemBlocks(t.totems, blocks, index)
+    index = LoadStatBlocks(self, t.stats, blocks, index)
     index = LoadTraitBlocks(self, t.traits, blocks, index)
     LoadGroupBlocks(self, t.group, blocks)
     index = LoadNameplateBlocks(self, t.nameplates, specIndex, blocks, index)

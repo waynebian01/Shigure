@@ -143,6 +143,9 @@ function Yonaguni:PLAYER_ENTERING_WORLD()
     if self.RefreshTotems then
         self:RefreshTotems()
     end
+    if self.RefreshPlayerStats then
+        self:RefreshPlayerStats()
+    end
     if self.isRetail and self.SyncEncounterTimeline then
         self:SyncEncounterTimeline()
     end
@@ -480,6 +483,42 @@ end
 function Yonaguni:PLAYER_TOTEM_UPDATE(_, slot)
     if self.RefreshTotems then
         self:RefreshTotems(slot)
+    end
+end
+
+function Yonaguni:UNIT_STATS(_, unit)
+    if unit == "player" and self.RefreshPlayerStats then
+        self:RefreshPlayerStats()
+    end
+end
+
+function Yonaguni:COMBAT_RATING_UPDATE()
+    if self.RefreshPlayerStats then
+        self:RefreshPlayerStats()
+    end
+end
+
+function Yonaguni:MASTERY_UPDATE()
+    if self.RefreshPlayerStats then
+        self:RefreshPlayerStats()
+    end
+end
+
+function Yonaguni:UNIT_ATTACK_POWER(_, unit)
+    if unit == "player" and self.RefreshPlayerStats then
+        self:RefreshPlayerStats()
+    end
+end
+
+function Yonaguni:UNIT_ATTACK_SPEED(_, unit)
+    if unit == "player" and self.RefreshPlayerStats then
+        self:RefreshPlayerStats()
+    end
+end
+
+function Yonaguni:UNIT_DAMAGE(_, unit)
+    if unit == "player" and self.RefreshPlayerStats then
+        self:RefreshPlayerStats()
     end
 end
 

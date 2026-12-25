@@ -1068,6 +1068,219 @@ public sealed partial class ClassConfigEditorControl
         _currentSpec.Totems = ReadTotemsFromGrid();
     }
 
+    private Control BuildStatsPage()
+    {
+        var page = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            BackColor = UiTheme.Surface,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
+        };
+        page.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        page.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        page.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+
+        var card = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            BackColor = UiTheme.Surface,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
+        };
+        card.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        card.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+        card.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var header = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 3,
+            RowCount = 1,
+            BackColor = Color.Transparent,
+            Margin = Padding.Empty,
+            Padding = new Padding(12, 0, 12, 0)
+        };
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        header.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var title = CreateCardTitle(PlayerStatLayout.Category);
+        title.AutoSize = true;
+        title.Dock = DockStyle.None;
+        title.Anchor = AnchorStyles.Left;
+        header.Controls.Add(title, 0, 0);
+
+        _statsPixelSummary.Dock = DockStyle.Fill;
+        _statsPixelSummary.ForeColor = UiTheme.Muted;
+        _statsPixelSummary.BackColor = Color.Transparent;
+        _statsPixelSummary.TextAlign = ContentAlignment.MiddleLeft;
+        _statsPixelSummary.Padding = new Padding(12, 0, 12, 0);
+        header.Controls.Add(_statsPixelSummary, 1, 0);
+
+        var actions = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Anchor = AnchorStyles.Right,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            BackColor = Color.Transparent,
+            Margin = Padding.Empty,
+            Padding = new Padding(0, 8, 0, 8)
+        };
+        var selectAllButton = UiTheme.CreateButton("全选", UiTheme.ButtonKind.Secondary);
+        var clearAllButton = UiTheme.CreateButton("全部取消", UiTheme.ButtonKind.Secondary);
+        selectAllButton.Margin = new Padding(0, 0, 8, 0);
+        clearAllButton.Margin = Padding.Empty;
+        selectAllButton.Click += (_, _) => SetAllStats(true);
+        clearAllButton.Click += (_, _) => SetAllStats(false);
+        actions.Controls.Add(selectAllButton);
+        actions.Controls.Add(clearAllButton);
+        header.Controls.Add(actions, 2, 0);
+        card.Controls.Add(header, 0, 0);
+
+        ConfigureGrid(_statsGrid, "class-config-stats");
+        _statsGrid.AllowUserToAddRows = false;
+        _statsGrid.AllowUserToDeleteRows = false;
+        _statsGrid.CurrentCellDirtyStateChanged += (_, _) =>
+        {
+            if (_statsGrid.IsCurrentCellDirty)
+            {
+                _statsGrid.CommitEdit(DataGridViewDataErrorContexts.Commit);
+            }
+        };
+        _statsGrid.CellValueChanged += (_, e) =>
+        {
+            if (_suppressUi || e.RowIndex < 0 || e.RowIndex >= _statsGrid.Rows.Count)
+            {
+                return;
+            }
+
+            UpdateStatsPixelSummary();
+            MarkDirty();
+        };
+        _statsGrid.DataError += (_, e) => e.ThrowException = false;
+
+        _statsGrid.Columns.Add(CreateSpellCheckColumn("Enabled", "启用", 72));
+        var nameColumn = CreateSpellTextColumn("Label", "属性", 160, fill: true);
+        nameColumn.ReadOnly = true;
+        _statsGrid.Columns.Add(nameColumn);
+        var keyColumn = CreateSpellTextColumn("StatKey", "字段名", 160);
+        keyColumn.ReadOnly = true;
+        _statsGrid.Columns.Add(keyColumn);
+        var formatColumn = CreateSpellTextColumn("Format", "编码", 140);
+        formatColumn.ReadOnly = true;
+        _statsGrid.Columns.Add(formatColumn);
+
+        card.Controls.Add(_statsGrid, 0, 1);
+        page.Controls.Add(card, 0, 0);
+
+        var hint = CreateFieldCaption(
+            "每项属性占 2 格 RGB24 像素；百分比与攻击速度保留 2 位小数（按百分之一编码）。正式服与无限服自动按版本显示各自支持的属性。");
+        hint.Dock = DockStyle.Fill;
+        hint.Padding = new Padding(4, 8, 4, 2);
+        page.Controls.Add(hint, 0, 1);
+
+        return page;
+    }
+
+    private void FillStatsGrid()
+    {
+        var previousSuppress = _suppressUi;
+        _suppressUi = true;
+        try
+        {
+            _statsGrid.Rows.Clear();
+            var enabledSet = _currentSpec?.Stats;
+            foreach (var def in PlayerStatLayout.GetSupportedStats(IsForever))
+            {
+                var enabled = enabledSet is not null && enabledSet.Contains(def.Key);
+                var formatText = def.ValueType == TimeValueEncoding.Centiseconds
+                    ? (def.IsPercent ? "小数% (2格)" : "小数秒 (2格)")
+                    : "整数 (2格)";
+                var row = UiEditorHelpers.AddRowByColumnNames(_statsGrid,
+                    ("Enabled", enabled),
+                    ("Label", def.Label),
+                    ("StatKey", def.Key),
+                    ("Format", formatText));
+                row.Tag = def.Key;
+            }
+
+            _statsGrid.Enabled = _currentSpec is not null;
+            UpdateStatsPixelSummary();
+        }
+        finally
+        {
+            _suppressUi = previousSuppress;
+        }
+    }
+
+    private void SetAllStats(bool enabled)
+    {
+        if (_currentSpec is null)
+        {
+            return;
+        }
+
+        var previousSuppress = _suppressUi;
+        _suppressUi = true;
+        try
+        {
+            foreach (DataGridViewRow row in _statsGrid.Rows)
+            {
+                row.Cells["Enabled"].Value = enabled;
+            }
+            UpdateStatsPixelSummary();
+        }
+        finally
+        {
+            _suppressUi = previousSuppress;
+        }
+
+        MarkDirty();
+    }
+
+    private HashSet<string> ReadStatsFromGrid()
+    {
+        var result = new HashSet<string>(StringComparer.Ordinal);
+        foreach (DataGridViewRow row in _statsGrid.Rows)
+        {
+            if (row.Tag is string key && PlayerStatLayout.IsValidKey(key) && row.Cells["Enabled"].Value is true)
+            {
+                result.Add(key);
+            }
+        }
+        return result;
+    }
+
+    private int CountEnabledStatRows()
+        => ReadStatsFromGrid().Count;
+
+    private void UpdateStatsPixelSummary()
+    {
+        var enabled = ReadStatsFromGrid();
+        var pixels = PlayerStatLayout.TotalPixelCount(enabled, IsForever);
+        _statsPixelSummary.Text = enabled.Count == 0
+            ? "未启用任何属性"
+            : $"已启用 {enabled.Count} 项属性 · 共占用 {pixels} 格像素";
+    }
+
+    private void WriteBackStats()
+    {
+        if (_currentSpec is null)
+        {
+            return;
+        }
+
+        _currentSpec.Stats = ReadStatsFromGrid();
+    }
+
 
 
     private Control BuildTimelinePage()

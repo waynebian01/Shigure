@@ -2,6 +2,7 @@ local addon, ns = ...
 
 local UnitStat = UnitStat
 local UnitAttackPower = UnitAttackPower
+local UnitDefenseSkill = UnitDefenseSkill
 local UnitDefense = UnitDefense
 local UnitArmor = UnitArmor
 local UnitDamage = UnitDamage
@@ -12,11 +13,15 @@ local GetRangedCritChance = GetRangedCritChance
 local GetMasteryEffect = GetMasteryEffect
 local GetHaste = GetHaste
 local GetMeleeHaste = GetMeleeHaste
+local GetRangedHaste = GetRangedHaste
+local GetCombatRating = GetCombatRating
 local GetCombatRatingBonus = GetCombatRatingBonus
 local GetVersatilityBonus = GetVersatilityBonus
 local GetSpellBonusDamage = GetSpellBonusDamage
 local GetSpellBonusHealing = GetSpellBonusHealing
 local GetDodgeChance = GetDodgeChance
+local CR_DEFENSE_SKILL = CR_DEFENSE_SKILL or 2
+local CR_HASTE_SPELL = CR_HASTE_SPELL or 20
 local CR_VERSATILITY_DAMAGE_DONE = CR_VERSATILITY_DAMAGE_DONE or 29
 local isSec = issecretvalue
 local pcall = pcall
@@ -77,14 +82,28 @@ local function ReadMaxCritChance()
 end
 
 local function ReadHaste()
+    local best = 0
     if type(GetHaste) == "function" then
         local ok, v = pcall(GetHaste)
-        if ok then return v end
-    elseif type(GetMeleeHaste) == "function" then
-        local ok, v = pcall(GetMeleeHaste)
-        if ok then return v end
+        local n = ok and SafeNumber(v)
+        if n and n > best then best = n end
     end
-    return 0
+    if type(GetMeleeHaste) == "function" then
+        local ok, v = pcall(GetMeleeHaste)
+        local n = ok and SafeNumber(v)
+        if n and n > best then best = n end
+    end
+    if type(GetRangedHaste) == "function" then
+        local ok, v = pcall(GetRangedHaste)
+        local n = ok and SafeNumber(v)
+        if n and n > best then best = n end
+    end
+    if type(GetCombatRatingBonus) == "function" then
+        local ok, v = pcall(GetCombatRatingBonus, CR_HASTE_SPELL)
+        local n = ok and SafeNumber(v)
+        if n and n > best then best = n end
+    end
+    return best
 end
 
 local function ReadVersatility()
@@ -123,11 +142,19 @@ local function ReadSpellDamage()
 end
 
 local function ReadDefense()
-    if type(UnitDefense) ~= "function" then return 0 end
-    local ok, base, mod = pcall(UnitDefense, "player")
-    if not ok then return 0 end
-    local b, m = SafeNumber(base), SafeNumber(mod)
-    if b and m then return b + m end
+    local fn = UnitDefenseSkill or UnitDefense
+    if type(fn) == "function" then
+        local ok, base, mod = pcall(fn, "player")
+        if ok then
+            local b = SafeNumber(base)
+            if b then return b + (SafeNumber(mod) or 0) end
+        end
+    end
+    if type(GetCombatRating) == "function" then
+        local ok, v = pcall(GetCombatRating, CR_DEFENSE_SKILL)
+        local n = ok and SafeNumber(v)
+        if n then return n end
+    end
     return 0
 end
 

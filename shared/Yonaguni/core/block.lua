@@ -33,7 +33,7 @@ local IS_MAC_CLIENT = IsMacClient and IsMacClient() or false
 local TOP_GUIDE_COLOR = { 1, 0, 1, 1 }
 local TOP_GUIDE_HEIGHT = 512
 
-local ROW_MIN_PHYSICAL_PIXELS = 4      -- 每行至少覆盖的物理像素数，整数倍对齐避免 SetClipsChildren 亚像素裁剪
+local ROW_MIN_PHYSICAL_PIXELS = 1      -- 每行至少覆盖的物理像素数，整数倍对齐避免 SetClipsChildren 亚像素裁剪
 
 -- 按物理像素整数倍计算行高，消除小数边界导致的 SetClipsChildren 上半边裁剪。
 local function ComputeRowHeight()

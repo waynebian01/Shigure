@@ -80,7 +80,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .skills: return "Macros"
         case .equippedItems: return "EquippedItems"
         case .stats: return "person-gear"
-        case .totems: return "Talents"
+        case .totems: return "Totems"
         case .talents: return "Talents"
         case .dynamicUnits: return "person-gear"
         case .party: return "Party"

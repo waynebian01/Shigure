@@ -695,7 +695,7 @@ public sealed partial class StatusForm : Form
         AddNavItem(nav, SettingsPage.Skills, "技能", "Macros", BuildSkillsStatePage(), "实时数据");
         AddNavItem(nav, SettingsPage.EquippedItems, "装备", "EquippedItems", BuildFixedWidthSectionPage("装备", _equippedItemsList, "玩家当前装备槽位信息"), "实时数据");
         AddNavItem(nav, SettingsPage.Stats, "属性", "person-gear", BuildFixedWidthSectionPage("属性", _statsList, "玩家当前角色属性"), "实时数据");
-        AddNavItem(nav, SettingsPage.Totems, "图腾", "Talents", BuildFixedWidthSectionPage("图腾", _totemsList, "玩家当前图腾槽位信息"), "实时数据");
+        AddNavItem(nav, SettingsPage.Totems, "图腾", "Totems", BuildFixedWidthSectionPage("图腾", _totemsList, "玩家当前图腾槽位信息"), "实时数据");
         AddNavItem(nav, SettingsPage.Talents, "天赋", "Talents", BuildTalentsStatePage(), "实时数据");
         AddNavItem(nav, SettingsPage.DynamicUnits, "动态单位", "person-gear", BuildFixedWidthSectionPage("动态单位", _dynamicUnitList, "模块运行时计算值"), "实时数据");
         AddNavItem(nav, SettingsPage.Party, "队伍", "Party", BuildFullWidthSectionPage("队伍成员", _partyList, "实时队伍数据"), "实时数据");

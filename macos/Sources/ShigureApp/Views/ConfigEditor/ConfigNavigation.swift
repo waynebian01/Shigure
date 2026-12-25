@@ -321,7 +321,7 @@ struct ConfigTreeSidebar: View {
                 treeLeafRow(title: String(localized: "技能冷却"), svgIcon: "book", node: .spellCooldowns, badge: countBadge(configStore.spec.spells.count))
                 treeLeafRow(title: String(localized: "物品冷却"), svgIcon: "EquippedItems", node: .itemCooldowns, badge: countBadge(configStore.spec.items.count))
                 treeLeafRow(title: String(localized: "装备"), svgIcon: "EquippedItems", node: .equippedItems, badge: countBadge(configStore.spec.equippedItems.count))
-                treeLeafRow(title: String(localized: "图腾"), svgIcon: "Talents", node: .totems, badge: countBadge(configStore.spec.totems.count))
+                treeLeafRow(title: String(localized: "图腾"), svgIcon: "Totems", node: .totems, badge: countBadge(configStore.spec.totems.count))
                 treeLeafRow(
                     title: String(localized: "属性"),
                     svgIcon: "person-gear",

@@ -32,6 +32,7 @@ public sealed partial class StatusForm
             Padding = new Padding(UiTheme.CardPadding),
             Margin = new Padding(0)
         };
+        section.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         section.RowStyles.Add(new RowStyle(SizeType.Absolute, scaleHeader ? UiTheme.Scale(this, 28) : 28));
         section.RowStyles.Add(new RowStyle(SizeType.Absolute, scaleHeader ? UiTheme.Scale(this, 22) : 22));
         section.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -125,6 +126,16 @@ public sealed partial class StatusForm
         {
             scrollHost.AutoScrollMinSize = Size.Empty;
         }
+    }
+
+    private Control BuildFullWidthSectionPage(
+        string title,
+        Control content,
+        string subtitle,
+        ListView? countListView = null,
+        bool scaleHeader = false)
+    {
+        return BuildSection(title, content, subtitle, countListView, scaleHeader);
     }
 
     private Control BuildFixedWidthSectionPage(

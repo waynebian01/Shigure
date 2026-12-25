@@ -618,7 +618,7 @@ public sealed partial class StatusForm : Form
             new UiTheme.ListColumn("疾病", 40, 48),
             new UiTheme.ListColumn("中毒", 40, 48),
             new UiTheme.ListColumn("流血", 40, 48),
-            new UiTheme.ListColumn("光环 / 其他", 160, 1600, FillRemaining: true));
+            new UiTheme.ListColumn("光环 / 其他", 160, 6000, FillRemaining: true));
         _nameplateList = UiTheme.CreateListView(Font, "status-nameplates-v3",
             new UiTheme.ListColumn("单位", 88, 96, FixedWidth: true),
             new UiTheme.ListColumn("生命值", 56, 64),
@@ -630,7 +630,7 @@ public sealed partial class StatusForm : Form
             new UiTheme.ListColumn(NameplateCastCountdownColumnTitle, 44, 48),
             new UiTheme.ListColumn(NameplateStateLayout.TargetField, 44, 52),
             new UiTheme.ListColumn("强化锁喉", 72, 80),
-            new UiTheme.ListColumn("光环 / 其他", 96, 1600, FillRemaining: true));
+            new UiTheme.ListColumn("光环 / 其他", 96, 6000, FillRemaining: true));
         UiTheme.SetListViewColumnVisible(_nameplateList, NameplateStateLayout.ImprovedGarroteField, false);
         _timelineList = UiTheme.CreateListView(Font, "status-timeline-v1",
             new UiTheme.ListColumn("事件", 64, 80, FixedWidth: true),
@@ -698,8 +698,8 @@ public sealed partial class StatusForm : Form
         AddNavItem(nav, SettingsPage.Totems, "图腾", "Talents", BuildFixedWidthSectionPage("图腾", _totemsList, "玩家当前图腾槽位信息"), "实时数据");
         AddNavItem(nav, SettingsPage.Talents, "天赋", "Talents", BuildTalentsStatePage(), "实时数据");
         AddNavItem(nav, SettingsPage.DynamicUnits, "动态单位", "person-gear", BuildFixedWidthSectionPage("动态单位", _dynamicUnitList, "模块运行时计算值"), "实时数据");
-        AddNavItem(nav, SettingsPage.Party, "队伍", "Party", BuildFixedWidthSectionPage("队伍成员", _partyList, "实时队伍数据"), "实时数据");
-        AddNavItem(nav, SettingsPage.Nameplates, "姓名板", "Nameplates", BuildFixedWidthSectionPage("姓名板", _nameplateList, "实时姓名板数据"), "实时数据");
+        AddNavItem(nav, SettingsPage.Party, "队伍", "Party", BuildFullWidthSectionPage("队伍成员", _partyList, "实时队伍数据"), "实时数据");
+        AddNavItem(nav, SettingsPage.Nameplates, "姓名板", "Nameplates", BuildFullWidthSectionPage("姓名板", _nameplateList, "实时姓名板数据"), "实时数据");
         AddNavItem(nav, SettingsPage.Timeline, "时间轴", "Timeline", BuildFixedWidthSectionPage("时间轴", _timelineList, "按剩余时间排序 · 最多 5 个事件"), "实时数据");
         AddNavItem(nav, SettingsPage.Logic, "逻辑", "Logic", BuildFixedWidthSectionPage("逻辑信息", _unitInfoList, "当前模块的决策输出"), "实时数据");
         AddNavItem(nav, SettingsPage.Logs, "日志", "Logs", BuildLogPage(), "实时数据");

@@ -579,16 +579,6 @@ public enum ClassBlocksStore {
         return slots
     }
 
-    static func parseStats(_ table: LuaTable) -> Set<String> {
-        var enabled = Set<String>()
-        for def in PlayerStatLayout.allStats {
-            if table.bool(def.key) == true {
-                enabled.insert(def.key)
-            }
-        }
-        return enabled
-    }
-
     static func parseTotems(_ table: LuaTable) -> [Int: TotemSlot] {
         var slots: [Int: TotemSlot] = [:]
         for slot in 1...TotemLayout.slotCount {
@@ -601,16 +591,6 @@ public enum ClassBlocksStore {
             if !cfg.isEmpty { slots[slot] = cfg }
         }
         return slots
-    }
-
-    static func parseStats(_ table: LuaTable) -> Set<String> {
-        var enabled = Set<String>()
-        for def in PlayerStatLayout.allStats {
-            if table.bool(def.key) == true {
-                enabled.insert(def.key)
-            }
-        }
-        return enabled
     }
 
     static func parseGroup(_ group: LuaTable) -> GroupBlocks {

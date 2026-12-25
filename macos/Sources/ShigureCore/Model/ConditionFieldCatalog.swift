@@ -144,7 +144,7 @@ public struct ConditionFieldCatalog: Sendable {
             }
             if let statDef = PlayerStatLayout.parseField(key) {
                 add(ConditionField(name: key, displayName: Self.readDisplayName(field) ?? statDef.label,
-                                   type: statDef.valueType == "centiseconds" ? .number : .int,
+                                   type: .int,
                                    category: .state, classification: PlayerStatLayout.category))
                 continue
             }

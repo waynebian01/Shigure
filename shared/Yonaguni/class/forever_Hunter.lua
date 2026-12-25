@@ -210,7 +210,6 @@ Yonaguni.ClassBlocks = {
             [18] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
             [19] = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
         },
-        traits = { spent = true, ranks = true },
         totems = {
             [1] = { haveTotem = true, spellID = true, duration = true },
             [2] = { haveTotem = true, spellID = true, duration = true },
@@ -219,7 +218,25 @@ Yonaguni.ClassBlocks = {
             [5] = { haveTotem = true, spellID = true, duration = true },
             [6] = { haveTotem = true, spellID = true, duration = true },
         },
-
+        stats = {
+            stamina = true,
+            strength = true,
+            agility = true,
+            intellect = true,
+            spirit = true,
+            attackPower = true,
+            spellDamage = true,
+            spellHealing = true,
+            crit = true,
+            haste = true,
+            defense = true,
+            dodge = true,
+            armor = true,
+            weaponDamageMin = true,
+            weaponDamageMax = true,
+            attackSpeed = true,
+        },
+        traits = { spent = true, ranks = true },
         group = {
             state = { "health", "healthMax", "incomingHeals", "healAbsorbs", "role", },
         },
@@ -227,7 +244,6 @@ Yonaguni.ClassBlocks = {
             threat = true,
             castSpell = true,
             castCountdown = true,
-            auras = {},
         },
     },
 }

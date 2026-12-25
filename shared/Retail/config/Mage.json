@@ -1239,26 +1239,90 @@
       "pixelFormat": "rgb24",
       "payloadStep": 247
     },
-    "traits.count": {
+    "属性.stamina": {
       "step": 248,
+      "type": "int",
+      "category": "属性",
+      "displayName": "耐力",
+      "pixelFormat": "rgb24",
+      "payloadStep": 249
+    },
+    "属性.strength": {
+      "step": 250,
+      "type": "int",
+      "category": "属性",
+      "displayName": "力量",
+      "pixelFormat": "rgb24",
+      "payloadStep": 251
+    },
+    "属性.agility": {
+      "step": 252,
+      "type": "int",
+      "category": "属性",
+      "displayName": "敏捷",
+      "pixelFormat": "rgb24",
+      "payloadStep": 253
+    },
+    "属性.intellect": {
+      "step": 254,
+      "type": "int",
+      "category": "属性",
+      "displayName": "智力",
+      "pixelFormat": "rgb24",
+      "payloadStep": 255
+    },
+    "属性.crit": {
+      "step": 256,
+      "type": "centiseconds",
+      "category": "属性",
+      "displayName": "暴击",
+      "pixelFormat": "rgb24",
+      "payloadStep": 257
+    },
+    "属性.mastery": {
+      "step": 258,
+      "type": "centiseconds",
+      "category": "属性",
+      "displayName": "精通",
+      "pixelFormat": "rgb24",
+      "payloadStep": 259
+    },
+    "属性.haste": {
+      "step": 260,
+      "type": "centiseconds",
+      "category": "属性",
+      "displayName": "急速",
+      "pixelFormat": "rgb24",
+      "payloadStep": 261
+    },
+    "属性.versatility": {
+      "step": 262,
+      "type": "centiseconds",
+      "category": "属性",
+      "displayName": "全能",
+      "pixelFormat": "rgb24",
+      "payloadStep": 263
+    },
+    "traits.count": {
+      "step": 264,
       "type": "int",
       "category": "天赋",
       "displayName": "天赋总数"
     },
     "traits.spent.1": {
-      "step": 249,
+      "step": 265,
       "type": "int",
       "category": "天赋",
       "displayName": "通用天赋花费"
     },
     "traits.spent.2": {
-      "step": 250,
+      "step": 266,
       "type": "int",
       "category": "天赋",
       "displayName": "专精天赋花费"
     },
     "traits": {
-      "start": 248,
+      "start": 264,
       "spent": true,
       "ranks": true,
       "treeCount": 2,
@@ -2515,26 +2579,90 @@
       "pixelFormat": "rgb24",
       "payloadStep": 236
     },
-    "traits.count": {
+    "属性.stamina": {
       "step": 237,
+      "type": "int",
+      "category": "属性",
+      "displayName": "耐力",
+      "pixelFormat": "rgb24",
+      "payloadStep": 238
+    },
+    "属性.strength": {
+      "step": 239,
+      "type": "int",
+      "category": "属性",
+      "displayName": "力量",
+      "pixelFormat": "rgb24",
+      "payloadStep": 240
+    },
+    "属性.agility": {
+      "step": 241,
+      "type": "int",
+      "category": "属性",
+      "displayName": "敏捷",
+      "pixelFormat": "rgb24",
+      "payloadStep": 242
+    },
+    "属性.intellect": {
+      "step": 243,
+      "type": "int",
+      "category": "属性",
+      "displayName": "智力",
+      "pixelFormat": "rgb24",
+      "payloadStep": 244
+    },
+    "属性.crit": {
+      "step": 245,
+      "type": "centiseconds",
+      "category": "属性",
+      "displayName": "暴击",
+      "pixelFormat": "rgb24",
+      "payloadStep": 246
+    },
+    "属性.mastery": {
+      "step": 247,
+      "type": "centiseconds",
+      "category": "属性",
+      "displayName": "精通",
+      "pixelFormat": "rgb24",
+      "payloadStep": 248
+    },
+    "属性.haste": {
+      "step": 249,
+      "type": "centiseconds",
+      "category": "属性",
+      "displayName": "急速",
+      "pixelFormat": "rgb24",
+      "payloadStep": 250
+    },
+    "属性.versatility": {
+      "step": 251,
+      "type": "centiseconds",
+      "category": "属性",
+      "displayName": "全能",
+      "pixelFormat": "rgb24",
+      "payloadStep": 252
+    },
+    "traits.count": {
+      "step": 253,
       "type": "int",
       "category": "天赋",
       "displayName": "天赋总数"
     },
     "traits.spent.1": {
-      "step": 238,
+      "step": 254,
       "type": "int",
       "category": "天赋",
       "displayName": "通用天赋花费"
     },
     "traits.spent.2": {
-      "step": 239,
+      "step": 255,
       "type": "int",
       "category": "天赋",
       "displayName": "专精天赋花费"
     },
     "traits": {
-      "start": 237,
+      "start": 253,
       "spent": true,
       "ranks": true,
       "treeCount": 2,
@@ -3662,26 +3790,90 @@
       "pixelFormat": "rgb24",
       "payloadStep": 237
     },
-    "traits.count": {
+    "属性.stamina": {
       "step": 238,
+      "type": "int",
+      "category": "属性",
+      "displayName": "耐力",
+      "pixelFormat": "rgb24",
+      "payloadStep": 239
+    },
+    "属性.strength": {
+      "step": 240,
+      "type": "int",
+      "category": "属性",
+      "displayName": "力量",
+      "pixelFormat": "rgb24",
+      "payloadStep": 241
+    },
+    "属性.agility": {
+      "step": 242,
+      "type": "int",
+      "category": "属性",
+      "displayName": "敏捷",
+      "pixelFormat": "rgb24",
+      "payloadStep": 243
+    },
+    "属性.intellect": {
+      "step": 244,
+      "type": "int",
+      "category": "属性",
+      "displayName": "智力",
+      "pixelFormat": "rgb24",
+      "payloadStep": 245
+    },
+    "属性.crit": {
+      "step": 246,
+      "type": "centiseconds",
+      "category": "属性",
+      "displayName": "暴击",
+      "pixelFormat": "rgb24",
+      "payloadStep": 247
+    },
+    "属性.mastery": {
+      "step": 248,
+      "type": "centiseconds",
+      "category": "属性",
+      "displayName": "精通",
+      "pixelFormat": "rgb24",
+      "payloadStep": 249
+    },
+    "属性.haste": {
+      "step": 250,
+      "type": "centiseconds",
+      "category": "属性",
+      "displayName": "急速",
+      "pixelFormat": "rgb24",
+      "payloadStep": 251
+    },
+    "属性.versatility": {
+      "step": 252,
+      "type": "centiseconds",
+      "category": "属性",
+      "displayName": "全能",
+      "pixelFormat": "rgb24",
+      "payloadStep": 253
+    },
+    "traits.count": {
+      "step": 254,
       "type": "int",
       "category": "天赋",
       "displayName": "天赋总数"
     },
     "traits.spent.1": {
-      "step": 239,
+      "step": 255,
       "type": "int",
       "category": "天赋",
       "displayName": "通用天赋花费"
     },
     "traits.spent.2": {
-      "step": 240,
+      "step": 256,
       "type": "int",
       "category": "天赋",
       "displayName": "专精天赋花费"
     },
     "traits": {
-      "start": 238,
+      "start": 254,
       "spent": true,
       "ranks": true,
       "treeCount": 2,

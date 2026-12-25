@@ -1259,32 +1259,160 @@
       "pixelFormat": "rgb24",
       "payloadStep": 329
     },
-    "traits.count": {
+    "属性.stamina": {
       "step": 330,
+      "type": "int",
+      "category": "属性",
+      "displayName": "耐力",
+      "pixelFormat": "rgb24",
+      "payloadStep": 331
+    },
+    "属性.strength": {
+      "step": 332,
+      "type": "int",
+      "category": "属性",
+      "displayName": "力量",
+      "pixelFormat": "rgb24",
+      "payloadStep": 333
+    },
+    "属性.agility": {
+      "step": 334,
+      "type": "int",
+      "category": "属性",
+      "displayName": "敏捷",
+      "pixelFormat": "rgb24",
+      "payloadStep": 335
+    },
+    "属性.intellect": {
+      "step": 336,
+      "type": "int",
+      "category": "属性",
+      "displayName": "智力",
+      "pixelFormat": "rgb24",
+      "payloadStep": 337
+    },
+    "属性.spirit": {
+      "step": 338,
+      "type": "int",
+      "category": "属性",
+      "displayName": "精神",
+      "pixelFormat": "rgb24",
+      "payloadStep": 339
+    },
+    "属性.attackPower": {
+      "step": 340,
+      "type": "int",
+      "category": "属性",
+      "displayName": "攻击强度",
+      "pixelFormat": "rgb24",
+      "payloadStep": 341
+    },
+    "属性.spellDamage": {
+      "step": 342,
+      "type": "int",
+      "category": "属性",
+      "displayName": "法术伤害",
+      "pixelFormat": "rgb24",
+      "payloadStep": 343
+    },
+    "属性.spellHealing": {
+      "step": 344,
+      "type": "int",
+      "category": "属性",
+      "displayName": "法术治疗",
+      "pixelFormat": "rgb24",
+      "payloadStep": 345
+    },
+    "属性.crit": {
+      "step": 346,
+      "type": "centiseconds",
+      "category": "属性",
+      "displayName": "暴击",
+      "pixelFormat": "rgb24",
+      "payloadStep": 347
+    },
+    "属性.haste": {
+      "step": 348,
+      "type": "centiseconds",
+      "category": "属性",
+      "displayName": "急速",
+      "pixelFormat": "rgb24",
+      "payloadStep": 349
+    },
+    "属性.defense": {
+      "step": 350,
+      "type": "int",
+      "category": "属性",
+      "displayName": "防御",
+      "pixelFormat": "rgb24",
+      "payloadStep": 351
+    },
+    "属性.dodge": {
+      "step": 352,
+      "type": "centiseconds",
+      "category": "属性",
+      "displayName": "躲闪",
+      "pixelFormat": "rgb24",
+      "payloadStep": 353
+    },
+    "属性.armor": {
+      "step": 354,
+      "type": "int",
+      "category": "属性",
+      "displayName": "护甲",
+      "pixelFormat": "rgb24",
+      "payloadStep": 355
+    },
+    "属性.weaponDamageMin": {
+      "step": 356,
+      "type": "int",
+      "category": "属性",
+      "displayName": "武器最低伤害",
+      "pixelFormat": "rgb24",
+      "payloadStep": 357
+    },
+    "属性.weaponDamageMax": {
+      "step": 358,
+      "type": "int",
+      "category": "属性",
+      "displayName": "武器最高伤害",
+      "pixelFormat": "rgb24",
+      "payloadStep": 359
+    },
+    "属性.attackSpeed": {
+      "step": 360,
+      "type": "centiseconds",
+      "category": "属性",
+      "displayName": "攻击速度",
+      "pixelFormat": "rgb24",
+      "payloadStep": 361
+    },
+    "traits.count": {
+      "step": 362,
       "type": "int",
       "category": "天赋",
       "displayName": "天赋总数"
     },
     "traits.spent.1": {
-      "step": 331,
+      "step": 363,
       "type": "int",
       "category": "天赋",
       "displayName": "天赋树1花费"
     },
     "traits.spent.2": {
-      "step": 332,
+      "step": 364,
       "type": "int",
       "category": "天赋",
       "displayName": "天赋树2花费"
     },
     "traits.spent.3": {
-      "step": 333,
+      "step": 365,
       "type": "int",
       "category": "天赋",
       "displayName": "天赋树3花费"
     },
     "traits": {
-      "start": 330,
+      "start": 362,
       "spent": true,
       "ranks": true
     },
@@ -1867,48 +1995,47 @@
       "num": 1
     },
     "姓名板目标": {
-      "step": 334,
+      "step": 366,
       "type": "int",
       "category": "姓名板"
     },
     "姓名板焦点": {
-      "step": 335,
+      "step": 367,
       "type": "int",
       "category": "姓名板"
     },
     "姓名板首领1": {
-      "step": 336,
+      "step": 368,
       "type": "int",
       "category": "姓名板"
     },
     "姓名板首领2": {
-      "step": 337,
+      "step": 369,
       "type": "int",
       "category": "姓名板"
     },
     "姓名板首领3": {
-      "step": 338,
+      "step": 370,
       "type": "int",
       "category": "姓名板"
     },
     "姓名板首领4": {
-      "step": 339,
+      "step": 371,
       "type": "int",
       "category": "姓名板"
     },
     "姓名板首领5": {
-      "step": 340,
+      "step": 372,
       "type": "int",
       "category": "姓名板"
     },
     "nameplates": {
-      "start": 334,
+      "start": 366,
       "mappingCount": 7,
       "healthPercent": 1,
       "range": 2,
       "combat": 3,
       "auraStart": 4,
-      "auras": [],
       "threatOffset": 4,
       "castSpellOffset": 5,
       "castSpellPayloadOffset": 6,

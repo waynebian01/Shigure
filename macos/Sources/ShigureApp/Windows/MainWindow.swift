@@ -67,6 +67,34 @@ enum AppPage: String, CaseIterable, Identifiable {
         }
     }
 
+    /// 与 Windows `StatusForm.cs` 侧边栏完全对齐的 SVG 图标名称（`windows/Assets/UiIcons/*.svg`）。
+    var svgIcon: String {
+        switch self {
+        case .general: return "General"
+        case .config: return "Config"
+        case .modules: return "Modules"
+        case .status: return "Status"
+        case .units: return "person-gear"
+        case .auras: return "capslock"
+        case .cooldowns: return "book"
+        case .skills: return "Macros"
+        case .equippedItems: return "EquippedItems"
+        case .stats: return "person-gear"
+        case .totems: return "Talents"
+        case .talents: return "Talents"
+        case .dynamicUnits: return "person-gear"
+        case .party: return "Party"
+        case .nameplates: return "Nameplates"
+        case .timeline: return "Timeline"
+        case .logic: return "Logic"
+        case .logs: return "Logs"
+        case .bosses: return "BossNumbers"
+        case .dungeonSpells: return "book"
+        case .fields: return "CommonFields"
+        case .about: return "About"
+        }
+    }
+
     var symbol: String {
         switch self {
         case .general: return "gearshape"
@@ -113,8 +141,12 @@ struct MainWindow: View {
                 ForEach(AppPage.groups, id: \.pages.first) { group in
                     Section {
                         ForEach(group.pages) { page in
-                            Label { Text(page.title) } icon: { Image(systemName: page.symbol) }
-                                .tag(page)
+                            Label {
+                                Text(page.title)
+                            } icon: {
+                                UiIcon(name: page.svgIcon, size: 15)
+                            }
+                            .tag(page)
                         }
                     } header: {
                         Text(group.title)

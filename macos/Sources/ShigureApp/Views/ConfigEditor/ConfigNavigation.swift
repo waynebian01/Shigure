@@ -260,7 +260,7 @@ struct ConfigTreeSidebar: View {
                 // 1. 状态折叠组
                 groupHeaderRow(
                     title: String(localized: "状态"),
-                    symbol: "waveform.path.ecg",
+                    svgIcon: "Status",
                     isExpanded: $statesExpanded,
                     isActiveGroup: selection.isStateChild,
                     badge: countBadge(totalStatesCount)
@@ -290,7 +290,7 @@ struct ConfigTreeSidebar: View {
                 // 2. 光环折叠组
                 groupHeaderRow(
                     title: String(localized: "光环"),
-                    symbol: "sparkles",
+                    svgIcon: "capslock",
                     isExpanded: $aurasExpanded,
                     isActiveGroup: selection.isAuraChild,
                     badge: countBadge(totalAurasCount)
@@ -318,40 +318,40 @@ struct ConfigTreeSidebar: View {
                 }
 
                 // 3. 其余专精配置项
-                treeLeafRow(title: String(localized: "技能冷却"), symbol: "timer", node: .spellCooldowns, badge: countBadge(configStore.spec.spells.count))
-                treeLeafRow(title: String(localized: "物品冷却"), symbol: "bag", node: .itemCooldowns, badge: countBadge(configStore.spec.items.count))
-                treeLeafRow(title: String(localized: "装备"), symbol: "shield.lefthalf.filled", node: .equippedItems, badge: countBadge(configStore.spec.equippedItems.count))
-                treeLeafRow(title: String(localized: "图腾"), symbol: "flame", node: .totems, badge: countBadge(configStore.spec.totems.count))
+                treeLeafRow(title: String(localized: "技能冷却"), svgIcon: "book", node: .spellCooldowns, badge: countBadge(configStore.spec.spells.count))
+                treeLeafRow(title: String(localized: "物品冷却"), svgIcon: "EquippedItems", node: .itemCooldowns, badge: countBadge(configStore.spec.items.count))
+                treeLeafRow(title: String(localized: "装备"), svgIcon: "EquippedItems", node: .equippedItems, badge: countBadge(configStore.spec.equippedItems.count))
+                treeLeafRow(title: String(localized: "图腾"), svgIcon: "Talents", node: .totems, badge: countBadge(configStore.spec.totems.count))
                 treeLeafRow(
                     title: String(localized: "属性"),
-                    symbol: "chart.bar.doc.horizontal",
+                    svgIcon: "person-gear",
                     node: .stats,
                     badge: countBadge(PlayerStatLayout.supportedStats(isForever: configStore.isForever).filter { configStore.spec.stats.contains($0.key) }.count)
                 )
-                treeLeafRow(title: String(localized: "天赋"), symbol: "star.circle", node: .talents, badge: talentsBadge)
-                treeLeafRow(title: String(localized: "替换技"), symbol: "arrow.triangle.swap", node: .overrides, badge: countBadge(configStore.spec.overrides.count))
-                treeLeafRow(title: String(localized: "技能列队"), symbol: "list.bullet", node: .currentQueue, badge: countBadge(configStore.spec.current.count))
+                treeLeafRow(title: String(localized: "天赋"), svgIcon: "Talents", node: .talents, badge: talentsBadge)
+                treeLeafRow(title: String(localized: "替换技"), svgIcon: "Macros", node: .overrides, badge: countBadge(configStore.spec.overrides.count))
+                treeLeafRow(title: String(localized: "技能列队"), svgIcon: "CommonFields", node: .currentQueue, badge: countBadge(configStore.spec.current.count))
                 if !configStore.isForever {
                     treeLeafRow(
                         title: String(localized: "时间轴"),
-                        symbol: "clock.arrow.trianglehead.counterclockwise.rotate.90",
+                        svgIcon: "Timeline",
                         node: .timeline,
                         badge: configStore.spec.timeline == true ? TreeBadge(text: String(localized: "开"), accent: true) : nil
                     )
                 }
-                treeLeafRow(title: String(localized: "队伍"), symbol: "person.3", node: .group, badge: groupBadge)
-                treeLeafRow(title: String(localized: "姓名板"), symbol: "rectangle.stack.person.crop", node: .nameplates, badge: nameplatesBadge)
+                treeLeafRow(title: String(localized: "队伍"), svgIcon: "Party", node: .group, badge: groupBadge)
+                treeLeafRow(title: String(localized: "姓名板"), svgIcon: "Nameplates", node: .nameplates, badge: nameplatesBadge)
 
                 // 职业共用
                 sectionHeader(String(localized: "职业共用"), topPadding: 10)
-                treeLeafRow(title: String(localized: "技能列表"), symbol: "book", node: .spellsList, badge: countBadge(configStore.editableSpellsList.count))
-                treeLeafRow(title: String(localized: "物品列表"), symbol: "shippingbox", node: .itemsList, badge: countBadge(configStore.document?.itemsList.count ?? 0))
+                treeLeafRow(title: String(localized: "技能列表"), svgIcon: "book", node: .spellsList, badge: countBadge(configStore.editableSpellsList.count))
+                treeLeafRow(title: String(localized: "物品列表"), svgIcon: "EquippedItems", node: .itemsList, badge: countBadge(configStore.document?.itemsList.count ?? 0))
 
                 // 宏（整合自独立宏页，顺序对齐 Windows：静态宏 / 动态宏 / 特殊宏）
                 sectionHeader(String(localized: "宏"), topPadding: 10, dirtyDot: macroStore.isDirty)
-                treeLeafRow(title: String(localized: "静态宏"), symbol: "command", node: .macroStatic, badge: countBadge(macroStore.staticCount))
-                treeLeafRow(title: String(localized: "动态宏"), symbol: "person.2.wave.2", node: .macroDynamic, badge: countBadge(macroStore.dynamicCount))
-                treeLeafRow(title: String(localized: "特殊宏"), symbol: "wand.and.stars", node: .macroSpecial, badge: countBadge(macroStore.specialCount))
+                treeLeafRow(title: String(localized: "静态宏"), svgIcon: "Macros", node: .macroStatic, badge: countBadge(macroStore.staticCount))
+                treeLeafRow(title: String(localized: "动态宏"), svgIcon: "Party", node: .macroDynamic, badge: countBadge(macroStore.dynamicCount))
+                treeLeafRow(title: String(localized: "特殊宏"), svgIcon: "Macros", node: .macroSpecial, badge: countBadge(macroStore.specialCount))
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 8)
@@ -451,7 +451,7 @@ struct ConfigTreeSidebar: View {
 
     private func groupHeaderRow(
         title: String,
-        symbol: String,
+        svgIcon: String,
         isExpanded: Binding<Bool>,
         isActiveGroup: Bool,
         badge: TreeBadge?,
@@ -460,12 +460,10 @@ struct ConfigTreeSidebar: View {
         let highlighted = !isExpanded.wrappedValue && isActiveGroup
         return TreeRowButton(isSelected: highlighted, action: action) {
             HStack(spacing: 6) {
-                Image(systemName: isExpanded.wrappedValue ? "chevron.down" : "chevron.right")
-                    .font(.system(size: 9, weight: .semibold))
+                UiIcon(name: isExpanded.wrappedValue ? "caret-down" : "caret-right", size: 10)
                     .foregroundStyle(isActiveGroup ? Color.accentColor : .secondary)
                     .frame(width: 12)
-                Image(systemName: symbol)
-                    .font(.callout)
+                UiIcon(name: svgIcon, size: 14)
                     .foregroundStyle(highlighted ? Color.white : (isActiveGroup ? Color.accentColor : .secondary))
                     .frame(width: 16)
                 Text(title)
@@ -483,7 +481,7 @@ struct ConfigTreeSidebar: View {
 
     private func treeLeafRow(
         title: String,
-        symbol: String? = nil,
+        svgIcon: String? = nil,
         node: ConfigTreeNodeId,
         isChild: Bool = false,
         badge: TreeBadge?
@@ -499,10 +497,9 @@ struct ConfigTreeSidebar: View {
                         .frame(width: 1, height: 14)
                         .padding(.leading, 13)
                         .padding(.trailing, 4)
-                } else if let symbol {
+                } else if let svgIcon {
                     Color.clear.frame(width: 12)
-                    Image(systemName: symbol)
-                        .font(.callout)
+                    UiIcon(name: svgIcon, size: 14)
                         .foregroundStyle(isSelected ? Color.white : .secondary)
                         .frame(width: 16)
                 }

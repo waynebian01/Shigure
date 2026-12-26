@@ -162,8 +162,14 @@ struct MainWindow: View {
             .navigationTitle(Text(model.selectedPage.title))
             .navigationSubtitle(Text(model.selectedPage.subtitle))
             .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    RuntimeVersionPicker()
+                }
+                if #available(macOS 26.0, *) {
+                    ToolbarSpacer(.fixed, placement: .primaryAction)
+                }
                 ToolbarItemGroup(placement: .primaryAction) {
-                    RuntimeToolbar()
+                    RuntimeControlButtons()
                 }
             }
         }
@@ -205,8 +211,8 @@ struct MainWindow: View {
     }
 }
 
-/// 工具栏：紧凑编辑版本分段器 + 开关逻辑 + 启停运行（避免与标题栏重叠截断）。
-struct RuntimeToolbar: View {
+/// 工具栏左侧：紧凑编辑版本分段器。
+struct RuntimeVersionPicker: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -219,9 +225,15 @@ struct RuntimeToolbar: View {
         .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
-        .padding(.horizontal, 6)
         .help("切换编辑目标版本（自动跟随运行中 / 正式服 / 无限服）")
+    }
+}
 
+/// 工具栏右侧：开关逻辑 + 启停运行按钮。
+struct RuntimeControlButtons: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
         let enabled = model.snapshot.enabled
         Button {
             model.toggleEnabled()

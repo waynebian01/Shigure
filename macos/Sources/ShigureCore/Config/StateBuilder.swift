@@ -88,6 +88,7 @@ public final class StateBuilder: @unchecked Sendable {
         let spellTypes: [String: String]
         let auraIds: [String: [Int64]]
         let groupAliases: [String: [String]]
+        let groupFieldNames: [String: String]
     }
 
     private struct LayoutKey: Hashable {
@@ -186,6 +187,7 @@ public final class StateBuilder: @unchecked Sendable {
                                      groupHealthData: groupHealthData, legacyHealAbsorbData: healAbsorbData,
                                      dynamicOffset: groupDynOffset)
             state.groupFieldAliases = layout.groupAliases
+            state.groupFieldNames = layout.groupFieldNames
         }
 
         if let nameplates = layout.nameplates {
@@ -286,7 +288,8 @@ public final class StateBuilder: @unchecked Sendable {
             overrideNames: overrideNames,
             spellTypes: Self.buildSpellDisplayTypes(spells),
             auraIds: Self.buildAuraDisplayIds(auras),
-            groupAliases: Self.buildGroupFieldAliases(group)
+            groupAliases: Self.buildGroupFieldAliases(group),
+            groupFieldNames: Self.buildGroupFieldNames(group)
         )
     }
 
@@ -581,6 +584,18 @@ public final class StateBuilder: @unchecked Sendable {
             out[key] = arr.compactMap { JSONHelpers.getLong($0) }
                 .filter { $0 > 0 && $0 != id }
                 .map { SpellFieldKey.auraMember(spellId: $0, metric: metric) }
+        }
+        return out
+    }
+
+    private static func buildGroupFieldNames(_ obj: JSONObject?) -> [String: String] {
+        guard let obj else { return [:] }
+        var out: [String: String] = [:]
+        for (key, node) in obj.entries {
+            guard case .object(let field) = node, field.contains("step"),
+                  let name = JSONHelpers.getString(field["displayName"])?.trimmed(),
+                  !name.isEmpty else { continue }
+            out[key] = name
         }
         return out
     }

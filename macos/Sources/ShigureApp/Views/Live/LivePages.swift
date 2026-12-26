@@ -670,20 +670,26 @@ struct PartyPage: View {
                     parts.append("\(key): \(val.displayText)")
                 }
             }
-            // 光环（跳过 .exists，并按值+展示名去重多等级 spellIds 别名）
-            var seenAuras = Set<String>()
+            // 光环：过滤掉所有多等级别名键与 .exists 键，每个光环只显示一个规范名称
+            let aliasKeys = Set(state.groupFieldAliases.values.flatMap { $0 })
+            var seenAuraNames = Set<String>()
             var auraEntries: [(label: String, value: String)] = []
             for key in member.keys.sorted() {
-                guard let parsed = SpellFieldKey.parseAuraMember(key),
+                guard !aliasKeys.contains(key),
+                      let parsed = SpellFieldKey.parseAuraMember(key),
                       parsed.metric != SpellFieldKey.auraExists,
                       let val = member[key] ?? nil,
                       !val.isZero else { continue }
-                let spellName = model.iconCatalog.spellName(parsed.spellId) ?? String(parsed.spellId)
-                let label = parsed.metric == SpellFieldKey.auraApplications
-                    ? "\(spellName) \(String(localized: "层数"))"
-                    : spellName
-                let dedupeKey = "\(label)|\(val.displayText)"
-                if seenAuras.insert(dedupeKey).inserted {
+                let label: String
+                if let configuredName = state.groupFieldNames[key], !configuredName.isEmpty {
+                    label = configuredName
+                } else {
+                    let spellName = model.iconCatalog.spellName(parsed.spellId) ?? String(parsed.spellId)
+                    label = parsed.metric == SpellFieldKey.auraApplications
+                        ? "\(spellName) \(String(localized: "层数"))"
+                        : spellName
+                }
+                if seenAuraNames.insert(label).inserted {
                     auraEntries.append((label, val.displayText))
                 }
             }

@@ -166,7 +166,10 @@ struct MainWindow: View {
                     RuntimeVersionPicker()
                 }
                 if #available(macOS 26.0, *) {
-                    ToolbarSpacer(.fixed, placement: .primaryAction)
+                    ToolbarItem(placement: .primaryAction) {
+                        Color.clear.frame(width: 20, height: 1)
+                    }
+                    .sharedBackgroundVisibility(.hidden)
                 }
                 ToolbarItemGroup(placement: .primaryAction) {
                     RuntimeControlButtons()

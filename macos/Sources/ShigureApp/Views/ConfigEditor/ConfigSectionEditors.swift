@@ -391,67 +391,74 @@ struct SpellCooldownsEditor: View {
                     } else {
                         List {
                             ForEach(visibleIndices, id: \.self) { index in
-                                let spell = store.spec.spells[index]
-                                HStack(spacing: 8) {
-                                    SpellIconView(spellId: spell.spellId, name: spell.name)
-                                    TextField("名称", text: Binding(
-                                        get: { store.spec.spells[index].name },
-                                        set: { store.spec.spells[index].name = $0 }
-                                    ))
-                                    .textFieldStyle(.roundedBorder)
-                                    .frame(minWidth: 140, maxWidth: .infinity)
+                                if store.spec.spells.indices.contains(index) {
+                                    let spell = store.spec.spells[index]
+                                    HStack(spacing: 8) {
+                                        SpellIconView(spellId: spell.spellId, name: spell.name)
+                                        TextField("名称", text: Binding(
+                                            get: { store.spec.spells.indices.contains(index) ? store.spec.spells[index].name : "" },
+                                            set: { guard store.spec.spells.indices.contains(index) else { return }; store.spec.spells[index].name = $0 }
+                                        ))
+                                        .textFieldStyle(.roundedBorder)
+                                        .frame(minWidth: 140, maxWidth: .infinity)
 
-                                    TextField("spellId", text: Binding(
-                                        get: { store.spec.spells[index].spellId == 0 ? "" : String(store.spec.spells[index].spellId) },
-                                        set: { store.spec.spells[index].spellId = Int64($0.trimmed()) ?? 0 }
-                                    ))
-                                    .textFieldStyle(.roundedBorder)
-                                    .frame(width: 88)
+                                        TextField("spellId", text: Binding(
+                                            get: {
+                                                guard store.spec.spells.indices.contains(index) else { return "" }
+                                                let id = store.spec.spells[index].spellId
+                                                return id == 0 ? "" : String(id)
+                                            },
+                                            set: { guard store.spec.spells.indices.contains(index) else { return }; store.spec.spells[index].spellId = Int64($0.trimmed()) ?? 0 }
+                                        ))
+                                        .textFieldStyle(.roundedBorder)
+                                        .frame(width: 88)
 
-                                    Toggle("", isOn: Binding(
-                                        get: { store.spec.spells[index].highPrecision },
-                                        set: { store.spec.spells[index].highPrecision = $0 }
-                                    )).labelsHidden().frame(width: 44)
+                                        Toggle("", isOn: Binding(
+                                            get: { store.spec.spells.indices.contains(index) ? store.spec.spells[index].highPrecision : false },
+                                            set: { guard store.spec.spells.indices.contains(index) else { return }; store.spec.spells[index].highPrecision = $0 }
+                                        )).labelsHidden().frame(width: 44)
 
-                                    Toggle("", isOn: Binding(
-                                        get: { store.spec.spells[index].charge },
-                                        set: { store.spec.spells[index].charge = $0 }
-                                    )).labelsHidden().frame(width: 40)
+                                        Toggle("", isOn: Binding(
+                                            get: { store.spec.spells.indices.contains(index) ? store.spec.spells[index].charge : false },
+                                            set: { guard store.spec.spells.indices.contains(index) else { return }; store.spec.spells[index].charge = $0 }
+                                        )).labelsHidden().frame(width: 40)
 
-                                    Toggle("", isOn: Binding(
-                                        get: { (store.spec.spells[index].castCount ?? 0) > 0 },
-                                        set: { store.spec.spells[index].castCount = $0 ? 1 : nil }
-                                    )).labelsHidden().frame(width: 56)
+                                        Toggle("", isOn: Binding(
+                                            get: { store.spec.spells.indices.contains(index) ? (store.spec.spells[index].castCount ?? 0) > 0 : false },
+                                            set: { guard store.spec.spells.indices.contains(index) else { return }; store.spec.spells[index].castCount = $0 ? 1 : nil }
+                                        )).labelsHidden().frame(width: 56)
 
-                                    Toggle("", isOn: Binding(
-                                        get: { store.spec.spells[index].showDuration },
-                                        set: { store.spec.spells[index].showDuration = $0 }
-                                    )).labelsHidden().frame(width: 46)
+                                        Toggle("", isOn: Binding(
+                                            get: { store.spec.spells.indices.contains(index) ? store.spec.spells[index].showDuration : false },
+                                            set: { guard store.spec.spells.indices.contains(index) else { return }; store.spec.spells[index].showDuration = $0 }
+                                        )).labelsHidden().frame(width: 46)
 
-                                    Toggle("", isOn: Binding(
-                                        get: { store.spec.spells[index].forcedKnown },
-                                        set: { store.spec.spells[index].forcedKnown = $0 }
-                                    )).labelsHidden().frame(width: 54)
+                                        Toggle("", isOn: Binding(
+                                            get: { store.spec.spells.indices.contains(index) ? store.spec.spells[index].forcedKnown : false },
+                                            set: { guard store.spec.spells.indices.contains(index) else { return }; store.spec.spells[index].forcedKnown = $0 }
+                                        )).labelsHidden().frame(width: 54)
 
-                                    Toggle("", isOn: Binding(
-                                        get: { store.spec.spells[index].inSpellBook },
-                                        set: { store.spec.spells[index].inSpellBook = $0 }
-                                    )).labelsHidden().frame(width: 54)
+                                        Toggle("", isOn: Binding(
+                                            get: { store.spec.spells.indices.contains(index) ? store.spec.spells[index].inSpellBook : false },
+                                            set: { guard store.spec.spells.indices.contains(index) else { return }; store.spec.spells[index].inSpellBook = $0 }
+                                        )).labelsHidden().frame(width: 54)
 
-                                    Toggle("", isOn: Binding(
-                                        get: { store.spec.spells[index].useSpellName },
-                                        set: { store.spec.spells[index].useSpellName = $0 }
-                                    )).labelsHidden().frame(width: 46)
+                                        Toggle("", isOn: Binding(
+                                            get: { store.spec.spells.indices.contains(index) ? store.spec.spells[index].useSpellName : false },
+                                            set: { guard store.spec.spells.indices.contains(index) else { return }; store.spec.spells[index].useSpellName = $0 }
+                                        )).labelsHidden().frame(width: 46)
 
-                                    Button(role: .destructive) {
-                                        store.spec.spells.remove(at: index)
-                                    } label: {
-                                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                                        Button(role: .destructive) {
+                                            guard store.spec.spells.indices.contains(index) else { return }
+                                            store.spec.spells.remove(at: index)
+                                        } label: {
+                                            Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                                        }
+                                        .buttonStyle(.borderless)
+                                        .frame(width: 28)
                                     }
-                                    .buttonStyle(.borderless)
-                                    .frame(width: 28)
+                                    .padding(.vertical, 2)
                                 }
-                                .padding(.vertical, 2)
                             }
                             .onMove { from, to in
                                 guard query.isEmpty else { return }
@@ -536,46 +543,49 @@ struct ItemCooldownsEditor: View {
             } else {
                 List {
                     ForEach(visibleIndices, id: \.self) { index in
-                        let item = store.spec.items[index]
-                        HStack(spacing: 8) {
-                            SpellIconView(spellId: item.itemId, name: item.name, isItem: true)
-                            TextField("itemId", text: Binding(
-                                get: { store.spec.items[index].itemId.map(String.init) ?? "" },
-                                set: { store.spec.items[index].itemId = Int64($0.trimmed()) }
-                            ))
-                            .textFieldStyle(.roundedBorder)
-                            .frame(width: 100)
+                        if store.spec.items.indices.contains(index) {
+                            let item = store.spec.items[index]
+                            HStack(spacing: 8) {
+                                SpellIconView(spellId: item.itemId, name: item.name, isItem: true)
+                                TextField("itemId", text: Binding(
+                                    get: { store.spec.items.indices.contains(index) ? (store.spec.items[index].itemId.map(String.init) ?? "") : "" },
+                                    set: { guard store.spec.items.indices.contains(index) else { return }; store.spec.items[index].itemId = Int64($0.trimmed()) }
+                                ))
+                                .textFieldStyle(.roundedBorder)
+                                .frame(width: 100)
 
-                            TextField("名称", text: Binding(
-                                get: { store.spec.items[index].name },
-                                set: { store.spec.items[index].name = $0 }
-                            ))
-                            .textFieldStyle(.roundedBorder)
-                            .frame(minWidth: 160, maxWidth: .infinity)
+                                TextField("名称", text: Binding(
+                                    get: { store.spec.items.indices.contains(index) ? store.spec.items[index].name : "" },
+                                    set: { guard store.spec.items.indices.contains(index) else { return }; store.spec.items[index].name = $0 }
+                                ))
+                                .textFieldStyle(.roundedBorder)
+                                .frame(minWidth: 160, maxWidth: .infinity)
 
-                            Toggle("", isOn: Binding(
-                                get: { store.spec.items[index].highPrecision },
-                                set: { store.spec.items[index].highPrecision = $0 }
-                            ))
-                            .labelsHidden()
-                            .frame(width: 54)
+                                Toggle("", isOn: Binding(
+                                    get: { store.spec.items.indices.contains(index) ? store.spec.items[index].highPrecision : false },
+                                    set: { guard store.spec.items.indices.contains(index) else { return }; store.spec.items[index].highPrecision = $0 }
+                                ))
+                                .labelsHidden()
+                                .frame(width: 54)
 
-                            Toggle("", isOn: Binding(
-                                get: { store.spec.items[index].isEquipped },
-                                set: { store.spec.items[index].isEquipped = $0 }
-                            ))
-                            .labelsHidden()
-                            .frame(width: 72)
+                                Toggle("", isOn: Binding(
+                                    get: { store.spec.items.indices.contains(index) ? store.spec.items[index].isEquipped : false },
+                                    set: { guard store.spec.items.indices.contains(index) else { return }; store.spec.items[index].isEquipped = $0 }
+                                ))
+                                .labelsHidden()
+                                .frame(width: 72)
 
-                            Button(role: .destructive) {
-                                store.spec.items.remove(at: index)
-                            } label: {
-                                Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                                Button(role: .destructive) {
+                                    guard store.spec.items.indices.contains(index) else { return }
+                                    store.spec.items.remove(at: index)
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                                }
+                                .buttonStyle(.borderless)
+                                .frame(width: 28)
                             }
-                            .buttonStyle(.borderless)
-                            .frame(width: 28)
+                            .padding(.vertical, 2)
                         }
-                        .padding(.vertical, 2)
                     }
                     .onMove { from, to in
                         guard query.isEmpty else { return }

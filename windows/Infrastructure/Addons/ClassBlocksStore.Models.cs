@@ -131,6 +131,7 @@ internal static partial class ClassBlocksStore
 
     public sealed class GroupBlocks
     {
+        public bool GroupSwitch { get; set; } = true;
         public List<string> State { get; } = new();
         public List<GroupAuraEntry> Auras { get; } = new();
         public Dictionary<int, GroupDebuffSlot> Debuffs { get; set; } = new();

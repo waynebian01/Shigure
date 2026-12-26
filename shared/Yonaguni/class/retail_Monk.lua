@@ -144,11 +144,11 @@ Yonaguni.ClassBlocks = {
                 encounterSeconds = false,
             },
             config = {
-                burst = false,
-                minorBurst = false,
-                customMode = false,
-                burstPotion = false,
-                delay = false,
+                burst = true,
+                minorBurst = true,
+                customMode = true,
+                burstPotion = true,
+                delay = true,
             },
             target = {
                 unit = true,
@@ -530,10 +530,10 @@ Yonaguni.ClassBlocks = {
             },
             config = {
                 burst = true,
-                minorBurst = false,
-                customMode = false,
-                burstPotion = false,
-                delay = false,
+                minorBurst = true,
+                customMode = true,
+                burstPotion = true,
+                delay = true,
             },
             target = {
                 unit = true,
@@ -762,7 +762,20 @@ Yonaguni.ClassBlocks = {
         },
         traits = { spent = true, ranks = true },
         group = {
-            state = { "health", "healthMax", "incomingHeals", "healAbsorbs", "role", },
+            groupSwitch = true,
+            state = {
+                health = true,
+                healthMax = true,
+                incomingHeals = true,
+                healAbsorbs = true,
+                role = true,
+                dispelMagic = false,
+                dispelCurse = false,
+                dispelDisease = false,
+                dispelPoison = false,
+                dispelBleed = false,
+                class = false,
+            },
         },
     },
     [3] = {
@@ -909,10 +922,10 @@ Yonaguni.ClassBlocks = {
             },
             config = {
                 burst = true,
-                minorBurst = false,
-                customMode = false,
-                burstPotion = false,
-                delay = false,
+                minorBurst = true,
+                customMode = true,
+                burstPotion = true,
+                delay = true,
             },
             target = {
                 unit = true,

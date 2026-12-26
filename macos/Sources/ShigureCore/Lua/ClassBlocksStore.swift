@@ -99,13 +99,16 @@ public enum ClassBlocksStore {
     }
 
     public struct GroupBlocks: Sendable, Equatable {
+        public var groupSwitch: Bool = true
         public var state: [String] = GroupStateLayout.requiredFields
         public var auras: [GroupAuraEntry] = []
         public var debuffs: [Int: GroupDebuffSlot] = [:]
 
-        public init(state: [String] = GroupStateLayout.requiredFields,
+        public init(groupSwitch: Bool = true,
+                    state: [String] = GroupStateLayout.requiredFields,
                     auras: [GroupAuraEntry] = [],
                     debuffs: [Int: GroupDebuffSlot] = [:]) {
+            self.groupSwitch = groupSwitch
             self.state = state
             self.auras = auras
             self.debuffs = debuffs
@@ -613,10 +616,18 @@ public enum ClassBlocksStore {
     }
 
     static func parseGroup(_ group: LuaTable) -> GroupBlocks {
+        let groupSwitch = group.bool("groupSwitch") ?? true
         var fields: [String] = []
         if let stateTable = group.table("state") {
-            for v in stateTable.ipairs() {
-                if case .string(let s) = v { fields.append(s) }
+            let legacyArray = stateTable.ipairs().compactMap { v -> String? in
+                if case .string(let s) = v { return s }; return nil
+            }
+            if !legacyArray.isEmpty {
+                fields = legacyArray
+            } else {
+                for f in GroupStateLayout.legacyFields where stateTable.bool(f) == true {
+                    fields.append(f)
+                }
             }
         } else {
             for f in GroupStateLayout.legacyFields where (group.number(f) ?? -1) >= 0 {
@@ -676,7 +687,7 @@ public enum ClassBlocksStore {
             }
         }
 
-        return GroupBlocks(state: normalizedState, auras: auras, debuffs: debuffs)
+        return GroupBlocks(groupSwitch: groupSwitch, state: normalizedState, auras: auras, debuffs: debuffs)
     }
 
     private static func readEnabledCount(_ table: LuaTable, key: String) -> Int? {
@@ -1030,8 +1041,13 @@ public enum ClassBlocksStore {
 
     private static func writeGroup(_ sb: inout String, _ group: GroupBlocks) {
         sb += "        group = {\n"
-        let stateFields = GroupStateLayout.ensureCurrentRequired(group.state)
-        sb += "            state = { \(stateFields.map { "\"\(escape($0))\"" }.joined(separator: ", ")) },\n"
+        sb += "            groupSwitch = \(group.groupSwitch ? "true" : "false"),\n"
+        let enabledSet = Set(GroupStateLayout.ensureCurrentRequired(group.state))
+        sb += "            state = {\n"
+        for field in GroupStateLayout.supportedFields {
+            sb += "                \(field) = \(enabledSet.contains(field) ? "true" : "false"),\n"
+        }
+        sb += "            },\n"
         if !group.auras.isEmpty {
             sb += "            aura = {\n"
             for (idx, a) in group.auras.enumerated() {

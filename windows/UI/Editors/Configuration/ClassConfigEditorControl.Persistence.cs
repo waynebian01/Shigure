@@ -612,11 +612,14 @@ public sealed partial class ClassConfigEditorControl
 
         if (!_groupEnabledBox.Checked)
         {
-            _currentSpec.Group = null;
+            if (_currentSpec.Group is { } existingGroup)
+            {
+                existingGroup.GroupSwitch = false;
+            }
             return;
         }
 
-        var group = new ClassBlocksStore.GroupBlocks();
+        var group = new ClassBlocksStore.GroupBlocks { GroupSwitch = true };
         var enabledFields = new Dictionary<string, bool>
         {
             ["health"] = true,

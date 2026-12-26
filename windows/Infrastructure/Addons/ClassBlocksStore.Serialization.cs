@@ -468,12 +468,16 @@ internal static partial class ClassBlocksStore
         if (spec.Group is { } group)
         {
             sb.Append(indent).AppendLine("group = {");
-            sb.Append(indent).Append("    state = {");
-            foreach (var field in GroupStateLayout.EnsureRequired(group.State))
+            sb.Append(indent).Append("    groupSwitch = ")
+                .Append(group.GroupSwitch ? "true" : "false").AppendLine(",");
+            var enabledSet = GroupStateLayout.EnsureRequired(group.State).ToHashSet(StringComparer.Ordinal);
+            sb.Append(indent).AppendLine("    state = {");
+            foreach (var field in GroupStateLayout.SupportedFields)
             {
-                sb.Append(" \"").Append(Escape(field)).Append("\",");
+                sb.Append(indent).Append("        ").Append(field).Append(" = ")
+                    .Append(enabledSet.Contains(field) ? "true" : "false").AppendLine(",");
             }
-            sb.AppendLine(" },");
+            sb.Append(indent).AppendLine("    },");
 
             if (group.Auras.Count > 0)
             {

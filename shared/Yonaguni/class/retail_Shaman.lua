@@ -452,7 +452,20 @@ Yonaguni.ClassBlocks = {
         },
         traits = { spent = true, ranks = true },
         group = {
-            state = { "health", "healthMax", "incomingHeals", "healAbsorbs", "role", "dispelCurse", },
+            groupSwitch = true,
+            state = {
+                health = true,
+                healthMax = true,
+                incomingHeals = true,
+                healAbsorbs = true,
+                role = true,
+                dispelMagic = false,
+                dispelCurse = true,
+                dispelDisease = false,
+                dispelPoison = false,
+                dispelBleed = false,
+                class = false,
+            },
         },
         nameplates = {
             threat = false,
@@ -992,10 +1005,10 @@ Yonaguni.ClassBlocks = {
                 encounterSeconds = false,
             },
             config = {
-                burst = false,
-                minorBurst = false,
-                customMode = false,
-                burstPotion = false,
+                burst = true,
+                minorBurst = true,
+                customMode = true,
+                burstPotion = true,
                 delay = true,
             },
             target = {
@@ -1276,7 +1289,20 @@ Yonaguni.ClassBlocks = {
         },
         traits = { spent = true, ranks = true },
         group = {
-            state = { "health", "healthMax", "incomingHeals", "healAbsorbs", "role", "dispelMagic", "dispelCurse", "dispelDisease", "dispelPoison", "dispelBleed", },
+            groupSwitch = true,
+            state = {
+                health = true,
+                healthMax = true,
+                incomingHeals = true,
+                healAbsorbs = true,
+                role = true,
+                dispelMagic = true,
+                dispelCurse = true,
+                dispelDisease = true,
+                dispelPoison = true,
+                dispelBleed = true,
+                class = false,
+            },
             aura = {
                 { name = "激流", spellId = 61295, },
                 { name = "大地之盾", spellIds = { 974, 383648 }, },

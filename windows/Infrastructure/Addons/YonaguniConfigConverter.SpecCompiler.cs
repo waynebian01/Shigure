@@ -562,7 +562,7 @@ internal static partial class YonaguniConfigConverter
         bool rejectPixelOverflow,
         bool isForever)
     {
-        if (spec.GetTable("group") is not { } group)
+        if (spec.GetTable("group") is not { } group || group.GetBool("groupSwitch") == false)
         {
             return;
         }

@@ -1121,7 +1121,7 @@ public sealed partial class ClassConfigEditorControl : UserControl
                 badges[$"page:{PageTimeline}"] = ("开", true);
             }
 
-            var groupEnabled = _editorTabIndex == PageGroup ? _groupEnabledBox.Checked : spec.Group is not null;
+            var groupEnabled = _editorTabIndex == PageGroup ? _groupEnabledBox.Checked : spec.Group?.GroupSwitch == true;
             if (groupEnabled)
             {
                 var auraCount = _editorTabIndex == PageGroup

@@ -851,6 +851,7 @@ end
 
 local function LoadGroupBlocks(self, group, blocks)
     if type(group) ~= "table" then return end
+    if group.groupSwitch == false then return end
     blocks.groups = {
         start = 0,
         num = 0,
@@ -858,9 +859,18 @@ local function LoadGroupBlocks(self, group, blocks)
         debuffs = {},
     }
     local groups = blocks.groups
-    local stateFields = group.state
-    if type(stateFields) ~= "table" then
-        stateFields = {}
+    local stateFields = {}
+    if type(group.state) == "table" then
+        if #group.state > 0 then
+            stateFields = group.state
+        else
+            for _, field in ipairs(LEGACY_GROUP_STATE_ORDER) do
+                if group.state[field] == true then
+                    stateFields[#stateFields + 1] = field
+                end
+            end
+        end
+    else
         for _, field in ipairs(LEGACY_GROUP_STATE_ORDER) do
             local configured = tonumber(group[field])
             if configured and configured >= 0 then stateFields[#stateFields + 1] = field end

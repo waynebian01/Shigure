@@ -416,7 +416,7 @@ struct ConfigTreeSidebar: View {
     }
 
     private var groupBadge: TreeBadge? {
-        guard let g = configStore.spec.group else { return nil }
+        guard let g = configStore.spec.group, g.groupSwitch else { return nil }
         let text = g.auras.isEmpty ? String(localized: "开") : String(localized: "开·\(g.auras.count)")
         return TreeBadge(text: text, accent: true)
     }

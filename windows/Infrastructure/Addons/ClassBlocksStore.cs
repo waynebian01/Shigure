@@ -358,7 +358,10 @@ internal static partial class ClassBlocksStore
 
         if (spec.GetTable("group") is { } group)
         {
-            var groupBlocks = new GroupBlocks();
+            var groupBlocks = new GroupBlocks
+            {
+                GroupSwitch = group.GetBool("groupSwitch") ?? true
+            };
             groupBlocks.State.AddRange(GroupStateLayout.Read(group));
             groupBlocks.Debuffs = GroupStateLayout.ReadDebuffs(group);
 

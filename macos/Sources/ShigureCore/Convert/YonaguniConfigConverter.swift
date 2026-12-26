@@ -840,6 +840,7 @@ public enum YonaguniConfigConverter {
     ) throws {
         guard let group = spec.table("group") else { return }
         let parsed = ClassBlocksStore.parseGroup(group)
+        guard parsed.groupSwitch else { return }
         var groupJson = JSONObject()
         groupJson["start"] = .int(0)
         groupJson["row"] = .string(MainPixelLayout.groupRowName)

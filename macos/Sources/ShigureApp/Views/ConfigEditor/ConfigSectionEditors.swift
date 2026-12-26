@@ -1265,13 +1265,25 @@ struct GroupEditor: View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
                 Toggle("启用 40 人队伍扫描（Row 1 独立队伍行）", isOn: Binding(
-                    get: { store.spec.group != nil },
-                    set: { store.spec.group = $0 ? ClassBlocksStore.GroupBlocks() : nil }
+                    get: { store.spec.group?.groupSwitch ?? false },
+                    set: { on in
+                        if var g = store.spec.group {
+                            g.groupSwitch = on
+                            store.spec.group = g
+                        } else if on {
+                            store.spec.group = ClassBlocksStore.GroupBlocks(groupSwitch: true)
+                        }
+                    }
                 ))
                 .toggleStyle(.switch)
                 Spacer()
                 if let group = store.spec.group {
-                    StatusPill(String(localized: "字段 \(group.state.count) · 光环 \(group.auras.count)"), tone: .accent)
+                    StatusPill(
+                        group.groupSwitch
+                            ? String(localized: "字段 \(group.state.count) · 光环 \(group.auras.count)")
+                            : String(localized: "已关闭"),
+                        tone: group.groupSwitch ? .accent : .neutral
+                    )
                 }
             }
             .padding(.horizontal, 14)

@@ -145,10 +145,10 @@ Yonaguni.ClassBlocks = {
             },
             config = {
                 burst = true,
-                minorBurst = false,
-                customMode = false,
-                burstPotion = false,
-                delay = false,
+                minorBurst = true,
+                customMode = true,
+                burstPotion = true,
+                delay = true,
             },
             target = {
                 unit = true,
@@ -538,10 +538,10 @@ Yonaguni.ClassBlocks = {
             },
             config = {
                 burst = true,
-                minorBurst = false,
-                customMode = false,
+                minorBurst = true,
+                customMode = true,
                 burstPotion = true,
-                delay = false,
+                delay = true,
             },
             target = {
                 unit = true,
@@ -945,11 +945,11 @@ Yonaguni.ClassBlocks = {
                 encounterSeconds = false,
             },
             config = {
-                burst = false,
-                minorBurst = false,
-                customMode = false,
-                burstPotion = false,
-                delay = false,
+                burst = true,
+                minorBurst = true,
+                customMode = true,
+                burstPotion = true,
+                delay = true,
             },
             target = {
                 unit = true,

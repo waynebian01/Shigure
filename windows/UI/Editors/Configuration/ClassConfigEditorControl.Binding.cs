@@ -775,7 +775,7 @@ public sealed partial class ClassConfigEditorControl
         _groupAurasGrid.Rows.Clear();
         if (_currentSpec?.Group is { } group)
         {
-            _groupEnabledBox.Checked = true;
+            _groupEnabledBox.Checked = group.GroupSwitch;
             _groupHasHealthBox.Checked = true;
             _groupHasRoleBox.Checked = true;
             foreach (var (field, box) in _groupDispelBoxes)

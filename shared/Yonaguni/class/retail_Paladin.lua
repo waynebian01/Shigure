@@ -146,9 +146,9 @@ Yonaguni.ClassBlocks = {
             },
             config = {
                 burst = true,
-                minorBurst = false,
-                customMode = false,
-                burstPotion = false,
+                minorBurst = true,
+                customMode = true,
+                burstPotion = true,
                 delay = true,
             },
             target = {
@@ -417,7 +417,20 @@ Yonaguni.ClassBlocks = {
         },
         traits = { spent = true, ranks = true },
         group = {
-            state = { "health", "healthMax", "incomingHeals", "healAbsorbs", "role", "dispelMagic", "dispelCurse", "dispelDisease", "dispelPoison", "dispelBleed", "class", },
+            groupSwitch = true,
+            state = {
+                health = true,
+                healthMax = true,
+                incomingHeals = true,
+                healAbsorbs = true,
+                role = true,
+                dispelMagic = true,
+                dispelCurse = true,
+                dispelDisease = true,
+                dispelPoison = true,
+                dispelBleed = true,
+                class = true,
+            },
             aura = {
                 { name = "圣光道标", spellIds = { 53563, 156910, 1244893 }, },
                 { name = "永恒之火", spellId = 156322, },
@@ -839,7 +852,20 @@ Yonaguni.ClassBlocks = {
         },
         traits = { spent = true, ranks = true },
         group = {
-            state = { "health", "healthMax", "incomingHeals", "healAbsorbs", "role", },
+            groupSwitch = true,
+            state = {
+                health = true,
+                healthMax = true,
+                incomingHeals = true,
+                healAbsorbs = true,
+                role = true,
+                dispelMagic = false,
+                dispelCurse = false,
+                dispelDisease = false,
+                dispelPoison = false,
+                dispelBleed = false,
+                class = false,
+            },
         },
         nameplates = {
             threat = true,
@@ -992,7 +1018,7 @@ Yonaguni.ClassBlocks = {
                 burst = true,
                 minorBurst = true,
                 customMode = true,
-                burstPotion = false,
+                burstPotion = true,
                 delay = true,
             },
             target = {
@@ -1224,7 +1250,20 @@ Yonaguni.ClassBlocks = {
         },
         traits = { spent = true, ranks = true },
         group = {
-            state = { "health", "healthMax", "incomingHeals", "healAbsorbs", "role", },
+            groupSwitch = true,
+            state = {
+                health = true,
+                healthMax = true,
+                incomingHeals = true,
+                healAbsorbs = true,
+                role = true,
+                dispelMagic = false,
+                dispelCurse = false,
+                dispelDisease = false,
+                dispelPoison = false,
+                dispelBleed = false,
+                class = false,
+            },
         },
         nameplates = {
         },

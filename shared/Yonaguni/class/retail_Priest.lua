@@ -144,10 +144,10 @@ Yonaguni.ClassBlocks = {
                 encounterSeconds = false,
             },
             config = {
-                burst = false,
-                minorBurst = false,
-                customMode = false,
-                burstPotion = false,
+                burst = true,
+                minorBurst = true,
+                customMode = true,
+                burstPotion = true,
                 delay = true,
             },
             target = {
@@ -428,7 +428,20 @@ Yonaguni.ClassBlocks = {
         },
         traits = { spent = true, ranks = true },
         group = {
-            state = { "health", "healthMax", "incomingHeals", "healAbsorbs", "role", "dispelMagic", "dispelCurse", "dispelDisease", "dispelPoison", "dispelBleed", "class", },
+            groupSwitch = true,
+            state = {
+                health = true,
+                healthMax = true,
+                incomingHeals = true,
+                healAbsorbs = true,
+                role = true,
+                dispelMagic = true,
+                dispelCurse = true,
+                dispelDisease = true,
+                dispelPoison = true,
+                dispelBleed = true,
+                class = true,
+            },
             aura = {
                 { name = "救赎", spellId = 194384, },
                 { name = "真言术：盾", spellIds = { 17, 1253593 }, },
@@ -587,9 +600,9 @@ Yonaguni.ClassBlocks = {
             },
             config = {
                 burst = true,
-                minorBurst = false,
-                customMode = false,
-                burstPotion = false,
+                minorBurst = true,
+                customMode = true,
+                burstPotion = true,
                 delay = true,
             },
             target = {
@@ -860,7 +873,20 @@ Yonaguni.ClassBlocks = {
         },
         traits = { spent = true, ranks = true },
         group = {
-            state = { "health", "healthMax", "incomingHeals", "healAbsorbs", "role", "dispelMagic", "dispelCurse", "dispelDisease", "dispelPoison", "dispelBleed", },
+            groupSwitch = true,
+            state = {
+                health = true,
+                healthMax = true,
+                incomingHeals = true,
+                healAbsorbs = true,
+                role = true,
+                dispelMagic = true,
+                dispelCurse = true,
+                dispelDisease = true,
+                dispelPoison = true,
+                dispelBleed = true,
+                class = false,
+            },
             aura = {
                 { name = "恢复", spellId = 139, },
                 { name = "愈合祷言", spellId = 41635, },
@@ -1017,8 +1043,8 @@ Yonaguni.ClassBlocks = {
                 burst = true,
                 minorBurst = true,
                 customMode = true,
-                burstPotion = false,
-                delay = false,
+                burstPotion = true,
+                delay = true,
             },
             target = {
                 unit = true,

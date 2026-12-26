@@ -29,12 +29,18 @@ internal static class GroupStateLayout
     public static bool IsHealthRowField(string field)
         => HealthFields.Contains(field, StringComparer.Ordinal);
 
-    // 显式 state 优先；旧配置只在缺少 state 时迁移。启用 group 后 4 项生命字段与职责始终启用。
+    // 显式 state 优先（支持英文布尔表与旧数组格式）；旧配置只在缺少 state 时迁移。启用 group 后 4 项生命字段与职责始终启用。
     public static List<string> Read(TableValue group)
     {
         if (group.GetTable("state") is { } states)
         {
-            return EnsureRequired(states.IPairs().OfType<StringValue>().Select(value => value.Value));
+            var legacyArray = states.IPairs().OfType<StringValue>().Select(value => value.Value).ToList();
+            if (legacyArray.Count > 0)
+            {
+                return EnsureRequired(legacyArray);
+            }
+
+            return EnsureRequired(LegacyFields.Where(field => states.GetBool(field) == true));
         }
 
         return EnsureRequired(LegacyFields.Where(field => group.GetNumber(field) is >= 0));

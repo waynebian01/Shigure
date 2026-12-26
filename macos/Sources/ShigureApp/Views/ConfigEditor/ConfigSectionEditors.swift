@@ -1,66 +1,86 @@
 import SwiftUI
 import ShigureCore
 
-// MARK: - 1. 状态字段编辑器
+// MARK: - 1. 状态字段编辑器（复选框列表，界面保持中文，Lua 端写入英文布尔表）
 
 struct StatesEditor: View {
     @Bindable var store: ConfigEditorStore
     let category: String
-    @State private var selection: String?
 
-    /// 界面可见列表：无限服下过滤掉底层协议占位的「专精」字段。
-    private var visibleNames: [String] {
-        let raw = store.spec.categorizedStates[category] ?? []
-        return raw.filter { !store.isHiddenStateInUI($0) }
+    private var enabledSet: Set<String> {
+        Set(store.spec.categorizedStates[category] ?? [])
+    }
+
+    private var availableFields: [String] {
+        var result = ClassStateCatalog.names(in: category, version: store.loadedVersion)
+        if category == ClassStateCatalog.categoryState {
+            for fixed in ["锚点", "职业", "专精"] where enabledSet.contains(fixed) || !store.isHiddenStateInUI(fixed) {
+                if !result.contains(fixed) {
+                    result.insert(fixed, at: 0)
+                }
+            }
+        }
+        return result.filter { !store.isHiddenStateInUI($0) }
+    }
+
+    private var enabledVisibleCount: Int {
+        availableFields.filter { enabledSet.contains($0) }.count
     }
 
     private func isFixed(_ name: String) -> Bool {
-        store.visibleFixedStateNames.contains(name)
+        category == ClassStateCatalog.categoryState && store.visibleFixedStateNames.contains(name)
     }
 
     var body: some View {
         VStack(spacing: 0) {
             if store.spec.nestedStates {
-                let names = visibleNames
-                if names.isEmpty {
-                    ContentUnavailableView(
-                        "当前分类暂无状态字段",
-                        systemImage: "waveform.path.ecg",
-                        description: Text("点击下方「添加字段」从目录选择要监控的状态。")
+                HStack(spacing: 10) {
+                    StatusPill(
+                        String(localized: "已启用 \(enabledVisibleCount) / \(availableFields.count) 项"),
+                        tone: enabledVisibleCount > 0 ? .accent : .neutral
                     )
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    List(selection: $selection) {
-                        ForEach(names, id: \.self) { name in
-                            let fixed = isFixed(name)
-                            HStack(spacing: 8) {
+                    Spacer()
+                    Button("全选") { setAll(true) }.controlSize(.small)
+                    Button("全部取消") { setAll(false) }.controlSize(.small)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                Divider()
+
+                TableColumnHeaderBar(horizontalPadding: 16) {
+                    HStack(spacing: 8) {
+                        Text("启用").frame(width: 48)
+                        Text("字段").frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
+                        Text("Lua 键").frame(width: 180, alignment: .leading)
+                    }
+                }
+                Divider()
+
+                List {
+                    ForEach(availableFields, id: \.self) { name in
+                        let fixed = isFixed(name)
+                        HStack(spacing: 8) {
+                            Toggle("", isOn: toggleBinding(name))
+                                .labelsHidden()
+                                .disabled(fixed)
+                                .frame(width: 48)
+                            HStack(spacing: 6) {
                                 Text(name)
+                                    .font(.callout)
                                 if fixed {
                                     StatusPill(String(localized: "固定"), tone: .neutral)
                                 }
-                                if !fixed && !ClassStateCatalog.isInCategory(name: name, category: category, isForever: store.isForever) {
-                                    StatusPill(String(localized: "不在当前版本目录中"), tone: .warning)
-                                }
-                                Spacer()
-                                if !fixed {
-                                    Button(role: .destructive) { remove(name) } label: {
-                                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
-                                    }
-                                    .buttonStyle(.borderless)
-                                    .help("移除此字段")
-                                }
                             }
-                            .padding(.vertical, 2)
-                            .tag(name)
+                            .frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
+                            Text(ClassStateCatalog.luaFieldKey(category: category, name: name) ?? "-")
+                                .font(.caption.monospaced())
+                                .foregroundStyle(.secondary)
+                                .frame(width: 180, alignment: .leading)
                         }
-                        .onMove { from, to in
-                            var list = names
-                            list.move(fromOffsets: from, toOffset: to)
-                            writeVisibleStates(list)
-                        }
+                        .padding(.vertical, 2)
                     }
-                    .listStyle(.inset(alternatesRowBackgrounds: true))
                 }
+                .listStyle(.inset(alternatesRowBackgrounds: true))
             } else {
                 let flat = store.spec.flatStates.filter { !store.isHiddenStateInUI($0) }
                 List {
@@ -72,72 +92,57 @@ struct StatesEditor: View {
             }
 
             Divider()
-            HStack(spacing: 8) {
-                Menu {
-                    ForEach(store.availableStateNames(category: category), id: \.self) { name in
-                        Button(name) { add(name) }
-                    }
-                } label: {
-                    Label("添加字段", systemImage: "plus")
-                }
-                .disabled(store.availableStateNames(category: category).isEmpty)
-
-                ControlGroup {
-                    Button { move(-1) } label: { Image(systemName: "arrow.up") }
-                        .disabled(selection == nil || selection.map(isFixed) == true)
-                        .help("上移选中项")
-                    Button { move(1) } label: { Image(systemName: "arrow.down") }
-                        .disabled(selection == nil || selection.map(isFixed) == true)
-                        .help("下移选中项")
-                }
-                .frame(width: 68)
-
-                Spacer()
+            HStack {
                 Text(store.isForever
-                     ? "锚点/职业为固定字段；拖动行可排序"
-                     : "锚点/职业/专精为固定字段；拖动行可排序")
+                     ? "锚点/职业为固定字段；勾选状态将作为英文布尔表写入 Lua。"
+                     : "锚点/职业/专精为固定字段；勾选状态将作为英文布尔表写入 Lua。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                Spacer()
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
         }
-        .onChange(of: category) { _, _ in selection = nil }
     }
 
-    private func writeVisibleStates(_ visible: [String]) {
-        if category == ClassStateCatalog.categoryState {
-            // 始终把协议固定头部（锚点 / 职业 / 专精）锁定在前三位，保证像素协议偏移不被打乱。
-            let existing = store.spec.categorizedStates[category] ?? []
-            let preservedPrefix = ["锚点", "职业", "专精"].filter { existing.contains($0) }
-            let editable = visible.filter { !ConfigEditorStore.fixedStateNames.contains($0) }
-            store.spec.categorizedStates[category] = preservedPrefix + editable
-        } else {
-            store.spec.categorizedStates[category] = visible
+    private func toggleBinding(_ name: String) -> Binding<Bool> {
+        Binding(
+            get: { enabledSet.contains(name) },
+            set: { isOn in
+                guard !isFixed(name) else { return }
+                var next = enabledSet
+                if isOn {
+                    next.insert(name)
+                } else {
+                    next.remove(name)
+                }
+                writeCanonicalStates(next)
+            }
+        )
+    }
+
+    private func setAll(_ enabled: Bool) {
+        var next = enabledSet
+        for name in availableFields where !isFixed(name) {
+            if enabled {
+                next.insert(name)
+            } else {
+                next.remove(name)
+            }
         }
+        writeCanonicalStates(next)
     }
 
-    private func add(_ name: String) {
-        var list = visibleNames
-        if !list.contains(name) { list.append(name) }
-        writeVisibleStates(list)
-    }
-
-    private func remove(_ name: String) {
-        let list = visibleNames.filter { $0 != name }
-        writeVisibleStates(list)
-        if selection == name { selection = nil }
-    }
-
-    private func move(_ delta: Int) {
-        guard let selection, !isFixed(selection) else { return }
-        var list = visibleNames
-        guard let i = list.firstIndex(of: selection) else { return }
-        let j = i + delta
-        guard list.indices.contains(j), !isFixed(list[j]) else { return }
-        list.swapAt(i, j)
-        writeVisibleStates(list)
+    private func writeCanonicalStates(_ enabled: Set<String>) {
+        var ordered = ClassStateCatalog.orderedNames(in: category).filter { enabled.contains($0) }
+        if category == ClassStateCatalog.categoryState {
+            let existing = store.spec.categorizedStates[category] ?? []
+            let preservedPrefix = ["锚点", "职业", "专精"].filter { existing.contains($0) || enabled.contains($0) }
+            let rest = ordered.filter { !ConfigEditorStore.fixedStateNames.contains($0) }
+            ordered = preservedPrefix + rest
+        }
+        store.spec.categorizedStates[category] = ordered
     }
 }
 

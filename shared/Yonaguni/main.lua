@@ -124,8 +124,314 @@ end
 
 -- states 支持分类表：状态/特殊/能量/区域/配置开关/目标/焦点/鼠标/宠物/首领1-5
 -- blocks.state 键：基础分类用名称本身；单位分类用 分类..名称（如 目标生命值）
+local STATE_CATEGORY_MAP = {
+    { en = "state", zh = "状态" },
+    { en = "special", zh = "特殊" },
+    { en = "resource", zh = "能量" },
+    { en = "region", zh = "区域" },
+    { en = "config", zh = "配置开关" },
+    { en = "target", zh = "目标" },
+    { en = "focus", zh = "焦点" },
+    { en = "mouseover", zh = "鼠标" },
+    { en = "pet", zh = "宠物" },
+    { en = "boss1", zh = "首领1" },
+    { en = "boss2", zh = "首领2" },
+    { en = "boss3", zh = "首领3" },
+    { en = "boss4", zh = "首领4" },
+    { en = "boss5", zh = "首领5" },
+}
+
+local BOSS_STATE_FIELDS = {
+    { en = "attackable", zh = "可攻击" },
+    { en = "assistable", zh = "可协助" },
+    { en = "alive", zh = "存活" },
+    { en = "creatureType", zh = "生物类型" },
+    { en = "dispelType", zh = "驱散类型" },
+    { en = "health", zh = "生命值" },
+    { en = "healthCurrent", zh = "当前生命值" },
+    { en = "healthMax", zh = "最大生命值" },
+    { en = "incomingHeals", zh = "治疗预估" },
+    { en = "healAbsorbs", zh = "治疗吸收" },
+    { en = "power", zh = "能量值" },
+    { en = "distance", zh = "距离" },
+    { en = "castSpell", zh = "施法技能" },
+    { en = "castRemaining", zh = "施法(倒计时)" },
+    { en = "castElapsed", zh = "施法(正计时)" },
+    { en = "castInterruptible", zh = "施法可打断" },
+    { en = "channeling", zh = "引导" },
+    { en = "channelInterruptible", zh = "引导可打断" },
+}
+
+local STATE_FIELD_ORDER = {
+    state = {
+        { en = "anchor", zh = "锚点" },
+        { en = "class", zh = "职业" },
+        { en = "spec", zh = "专精" },
+        { en = "level", zh = "等级" },
+        { en = "dead", zh = "死亡" },
+        { en = "mounted", zh = "骑乘" },
+        { en = "chatting", zh = "聊天输入" },
+        { en = "drinking", zh = "饮水" },
+        { en = "mounting", zh = "上马读条" },
+        { en = "combatTime", zh = "战斗时间" },
+        { en = "moving", zh = "移动" },
+        { en = "health", zh = "生命值" },
+        { en = "healthCurrent", zh = "当前生命值" },
+        { en = "healthMax", zh = "最大生命值" },
+        { en = "incomingHeals", zh = "治疗预估" },
+        { en = "healAbsorbs", zh = "治疗吸收" },
+        { en = "assistedCombat", zh = "一键辅助" },
+        { en = "insertSpell", zh = "插入法术" },
+        { en = "insertItem", zh = "插入物品" },
+        { en = "partyType", zh = "队伍类型" },
+        { en = "partySize", zh = "队伍人数" },
+        { en = "heroTalent", zh = "英雄天赋" },
+        { en = "castTarget", zh = "施法目标" },
+        { en = "castSpell", zh = "施法技能" },
+        { en = "spellRank", zh = "技能等级" },
+        { en = "castElapsed", zh = "施法(正计时)" },
+        { en = "castRemaining", zh = "施法(倒计时)" },
+        { en = "channeling", zh = "引导" },
+        { en = "empowering", zh = "蓄力" },
+        { en = "empowerStage", zh = "蓄力层数" },
+        { en = "lastSpell", zh = "上个技能" },
+        { en = "gcd", zh = "公共冷却" },
+        { en = "gcdMax", zh = "公共冷却max" },
+        { en = "autoShot", zh = "自动射击" },
+        { en = "autoAttack", zh = "自动攻击" },
+        { en = "mainHandSwing", zh = "主手攻击剩余时间" },
+        { en = "offHandSwing", zh = "副手攻击剩余时间" },
+        { en = "autoShotSwing", zh = "自动射击剩余时间" },
+        { en = "dispelMagic", zh = "魔法" },
+        { en = "dispelCurse", zh = "诅咒" },
+        { en = "dispelDisease", zh = "疾病" },
+        { en = "dispelPoison", zh = "中毒" },
+        { en = "dispelBleed", zh = "流血" },
+    },
+    special = {
+        { en = "timer", zh = "计时器" },
+        { en = "loopTimer", zh = "循环计时器" },
+        { en = "combatTimerSeconds", zh = "战斗计时(秒)" },
+        { en = "combatTimerMinutes", zh = "战斗计时(分)" },
+        { en = "countdown", zh = "倒数" },
+        { en = "mainHandEnchant", zh = "主手临时附魔" },
+        { en = "offHandEnchant", zh = "副手临时附魔" },
+        { en = "stagger", zh = "酒池" },
+        { en = "runes", zh = "符文" },
+        { en = "stance", zh = "姿态" },
+        { en = "forbearance", zh = "自律" },
+        { en = "horsemenCount", zh = "天启骑士数量" },
+        { en = "hawkCount", zh = "雄鹰数量" },
+        { en = "hawkTime", zh = "雄鹰时间" },
+        { en = "behindTarget", zh = "在背后" },
+        { en = "heroicStrike", zh = "英勇打击" },
+        { en = "reaversGlaive", zh = "收割者战刃" },
+        { en = "boilingPoint", zh = "沸点" },
+        { en = "improvedGarrote", zh = "强化锁喉" },
+        { en = "hiddenBlade", zh = "隐秘之刃" },
+        { en = "surgingTotem", zh = "风暴涌流图腾" },
+        { en = "surgingTotemCount", zh = "风暴涌流图腾数量" },
+        { en = "healingStreamTotem", zh = "治疗之泉图腾" },
+        { en = "healingStreamTotemCount", zh = "治疗之泉图腾数量" },
+    },
+    config = {
+        { en = "burst", zh = "爆发开关" },
+        { en = "minorBurst", zh = "次要爆发" },
+        { en = "customMode", zh = "自定义模式" },
+        { en = "burstPotion", zh = "爆发药水开关" },
+        { en = "delay", zh = "延迟" },
+    },
+    resource = {
+        { en = "mana", zh = "法力值" },
+        { en = "manaCurrent", zh = "当前法力值" },
+        { en = "manaMax", zh = "最大法力值" },
+        { en = "rage", zh = "怒气值" },
+        { en = "focus", zh = "集中值" },
+        { en = "energy", zh = "能量值" },
+        { en = "runes", zh = "符文" },
+        { en = "runicPower", zh = "符文能量" },
+        { en = "astralPower", zh = "星界能量" },
+        { en = "maelstrom", zh = "漩涡值" },
+        { en = "insanity", zh = "狂乱值" },
+        { en = "arcaneCharges", zh = "奥术充能" },
+        { en = "fury", zh = "恶魔之怒" },
+        { en = "pain", zh = "痛苦值" },
+        { en = "comboPoints", zh = "连击点" },
+        { en = "holyPower", zh = "神圣能量" },
+        { en = "essence", zh = "精华能量" },
+        { en = "soulShards", zh = "灵魂碎片" },
+        { en = "chi", zh = "真气" },
+        { en = "empowers", zh = "增压层数" },
+        { en = "manaBaseRegen", zh = "法力值基础恢复" },
+        { en = "manaCastRegen", zh = "法力值施法恢复" },
+        { en = "rageBaseRegen", zh = "怒气值基础恢复" },
+        { en = "rageCastRegen", zh = "怒气值施法恢复" },
+        { en = "focusBaseRegen", zh = "集中值基础恢复" },
+        { en = "focusCastRegen", zh = "集中值施法恢复" },
+        { en = "energyBaseRegen", zh = "能量值基础恢复" },
+        { en = "energyCastRegen", zh = "能量值施法恢复" },
+        { en = "runesBaseRegen", zh = "符文基础恢复" },
+        { en = "runesCastRegen", zh = "符文施法恢复" },
+        { en = "runicPowerBaseRegen", zh = "符文能量基础恢复" },
+        { en = "runicPowerCastRegen", zh = "符文能量施法恢复" },
+        { en = "astralPowerBaseRegen", zh = "星界能量基础恢复" },
+        { en = "astralPowerCastRegen", zh = "星界能量施法恢复" },
+        { en = "maelstromBaseRegen", zh = "漩涡值基础恢复" },
+        { en = "maelstromCastRegen", zh = "漩涡值施法恢复" },
+        { en = "insanityBaseRegen", zh = "狂乱值基础恢复" },
+        { en = "insanityCastRegen", zh = "狂乱值施法恢复" },
+        { en = "arcaneChargesBaseRegen", zh = "奥术充能基础恢复" },
+        { en = "arcaneChargesCastRegen", zh = "奥术充能施法恢复" },
+        { en = "furyBaseRegen", zh = "恶魔之怒基础恢复" },
+        { en = "furyCastRegen", zh = "恶魔之怒施法恢复" },
+        { en = "painBaseRegen", zh = "痛苦值基础恢复" },
+        { en = "painCastRegen", zh = "痛苦值施法恢复" },
+        { en = "comboPointsBaseRegen", zh = "连击点基础恢复" },
+        { en = "comboPointsCastRegen", zh = "连击点施法恢复" },
+        { en = "holyPowerBaseRegen", zh = "神圣能量基础恢复" },
+        { en = "holyPowerCastRegen", zh = "神圣能量施法恢复" },
+        { en = "essenceBaseRegen", zh = "精华能量基础恢复" },
+        { en = "essenceCastRegen", zh = "精华能量施法恢复" },
+        { en = "soulShardsBaseRegen", zh = "灵魂碎片基础恢复" },
+        { en = "soulShardsCastRegen", zh = "灵魂碎片施法恢复" },
+        { en = "chiBaseRegen", zh = "真气基础恢复" },
+        { en = "chiCastRegen", zh = "真气施法恢复" },
+    },
+    region = {
+        { en = "map", zh = "地图" },
+        { en = "dungeon", zh = "地下城" },
+        { en = "raid", zh = "团队副本" },
+        { en = "bossEncounter", zh = "首领战" },
+        { en = "encounterDifficulty", zh = "首领战难度" },
+        { en = "instanceDifficulty", zh = "副本难度" },
+        { en = "mythicPlusLevel", zh = "大秘境层数" },
+        { en = "mythicPlusMinutes", zh = "大秘境时间(分)" },
+        { en = "mythicPlusSeconds", zh = "大秘境时间(秒)" },
+        { en = "encounterMinutes", zh = "首领战时间(分)" },
+        { en = "encounterSeconds", zh = "首领战时间(秒)" },
+    },
+    target = {
+        { en = "unit", zh = "单位" },
+        { en = "targetUnit", zh = "的目标单位" },
+        { en = "attackable", zh = "可攻击" },
+        { en = "assistable", zh = "可协助" },
+        { en = "alive", zh = "存活" },
+        { en = "creatureType", zh = "生物类型" },
+        { en = "dispelType", zh = "驱散类型" },
+        { en = "health", zh = "生命值" },
+        { en = "healthCurrent", zh = "当前生命值" },
+        { en = "healthMax", zh = "最大生命值" },
+        { en = "incomingHeals", zh = "治疗预估" },
+        { en = "healAbsorbs", zh = "治疗吸收" },
+        { en = "power", zh = "能量值" },
+        { en = "distance", zh = "距离" },
+        { en = "castSpell", zh = "施法技能" },
+        { en = "npcId", zh = "NPCID" },
+        { en = "castRemaining", zh = "施法(倒计时)" },
+        { en = "castElapsed", zh = "施法(正计时)" },
+        { en = "castInterruptible", zh = "施法可打断" },
+        { en = "channeling", zh = "引导" },
+        { en = "channelInterruptible", zh = "引导可打断" },
+    },
+    focus = {
+        { en = "unit", zh = "单位" },
+        { en = "attackable", zh = "可攻击" },
+        { en = "assistable", zh = "可协助" },
+        { en = "alive", zh = "存活" },
+        { en = "creatureType", zh = "生物类型" },
+        { en = "dispelType", zh = "驱散类型" },
+        { en = "health", zh = "生命值" },
+        { en = "healthCurrent", zh = "当前生命值" },
+        { en = "healthMax", zh = "最大生命值" },
+        { en = "incomingHeals", zh = "治疗预估" },
+        { en = "healAbsorbs", zh = "治疗吸收" },
+        { en = "power", zh = "能量值" },
+        { en = "distance", zh = "距离" },
+        { en = "castSpell", zh = "施法技能" },
+        { en = "castRemaining", zh = "施法(倒计时)" },
+        { en = "castElapsed", zh = "施法(正计时)" },
+        { en = "castInterruptible", zh = "施法可打断" },
+        { en = "channeling", zh = "引导" },
+        { en = "channelInterruptible", zh = "引导可打断" },
+    },
+    mouseover = {
+        { en = "unit", zh = "单位" },
+        { en = "attackable", zh = "可攻击" },
+        { en = "assistable", zh = "可协助" },
+        { en = "alive", zh = "存活" },
+        { en = "creatureType", zh = "生物类型" },
+        { en = "dispelType", zh = "驱散类型" },
+        { en = "health", zh = "生命值" },
+        { en = "healthCurrent", zh = "当前生命值" },
+        { en = "healthMax", zh = "最大生命值" },
+        { en = "incomingHeals", zh = "治疗预估" },
+        { en = "healAbsorbs", zh = "治疗吸收" },
+        { en = "power", zh = "能量值" },
+        { en = "distance", zh = "距离" },
+        { en = "castRemaining", zh = "施法(倒计时)" },
+        { en = "castElapsed", zh = "施法(正计时)" },
+        { en = "castInterruptible", zh = "施法可打断" },
+        { en = "channeling", zh = "引导" },
+        { en = "channelInterruptible", zh = "引导可打断" },
+    },
+    pet = {
+        { en = "exists", zh = "存在" },
+        { en = "health", zh = "生命值" },
+        { en = "healthCurrent", zh = "当前生命值" },
+        { en = "healthMax", zh = "最大生命值" },
+        { en = "incomingHeals", zh = "治疗预估" },
+        { en = "healAbsorbs", zh = "治疗吸收" },
+        { en = "power", zh = "能量值" },
+    },
+    boss1 = BOSS_STATE_FIELDS,
+    boss2 = BOSS_STATE_FIELDS,
+    boss3 = BOSS_STATE_FIELDS,
+    boss4 = BOSS_STATE_FIELDS,
+    boss5 = BOSS_STATE_FIELDS,
+}
+
+local function AppendStateEntry(self, blocks, category, name, index)
+    local stateName = name == "难度" and "首领战难度" or name
+    local key = BARE_KEY_CATEGORIES[category] and stateName or (category .. stateName)
+    blocks.state[key] = index
+    local rgbState = ((name == "当前生命值" or name == "最大生命值" or name == "治疗预估" or name == "治疗吸收")
+        and (category == "状态" or category == "目标" or category == "焦点" or category == "鼠标" or category == "宠物" or category:match("^首领[1-5]$")))
+        or (self.isForever and (name == "当前法力值" or name == "最大法力值") and category == "能量")
+        or (category == "特殊" and (name == "主手临时附魔" or name == "副手临时附魔"))
+        or (category == "能量" and (name:match("基础恢复$") or name:match("施法恢复$")))
+        or (self.isForever and name == "NPCID" and category == "目标")
+        or ((name == "地图" or name == "首领战") and category == "区域")
+        or name == "施法技能" and (category == "目标" or category == "焦点"
+        or category == "首领1" or category == "首领2" or category == "首领3"
+        or category == "首领4" or category == "首领5")
+    return index + (rgbState and 2 or 1)
+end
+
 local function LoadStateBlocks(self, states, blocks, index)
     if type(states) ~= "table" then return index end
+    local hasEnglish = false
+    for _, map in ipairs(STATE_CATEGORY_MAP) do
+        if type(states[map.en]) == "table" then
+            hasEnglish = true
+            break
+        end
+    end
+    if hasEnglish then
+        for _, map in ipairs(STATE_CATEGORY_MAP) do
+            local tbl = states[map.en]
+            if type(tbl) == "table" then
+                local fields = STATE_FIELD_ORDER[map.en]
+                if fields then
+                    for _, field in ipairs(fields) do
+                        if tbl[field.en] == true then
+                            index = AppendStateEntry(self, blocks, map.zh, field.zh, index)
+                        end
+                    end
+                end
+            end
+        end
+        return index
+    end
     local nested = states["状态"] or states["特殊"] or states["能量"]
         or states["区域"] or states["配置开关"] or states["目标"] or states["焦点"] or states["鼠标"]
         or states["宠物"]
@@ -137,20 +443,7 @@ local function LoadStateBlocks(self, states, blocks, index)
             if type(list) == "table" then
                 for _, name in ipairs(list) do
                     if name then
-                        local stateName = name == "难度" and "首领战难度" or name
-                        local key = BARE_KEY_CATEGORIES[category] and stateName or (category .. stateName)
-                        blocks.state[key] = index
-                        local rgbState = ((name == "当前生命值" or name == "最大生命值" or name == "治疗预估" or name == "治疗吸收")
-                            and (category == "状态" or category == "目标" or category == "焦点" or category == "鼠标" or category == "宠物" or category:match("^首领[1-5]$")))
-                            or (self.isForever and (name == "当前法力值" or name == "最大法力值") and category == "能量")
-                            or (category == "特殊" and (name == "主手临时附魔" or name == "副手临时附魔"))
-                            or (category == "能量" and (name:match("基础恢复$") or name:match("施法恢复$")))
-                            or (self.isForever and name == "NPCID" and category == "目标")
-                            or ((name == "地图" or name == "首领战") and category == "区域")
-                            or name == "施法技能" and (category == "目标" or category == "焦点"
-                            or category == "首领1" or category == "首领2" or category == "首领3"
-                            or category == "首领4" or category == "首领5")
-                        index = index + (rgbState and 2 or 1)
+                        index = AppendStateEntry(self, blocks, category, name, index)
                     end
                 end
             end

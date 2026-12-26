@@ -440,8 +440,34 @@ public enum YonaguniConfigConverter {
 
     private static func compileStates(_ spec: LuaTable, into result: inout JSONObject, index: inout Int, isForever: Bool) {
         guard let states = spec.table("states") else { return }
-        let nested = ClassStateCatalog.topCategories.contains { states.table($0) != nil }
-        if nested {
+        let hasEnglish = ClassStateCatalog.topCategories.contains { cat in
+            guard let enCat = ClassStateCatalog.luaCategoryKey(cat) else { return false }
+            return states.table(enCat) != nil
+        }
+        let hasLegacyChinese = ClassStateCatalog.topCategories.contains { states.table($0) != nil }
+        if hasEnglish {
+            for category in ClassStateCatalog.topCategories {
+                guard let enCat = ClassStateCatalog.luaCategoryKey(category),
+                      let tbl = states.table(enCat) else { continue }
+                for stateName in ClassStateCatalog.orderedNames(in: category) {
+                    guard let enField = ClassStateCatalog.luaFieldKey(category: category, name: stateName),
+                          tbl.bool(enField) == true else { continue }
+                    let key = ClassStateCatalog.isUnitPrefixCategory(category) ? (category + stateName) : stateName
+                    addStateField(&result, name: key, step: index, skipCommon: true, classification: category)
+                    if isRgbState(category: category, stateName: stateName), case .object(var rgbField) = result[key] {
+                        if !isForever && isHealthRgbState(category: category, stateName: stateName) {
+                            rgbField["type"] = .string(TimeValueEncoding.health256ToThousands)
+                        }
+                        rgbField["pixelFormat"] = .string("rgb24")
+                        rgbField["payloadStep"] = .int(Int64(index + 1))
+                        result[key] = .object(rgbField)
+                        index += 2
+                    } else {
+                        index += 1
+                    }
+                }
+            }
+        } else if hasLegacyChinese {
             for category in ClassStateCatalog.topCategories {
                 guard let list = states.table(category) else { continue }
                 for item in list.ipairs() {

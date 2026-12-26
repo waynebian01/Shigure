@@ -990,7 +990,8 @@ public sealed partial class ClassConfigEditorControl : UserControl
                 int count;
                 if (_editorTabIndex == PageStates && string.Equals(category, _selectedStateCategory, StringComparison.Ordinal))
                 {
-                    count = CountNonEmptyGridRows(_statesGrid, "Name");
+                    count = _statesGrid.Rows.Cast<DataGridViewRow>()
+                        .Count(row => !row.IsNewRow && row.Cells["Enabled"].Value is true);
                 }
                 else
                 {

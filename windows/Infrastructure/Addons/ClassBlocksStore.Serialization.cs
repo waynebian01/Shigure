@@ -295,22 +295,29 @@ internal static partial class ClassBlocksStore
         OverrideSpellLayout.Validate(spec.Overrides);
         CurrentSpellLayout.Validate(spec.Current);
 
-        // states
+        // states（Lua 端使用英文键布尔表，列出所有可用字段）
         sb.Append(indent).AppendLine("states = {");
         if (spec.NestedStates)
         {
             foreach (var category in ClassStateCatalog.TopCategories)
             {
-                var list = spec.CategorizedStates.GetValueOrDefault(category);
-                if (list is null || list.Count == 0)
+                if (ClassStateCatalog.GetLuaCategoryKey(category) is not { } enCat)
                 {
                     continue;
                 }
 
-                sb.Append(indent).Append("    [\"").Append(Escape(category)).AppendLine("\"] = {");
-                foreach (var name in list)
+                var enabledSet = spec.CategorizedStates.GetValueOrDefault(category)?.ToHashSet(StringComparer.Ordinal)
+                    ?? [];
+                sb.Append(indent).Append("    ").Append(enCat).AppendLine(" = {");
+                foreach (var name in ClassStateCatalog.GetOrderedNames(category))
                 {
-                    sb.Append(indent).Append("        \"").Append(Escape(name)).AppendLine("\",");
+                    if (ClassStateCatalog.GetLuaFieldKey(category, name) is not { } enField)
+                    {
+                        continue;
+                    }
+
+                    sb.Append(indent).Append("        ").Append(enField).Append(" = ")
+                        .Append(enabledSet.Contains(name) ? "true" : "false").AppendLine(",");
                 }
 
                 sb.Append(indent).AppendLine("    },");

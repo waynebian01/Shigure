@@ -193,9 +193,36 @@ internal static partial class ClassBlocksStore
 
         if (spec.GetTable("states") is { } states)
         {
-            var nested = ClassStateCatalog.TopCategories.Any(category => states.GetTable(category) is not null);
+            var hasEnglish = ClassStateCatalog.TopCategories.Any(category =>
+                ClassStateCatalog.GetLuaCategoryKey(category) is { } enCat
+                && states.GetTable(enCat) is not null);
+            var hasLegacyChinese = ClassStateCatalog.TopCategories.Any(category => states.GetTable(category) is not null);
+            var nested = hasEnglish || hasLegacyChinese;
             result.NestedStates = nested;
-            if (nested)
+            if (hasEnglish)
+            {
+                foreach (var category in ClassStateCatalog.TopCategories)
+                {
+                    if (ClassStateCatalog.GetLuaCategoryKey(category) is not { } enCat
+                        || states.GetTable(enCat) is not { } tbl)
+                    {
+                        continue;
+                    }
+
+                    var target = result.CategorizedStates[category];
+                    foreach (var name in ClassStateCatalog.GetOrderedNames(category))
+                    {
+                        if (ClassStateCatalog.GetLuaFieldKey(category, name) is { } enField
+                            && tbl.GetBool(enField) == true)
+                        {
+                            target.Add(name);
+                        }
+                    }
+                }
+
+                RelocateStateFields(result);
+            }
+            else if (hasLegacyChinese)
             {
                 foreach (var category in ClassStateCatalog.TopCategories)
                 {

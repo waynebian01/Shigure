@@ -42,19 +42,38 @@ public sealed partial class ClassConfigEditorControl
         }
 
         var category = _selectedStateCategory;
-        BindStateNameColumn(ClassStateCatalog.GetAllOptions(category, _resolveDataVersion()));
         var storageCategory = ClassStateCatalog.GetStorageCategory(category);
-        IEnumerable<string> names = _currentSpec.NestedStates
-            ? _currentSpec.CategorizedStates.GetValueOrDefault(storageCategory) ?? []
-            : _currentSpec.FlatStates;
-        names = names.Where(name =>
-            ClassStateCatalog.IsInCategory(name, category)
-            && !IsHiddenStateName(name));
+        var enabledSet = (_currentSpec.NestedStates
+                ? _currentSpec.CategorizedStates.GetValueOrDefault(storageCategory) ?? []
+                : _currentSpec.FlatStates)
+            .ToHashSet(StringComparer.Ordinal);
+        var isForever = string.Equals(_resolveDataVersion(), "Forever", StringComparison.OrdinalIgnoreCase);
 
-        foreach (var name in names)
+        foreach (var name in ClassStateCatalog.GetOrderedNames(category, _resolveDataVersion()))
         {
-            EnsureStateOptionAvailable(category, name);
-            UiEditorHelpers.AddRowByColumnNames(_statesGrid, ("Name", name), ("Delete", "×"));
+            if (isForever && string.Equals(name, "专精", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (IsHiddenStateName(name))
+            {
+                continue;
+            }
+
+            var isFixed = string.Equals(category, ClassStateCatalog.CategoryState, StringComparison.Ordinal)
+                && name is "锚点" or "职业" or "专精";
+            var enabled = enabledSet.Contains(name);
+            var luaKey = ClassStateCatalog.GetLuaFieldKey(category, name) ?? string.Empty;
+            var rowIndex = UiEditorHelpers.AddRowByColumnNames(
+                _statesGrid,
+                ("Enabled", enabled),
+                ("Name", name),
+                ("LuaKey", luaKey));
+            if (rowIndex >= 0 && isFixed)
+            {
+                _statesGrid.Rows[rowIndex].Cells["Enabled"].ReadOnly = true;
+            }
         }
     }
 

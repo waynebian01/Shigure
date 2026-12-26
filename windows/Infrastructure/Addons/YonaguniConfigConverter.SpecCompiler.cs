@@ -64,8 +64,50 @@ internal static partial class YonaguniConfigConverter
             return;
         }
 
-        var nested = ClassStateCatalog.TopCategories.Any(category => states.GetTable(category) is not null);
-        if (nested)
+        var hasEnglish = ClassStateCatalog.TopCategories.Any(category =>
+            ClassStateCatalog.GetLuaCategoryKey(category) is { } enCat
+            && states.GetTable(enCat) is not null);
+        var hasLegacyChinese = ClassStateCatalog.TopCategories.Any(category => states.GetTable(category) is not null);
+        if (hasEnglish)
+        {
+            foreach (var category in ClassStateCatalog.TopCategories)
+            {
+                if (ClassStateCatalog.GetLuaCategoryKey(category) is not { } enCat
+                    || states.GetTable(enCat) is not { } tbl)
+                {
+                    continue;
+                }
+
+                foreach (var stateName in ClassStateCatalog.GetOrderedNames(category))
+                {
+                    if (ClassStateCatalog.GetLuaFieldKey(category, stateName) is not { } enField
+                        || tbl.GetBool(enField) != true)
+                    {
+                        continue;
+                    }
+
+                    var key = ClassStateCatalog.IsUnitPrefixCategory(category)
+                        ? category + stateName
+                        : stateName;
+                    AddStateField(result, key, index, skipCommon: true, category);
+                    if (IsRgbState(category, stateName) && result[key] is JsonObject rgbField)
+                    {
+                        if (!isForever && IsHealthRgbState(category, stateName))
+                        {
+                            rgbField["type"] = TimeValueEncoding.Health256ToThousands;
+                        }
+                        rgbField["pixelFormat"] = "rgb24";
+                        rgbField["payloadStep"] = index + 1;
+                        index += 2;
+                    }
+                    else
+                    {
+                        index++;
+                    }
+                }
+            }
+        }
+        else if (hasLegacyChinese)
         {
             foreach (var category in ClassStateCatalog.TopCategories)
             {

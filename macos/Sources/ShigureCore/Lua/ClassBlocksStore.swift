@@ -338,9 +338,28 @@ public enum ClassBlocksStore {
         if !isModern { return (result, false) }
 
         if let states = spec.table("states") {
-            let nested = stateCategories.contains { states.table($0) != nil }
+            let hasEnglish = ClassStateCatalog.topCategories.contains { cat in
+                guard let enCat = ClassStateCatalog.luaCategoryKey(cat) else { return false }
+                return states.table(enCat) != nil
+            }
+            let hasLegacyChinese = stateCategories.contains { states.table($0) != nil }
+            let nested = hasEnglish || hasLegacyChinese
             result.nestedStates = nested
-            if nested {
+            if hasEnglish {
+                for category in stateCategories {
+                    guard let enCat = ClassStateCatalog.luaCategoryKey(category),
+                          let tbl = states.table(enCat) else { continue }
+                    var target: [String] = []
+                    for name in ClassStateCatalog.orderedNames(in: category) {
+                        guard let enField = ClassStateCatalog.luaFieldKey(category: category, name: name) else { continue }
+                        if tbl.bool(enField) == true {
+                            target.append(name)
+                        }
+                    }
+                    result.categorizedStates[category] = target
+                }
+                ClassStateCatalog.relocateRegionFields(&result.categorizedStates)
+            } else if hasLegacyChinese {
                 for category in stateCategories {
                     guard let list = states.table(category) else { continue }
                     var target = result.categorizedStates[category] ?? []
@@ -787,10 +806,15 @@ public enum ClassBlocksStore {
         sb += "        states = {\n"
         if spec.nestedStates {
             for category in stateCategories {
-                let list = spec.categorizedStates[category] ?? []
-                if list.isEmpty { continue }
-                let items = list.map { "\"\(escape($0))\"" }.joined(separator: ", ")
-                sb += "            [\"\(escape(category))\"] = { \(items) },\n"
+                guard let enCat = ClassStateCatalog.luaCategoryKey(category) else { continue }
+                let enabledSet = Set(spec.categorizedStates[category] ?? [])
+                sb += "            \(enCat) = {\n"
+                for name in ClassStateCatalog.orderedNames(in: category) {
+                    guard let enField = ClassStateCatalog.luaFieldKey(category: category, name: name) else { continue }
+                    let isOn = enabledSet.contains(name)
+                    sb += "                \(enField) = \(isOn ? "true" : "false"),\n"
+                }
+                sb += "            },\n"
             }
         } else {
             for s in spec.flatStates {

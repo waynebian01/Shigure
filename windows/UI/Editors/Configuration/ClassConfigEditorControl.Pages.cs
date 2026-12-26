@@ -193,37 +193,48 @@ public sealed partial class ClassConfigEditorControl
             FillColor = UiTheme.Surface
         };
         panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+        panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
 
         ConfigureGrid(_statesGrid, "class-config-states");
-        _statesGrid.EditMode = DataGridViewEditMode.EditProgrammatically;
-        _stateNameColumn.Name = "Name";
-        _stateNameColumn.HeaderText = "状态名";
-        _stateNameColumn.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-        _stateNameColumn.DisplayMember = nameof(ClassStateCatalog.StateOption.Display);
-        _stateNameColumn.ValueMember = nameof(ClassStateCatalog.StateOption.Name);
-        _stateNameColumn.FlatStyle = FlatStyle.Flat;
-        _stateNameColumn.DisplayStyle = DataGridViewComboBoxDisplayStyle.DropDownButton;
-        _statesGrid.Columns.Add(_stateNameColumn);
-        _statesGrid.Columns.Add(CreateDeleteColumn());
-        _statesGrid.CellPainting += (_, e) =>
+        _statesGrid.AllowUserToAddRows = false;
+        _statesGrid.EditMode = DataGridViewEditMode.EditOnEnter;
+        _statesGrid.Columns.Add(CreateSpellCheckColumn("Enabled", "启用", 64));
+        _statesGrid.Columns.Add(new DataGridViewTextBoxColumn
         {
-            if (e.RowIndex >= 0
-                && e.ColumnIndex >= 0
-                && _statesGrid.Columns[e.ColumnIndex].Name == "Name")
+            Name = "Name",
+            HeaderText = "状态名",
+            ReadOnly = true,
+            AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill
+        });
+        _statesGrid.Columns.Add(new DataGridViewTextBoxColumn
+        {
+            Name = "LuaKey",
+            HeaderText = "Lua 键",
+            ReadOnly = true,
+            Width = 200
+        });
+        _statesGrid.CurrentCellDirtyStateChanged += (_, _) =>
+        {
+            if (_statesGrid.IsCurrentCellDirty)
             {
-                UiTheme.PaintDataGridViewComboBoxCell(_statesGrid, e);
+                _statesGrid.CommitEdit(DataGridViewDataErrorContexts.Commit);
             }
         };
-        _statesGrid.CellClick += OnStatesGridCellClick;
-        _statesGrid.KeyDown += OnStatesGridKeyDown;
-        _statesGrid.CellContentClick += HandleDeleteClick;
         _statesGrid.CellValueChanged += (_, _) => MarkDirty();
-        _statesGrid.UserAddedRow += (_, _) => MarkDirty();
         _statesGrid.DataError += (_, e) => e.ThrowException = false;
         _statesGrid.Disposed += (_, _) => CloseStateComboDropDown();
+
+        var hint = new Label
+        {
+            Dock = DockStyle.Fill,
+            Text = "锚点/职业/专精为固定字段；勾选状态将作为英文布尔表写入 Lua。",
+            ForeColor = UiTheme.Muted,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Padding = new Padding(10, 0, 10, 0)
+        };
+
         panel.Controls.Add(_statesGrid, 0, 0);
-        panel.Controls.Add(BuildMoveButtons(_statesGrid, UiTheme.Surface), 0, 1);
+        panel.Controls.Add(hint, 0, 1);
         return panel;
     }
 

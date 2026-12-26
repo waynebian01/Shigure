@@ -65,14 +65,14 @@ public sealed partial class ClassConfigEditorControl
                 && name is "锚点" or "职业" or "专精";
             var enabled = enabledSet.Contains(name);
             var luaKey = ClassStateCatalog.GetLuaFieldKey(category, name) ?? string.Empty;
-            var rowIndex = UiEditorHelpers.AddRowByColumnNames(
+            var row = UiEditorHelpers.AddRowByColumnNames(
                 _statesGrid,
                 ("Enabled", enabled),
                 ("Name", name),
                 ("LuaKey", luaKey));
-            if (rowIndex >= 0 && isFixed)
+            if (isFixed)
             {
-                _statesGrid.Rows[rowIndex].Cells["Enabled"].ReadOnly = true;
+                row.Cells["Enabled"].ReadOnly = true;
             }
         }
     }

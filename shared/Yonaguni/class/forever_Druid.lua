@@ -54,7 +54,6 @@ Yonaguni.ClassBlocks = {
                 timer = false,
                 loopTimer = false,
                 combatTimerSeconds = false,
-                combatTimerMinutes = false,
                 countdown = false,
                 mainHandEnchant = true,
                 offHandEnchant = false,
@@ -140,9 +139,7 @@ Yonaguni.ClassBlocks = {
                 encounterDifficulty = false,
                 instanceDifficulty = false,
                 mythicPlusLevel = false,
-                mythicPlusMinutes = false,
                 mythicPlusSeconds = false,
-                encounterMinutes = false,
                 encounterSeconds = false,
             },
             config = {

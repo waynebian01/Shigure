@@ -162,6 +162,8 @@ internal static partial class YonaguniConfigConverter
                     skipCommon: true,
                     ClassStateCatalog.FindCategory(stateName) ?? ClassStateCatalog.CategoryState);
                 if ((stateName is "目标NPCID" or "地图" or "首领战"
+                        or "大秘境时间(秒)" or "首领战时间(秒)"
+                        or "战斗时间" or "计时器" or "循环计时器" or "战斗计时(秒)"
                         || IsPowerRegenState(stateName) || IsWeaponEnchantState(stateName)) && result[stateName] is JsonObject rgbField)
                 {
                     if (stateName == "目标NPCID") rgbField["category"] = ClassStateCatalog.CategoryTarget;
@@ -977,10 +979,12 @@ internal static partial class YonaguniConfigConverter
 
     private static bool IsRgbState(string category, string stateName)
         => IsHealthRgbState(category, stateName)
+           || (stateName == "战斗时间" && category == ClassStateCatalog.CategoryState)
            || (stateName is "当前法力值" or "最大法力值" && category == ClassStateCatalog.CategoryResource)
-           || (category == ClassStateCatalog.CategorySpecial && IsWeaponEnchantState(stateName))
+           || (category == ClassStateCatalog.CategorySpecial && (IsWeaponEnchantState(stateName)
+               || stateName is "计时器" or "循环计时器" or "战斗计时(秒)"))
            || (category == ClassStateCatalog.CategoryResource && IsPowerRegenState(stateName))
-           || (stateName is "地图" or "首领战" && category == ClassStateCatalog.CategoryRegion)
+           || (stateName is "地图" or "首领战" or "大秘境时间(秒)" or "首领战时间(秒)" && category == ClassStateCatalog.CategoryRegion)
            || (stateName == "NPCID" && category == ClassStateCatalog.CategoryTarget)
            || (stateName == "施法技能" && category is
             ClassStateCatalog.CategoryTarget or ClassStateCatalog.CategoryFocus or

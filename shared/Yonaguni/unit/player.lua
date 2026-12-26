@@ -190,7 +190,6 @@ function Yonaguni:RebuildSpecializationState()
     self:UpdateStateBlock("特殊", "循环计时器")
     self:UpdateStateBlock("特殊", "倒数")
     self:UpdateStateBlock("特殊", "战斗计时(秒)")
-    self:UpdateStateBlock("特殊", "战斗计时(分)")
 end
 
 -- 地下城和团队副本使用各自的编号；地图输出原始界面地图 ID。
@@ -236,21 +235,17 @@ function Yonaguni:RefreshMythicPlusState()
         end
     end
 
-    -- 三个字段各用一个蓝通道，秒数是分钟内的 0–59 秒。
+    -- 层数用单格蓝通道，已用总秒数用 2 格 RGB24。
     state.mythicPlusLevel = mathMin(255, level) / 255
-    state.mythicPlusMinutes = mathMin(255, mathFloor(elapsed / 60)) / 255
-    state.mythicPlusSeconds = (elapsed % 60) / 255
+    state.mythicPlusSeconds = mathMin(0xFFFFFF, elapsed)
     self:UpdateStateBlock("区域", "大秘境层数")
-    self:UpdateStateBlock("区域", "大秘境时间(分)")
     self:UpdateStateBlock("区域", "大秘境时间(秒)")
 end
 
--- 首领战由事件计时；没有开始事件时输出零。
+-- 首领战由事件计时；没有开始事件时输出零（2 格 RGB24 总秒数）。
 function Yonaguni:RefreshEncounterDuration()
     local elapsed = state.encounterStartTime and mathMax(0, mathFloor(GetTime() - state.encounterStartTime)) or 0
-    state.encounterMinutes = mathMin(255, mathFloor(elapsed / 60)) / 255
-    state.encounterSeconds = (elapsed % 60) / 255
-    self:UpdateStateBlock("区域", "首领战时间(分)")
+    state.encounterSeconds = mathMin(0xFFFFFF, elapsed)
     self:UpdateStateBlock("区域", "首领战时间(秒)")
 end
 
@@ -267,18 +262,14 @@ function Yonaguni:RefreshPlayerCombatDuration()
         if combatTime < 0 then
             combatTime = 0
         end
-        state.combatTime = mathMin(255, mathCeil(combatTime)) / 255
-        local elapsedSec = mathFloor(combatTime)
-        state.combatTimerSec = ((elapsedSec % 60) + 1) / 255
-        state.combatTimerMin = mathMin(255, mathFloor(elapsedSec / 60)) / 255
+        state.combatTime = mathMin(0xFFFFFF, mathCeil(combatTime))
+        state.combatTimerSec = mathMin(0xFFFFFF, mathFloor(combatTime) + 1)
     else
         state.combatTime = 0
         state.combatTimerSec = 0
-        state.combatTimerMin = 0
     end
     self:UpdateStateBlock("状态", "战斗时间")
     self:UpdateStateBlock("特殊", "战斗计时(秒)")
-    self:UpdateStateBlock("特殊", "战斗计时(分)")
 end
 
 function Yonaguni:SetPlayerMoving(isMoving)

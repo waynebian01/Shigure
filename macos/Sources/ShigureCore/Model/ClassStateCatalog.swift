@@ -47,7 +47,7 @@ public enum ClassStateCatalog {
             "魔法", "诅咒", "疾病", "中毒", "流血"
         ]),
         (categorySpecial, [
-            "计时器", "循环计时器", "战斗计时(秒)", "战斗计时(分)",
+            "计时器", "循环计时器", "战斗计时(秒)",
             "倒数", "主手临时附魔", "副手临时附魔",
             "酒池", "符文", "姿态", "自律", "天启骑士数量", "雄鹰数量", "雄鹰时间", "在背后",
             "英勇打击", "收割者战刃", "沸点", "强化锁喉", "隐秘之刃",
@@ -72,7 +72,7 @@ public enum ClassStateCatalog {
         ]),
         (categoryRegion, [
             "地图", "地下城", "团队副本", "首领战", "首领战难度", "副本难度",
-            "大秘境层数", "大秘境时间(分)", "大秘境时间(秒)", "首领战时间(分)", "首领战时间(秒)"
+            "大秘境层数", "大秘境时间(秒)", "首领战时间(秒)"
         ]),
         (categoryTarget, [
             "单位", "的目标单位", "可攻击", "可协助", "存活", "生物类型", "驱散类型",
@@ -100,7 +100,7 @@ public enum ClassStateCatalog {
     ]
 
     private static let foreverOnlySpecials: Set<String> = [
-        "计时器", "循环计时器", "战斗计时(秒)", "战斗计时(分)", "倒数",
+        "计时器", "循环计时器", "战斗计时(秒)", "倒数",
         "主手临时附魔", "副手临时附魔", "雄鹰数量", "雄鹰时间", "在背后"
     ]
 
@@ -259,7 +259,6 @@ public enum ClassStateCatalog {
         "计时器": "timer",
         "循环计时器": "loopTimer",
         "战斗计时(秒)": "combatTimerSeconds",
-        "战斗计时(分)": "combatTimerMinutes",
         "倒数": "countdown",
         "主手临时附魔": "mainHandEnchant",
         "副手临时附魔": "offHandEnchant",
@@ -348,9 +347,7 @@ public enum ClassStateCatalog {
         "首领战难度": "encounterDifficulty",
         "副本难度": "instanceDifficulty",
         "大秘境层数": "mythicPlusLevel",
-        "大秘境时间(分)": "mythicPlusMinutes",
         "大秘境时间(秒)": "mythicPlusSeconds",
-        "首领战时间(分)": "encounterMinutes",
         "首领战时间(秒)": "encounterSeconds",
         // unit categories
         "存在": "exists",

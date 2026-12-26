@@ -1038,10 +1038,13 @@ public enum YonaguniConfigConverter {
 
     private static func isRgbState(category: String, stateName: String) -> Bool {
         if isHealthRgbState(category: category, stateName: stateName) { return true }
+        if stateName == "战斗时间" && category == ClassStateCatalog.categoryState { return true }
         if (stateName == "当前法力值" || stateName == "最大法力值") && category == ClassStateCatalog.categoryResource { return true }
-        if category == ClassStateCatalog.categorySpecial && isWeaponEnchantState(stateName) { return true }
+        if category == ClassStateCatalog.categorySpecial && (isWeaponEnchantState(stateName)
+            || stateName == "计时器" || stateName == "循环计时器" || stateName == "战斗计时(秒)") { return true }
         if category == ClassStateCatalog.categoryResource && isPowerRegenState(stateName) { return true }
-        if (stateName == "地图" || stateName == "首领战") && category == ClassStateCatalog.categoryRegion { return true }
+        if (stateName == "地图" || stateName == "首领战" || stateName == "大秘境时间(秒)" || stateName == "首领战时间(秒)")
+            && category == ClassStateCatalog.categoryRegion { return true }
         if stateName == "NPCID" && category == ClassStateCatalog.categoryTarget { return true }
         if stateName == "施法技能" && [
             ClassStateCatalog.categoryTarget, ClassStateCatalog.categoryFocus,

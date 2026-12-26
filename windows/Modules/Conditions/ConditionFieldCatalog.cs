@@ -327,8 +327,7 @@ public sealed class ConditionFieldCatalog
                 ConditionFieldCategory.Timeline, EncounterTimelineStateLayout.AnyClassification);
         }
 
-        if (HasStateField(stateConfig, "战斗计时(分)")
-            && HasStateField(stateConfig, "战斗计时(秒)"))
+        if (HasStateField(stateConfig, "战斗计时(秒)"))
         {
             AddField(
                 fields,

@@ -70,7 +70,7 @@ internal static class ClassStateCatalog
         ]),
         (CategorySpecial,
         [
-            "计时器", "循环计时器", "战斗计时(秒)", "战斗计时(分)",
+            "计时器", "循环计时器", "战斗计时(秒)",
             "倒数", "主手临时附魔", "副手临时附魔",
             "酒池", "符文", "姿态", "自律", "天启骑士数量", "雄鹰数量", "雄鹰时间", "在背后",
             "英勇打击", "收割者战刃", "沸点", "强化锁喉", "隐秘之刃",
@@ -98,7 +98,7 @@ internal static class ClassStateCatalog
         (CategoryRegion,
         [
             "地图", "地下城", "团队副本", "首领战", "首领战难度", "副本难度",
-            "大秘境层数", "大秘境时间(分)", "大秘境时间(秒)", "首领战时间(分)", "首领战时间(秒)"
+            "大秘境层数", "大秘境时间(秒)", "首领战时间(秒)"
         ]),
         (CategoryTarget,
         [
@@ -140,7 +140,7 @@ internal static class ClassStateCatalog
                     || version is null || string.Equals(version, "Forever", StringComparison.OrdinalIgnoreCase))
                 .Where(name => category != CategorySpecial
                     || !string.Equals(version, "Forever", StringComparison.OrdinalIgnoreCase)
-                    || name is "计时器" or "循环计时器" or "战斗计时(秒)" or "战斗计时(分)" or "倒数" or "主手临时附魔" or "副手临时附魔" or "雄鹰数量" or "雄鹰时间" or "在背后")
+                    || name is "计时器" or "循环计时器" or "战斗计时(秒)" or "倒数" or "主手临时附魔" or "副手临时附魔" or "雄鹰数量" or "雄鹰时间" or "在背后")
                 .Select(name => new StateOption(category, name)).ToList();
     }
 
@@ -338,7 +338,6 @@ internal static class ClassStateCatalog
         ["计时器"] = "timer",
         ["循环计时器"] = "loopTimer",
         ["战斗计时(秒)"] = "combatTimerSeconds",
-        ["战斗计时(分)"] = "combatTimerMinutes",
         ["倒数"] = "countdown",
         ["主手临时附魔"] = "mainHandEnchant",
         ["副手临时附魔"] = "offHandEnchant",
@@ -424,9 +423,7 @@ internal static class ClassStateCatalog
         ["首领战难度"] = "encounterDifficulty",
         ["副本难度"] = "instanceDifficulty",
         ["大秘境层数"] = "mythicPlusLevel",
-        ["大秘境时间(分)"] = "mythicPlusMinutes",
         ["大秘境时间(秒)"] = "mythicPlusSeconds",
-        ["首领战时间(分)"] = "encounterMinutes",
         ["首领战时间(秒)"] = "encounterSeconds",
         ["存在"] = "exists",
         ["单位"] = "unit",

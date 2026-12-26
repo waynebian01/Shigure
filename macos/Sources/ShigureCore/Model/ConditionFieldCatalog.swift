@@ -168,7 +168,7 @@ public struct ConditionFieldCatalog: Sendable {
         }
 
         // 战斗总时间派生字段
-        if seen.contains("战斗计时(分)") && seen.contains("战斗计时(秒)") {
+        if seen.contains("战斗计时(秒)") {
             add(ConditionField(name: BuiltinConditionFields.totalCombatTimeSeconds, displayName: BuiltinConditionFields.totalCombatTimeSeconds,
                                type: .int, category: .state, classification: ClassStateCatalog.categorySpecial))
         }

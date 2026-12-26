@@ -212,7 +212,6 @@ local STATE_FIELD_ORDER = {
         { en = "timer", zh = "计时器" },
         { en = "loopTimer", zh = "循环计时器" },
         { en = "combatTimerSeconds", zh = "战斗计时(秒)" },
-        { en = "combatTimerMinutes", zh = "战斗计时(分)" },
         { en = "countdown", zh = "倒数" },
         { en = "mainHandEnchant", zh = "主手临时附魔" },
         { en = "offHandEnchant", zh = "副手临时附魔" },
@@ -305,9 +304,7 @@ local STATE_FIELD_ORDER = {
         { en = "encounterDifficulty", zh = "首领战难度" },
         { en = "instanceDifficulty", zh = "副本难度" },
         { en = "mythicPlusLevel", zh = "大秘境层数" },
-        { en = "mythicPlusMinutes", zh = "大秘境时间(分)" },
         { en = "mythicPlusSeconds", zh = "大秘境时间(秒)" },
-        { en = "encounterMinutes", zh = "首领战时间(分)" },
         { en = "encounterSeconds", zh = "首领战时间(秒)" },
     },
     target = {
@@ -396,11 +393,13 @@ local function AppendStateEntry(self, blocks, category, name, index)
     blocks.state[key] = index
     local rgbState = ((name == "当前生命值" or name == "最大生命值" or name == "治疗预估" or name == "治疗吸收")
         and (category == "状态" or category == "目标" or category == "焦点" or category == "鼠标" or category == "宠物" or category:match("^首领[1-5]$")))
+        or (category == "状态" and name == "战斗时间")
         or (self.isForever and (name == "当前法力值" or name == "最大法力值") and category == "能量")
-        or (category == "特殊" and (name == "主手临时附魔" or name == "副手临时附魔"))
+        or (category == "特殊" and (name == "主手临时附魔" or name == "副手临时附魔"
+            or name == "计时器" or name == "循环计时器" or name == "战斗计时(秒)"))
         or (category == "能量" and (name:match("基础恢复$") or name:match("施法恢复$")))
         or (self.isForever and name == "NPCID" and category == "目标")
-        or ((name == "地图" or name == "首领战") and category == "区域")
+        or ((name == "地图" or name == "首领战" or name == "大秘境时间(秒)" or name == "首领战时间(秒)") and category == "区域")
         or name == "施法技能" and (category == "目标" or category == "焦点"
         or category == "首领1" or category == "首领2" or category == "首领3"
         or category == "首领4" or category == "首领5")
@@ -454,6 +453,8 @@ local function LoadStateBlocks(self, states, blocks, index)
                 blocks.state[name == "难度" and "首领战难度" or name] = index
                 local isTwoCell = (self.isForever and name == "目标NPCID")
                     or name == "地图" or name == "首领战"
+                    or name == "大秘境时间(秒)" or name == "首领战时间(秒)"
+                    or name == "战斗时间" or name == "计时器" or name == "循环计时器" or name == "战斗计时(秒)"
                     or name == "主手临时附魔" or name == "副手临时附魔"
                     or name:match("基础恢复$") or name:match("施法恢复$")
                 index = index + (isTwoCell and 2 or 1)

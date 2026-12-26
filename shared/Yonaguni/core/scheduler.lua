@@ -92,11 +92,11 @@ function Yonaguni:RebuildPixelUpdateNeeds()
     needs.assistant = fields["一键辅助"] ~= nil
     if self.isRetail then
         needs.runes = fields["符文"] ~= nil
-        needs.mythicPlus = Any("", { "大秘境层数", "大秘境时间(分)", "大秘境时间(秒)" })
+        needs.mythicPlus = Any("", { "大秘境层数", "大秘境时间(秒)" })
         needs.knights = fields["天启骑士数量"] ~= nil
     end
-    needs.encounterDuration = Any("", { "首领战时间(分)", "首领战时间(秒)" })
-    needs.combatDuration = Any("", { "战斗时间", "战斗计时(秒)", "战斗计时(分)" })
+    needs.encounterDuration = fields["首领战时间(秒)"] ~= nil
+    needs.combatDuration = Any("", { "战斗时间", "战斗计时(秒)" })
     needs.weaponEnchant = Any("", { "主手临时附魔", "副手临时附魔" })
     local equipped = self.blocks and self.blocks.equippedItems
     needs.equippedItemEnchant = equipped ~= nil

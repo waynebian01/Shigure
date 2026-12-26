@@ -73,7 +73,7 @@ local function SyncTimerPixel()
     end
 end
 
---- 开始（或重新开始）秒表：立即显示 0，之后每秒 +1；超过 255 秒自动关闭
+--- 开始（或重新开始）秒表：立即显示 0，之后每秒 +1；超过 RGB24 上限自动关闭
 function Yonaguni:StartTimer()
     if fuTimerTicker then
         fuTimerTicker:Cancel()
@@ -85,11 +85,11 @@ function Yonaguni:StartTimer()
     print("|cff00ff00[Yonaguni]|r 计时器已开启")
     fuTimerTicker = C_Timer.NewTicker(1, function()
         fuTimerElapsed = fuTimerElapsed + 1
-        if fuTimerElapsed > 255 then
+        if fuTimerElapsed > 0xFFFFFF then
             Yonaguni:StopTimer("overflow")
             return
         end
-        Yonaguni.state.timer = fuTimerElapsed / 255
+        Yonaguni.state.timer = fuTimerElapsed
         SyncTimerPixel()
     end)
 end
@@ -104,7 +104,7 @@ function Yonaguni:StopTimer(reason)
     self.state.timer = 0
     SyncTimerPixel()
     if reason == "overflow" then
-        print("|cff00ff00[Yonaguni]|r 计时器已超过 255 秒，已关闭")
+        print("|cff00ff00[Yonaguni]|r 计时器已超过上限，已关闭")
     else
         print("|cff00ff00[Yonaguni]|r 计时器已关闭")
     end
@@ -132,15 +132,15 @@ local function SyncLoopTimerPixel()
     end
 end
 
---- 从 1 计到 period 再回到 1；period 钳在 1..255
+--- 从 1 计到 period 再回到 1；period 钳在 1..0xFFFFFF
 function Yonaguni:StartLoopTimer(period)
     period = math.floor(tonumber(period) or 0)
     if period < 1 then
         self:StopLoopTimer()
         return
     end
-    if period > 255 then
-        period = 255
+    if period > 0xFFFFFF then
+        period = 0xFFFFFF
     end
     if fuLoopTicker then
         fuLoopTicker:Cancel()
@@ -148,7 +148,7 @@ function Yonaguni:StartLoopTimer(period)
     end
     fuLoopPeriod = period
     fuLoopValue = 1
-    self.state.loopTimer = fuLoopValue / 255
+    self.state.loopTimer = fuLoopValue
     SyncLoopTimerPixel()
     print("|cff00ff00[Yonaguni]|r 循环计时器已开启（1-" .. period .. " 秒）")
     fuLoopTicker = C_Timer.NewTicker(1, function()
@@ -156,7 +156,7 @@ function Yonaguni:StartLoopTimer(period)
         if fuLoopValue > fuLoopPeriod then
             fuLoopValue = 1
         end
-        Yonaguni.state.loopTimer = fuLoopValue / 255
+        Yonaguni.state.loopTimer = fuLoopValue
         SyncLoopTimerPixel()
     end)
 end
@@ -376,7 +376,7 @@ function Yonaguni:SlashCommand(input, editbox)
         local secStr = command:match("^loop%s+(.+)$")
         local sec = tonumber(strtrim(secStr or ""))
         if not sec then
-            print("|cff00ff00[Yonaguni]|r 无效秒数；请输入 1-255（例如 /yonaguni loop 5），或使用 /yonaguni loop on / /yonaguni loop off。")
+            print("|cff00ff00[Yonaguni]|r 无效秒数；请输入正整数（例如 /yonaguni loop 5），或使用 /yonaguni loop on / /yonaguni loop off。")
         elseif sec > 0 then
             self:StartLoopTimer(sec)
         else
@@ -451,7 +451,7 @@ function Yonaguni:SlashCommand(input, editbox)
         print("切换循环计时器（1-255 秒）: /yonaguni loop")
         print("|cff00ff00开启|r循环计时器（1-255 秒）: /yonaguni loop on")
         print("|cffff0000关闭|r循环计时器: /yonaguni loop off")
-        print("按秒开启循环计时器: /yonaguni loop xx（xx 为 1-255，<=0 等同关闭）")
+        print("按秒开启循环计时器: /yonaguni loop xx（xx 为正整数秒，<=0 等同关闭）")
         print("隐藏快捷控件: /yonaguni hide")
         print("显示快捷控件: /yonaguni show")
         print("临时 delay 标志（db.char.delay 置 1 持续 x 秒后归零）: /yonaguni delay [秒]，省略秒数则为 1 秒")

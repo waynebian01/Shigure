@@ -257,16 +257,10 @@ public sealed class StateBuilder : IRuntimeStateBuilder
         groupHealthData ??= System.Collections.Frozen.FrozenDictionary<int, GroupMemberHealthRaw>.Empty;
         if (layout.OverrideNames.Count > 0) result["$overrideDisplayNames"] = layout.OverrideNames;
 
-        if (result.TryGetValue("战斗计时(分)", out var combatMinutes)
-            && result.TryGetValue("战斗计时(秒)", out var combatSeconds)
-            && combatMinutes is int minutes
+        if (result.TryGetValue("战斗计时(秒)", out var combatSeconds)
             && combatSeconds is int seconds)
         {
-            var totalSeconds = (long)minutes * 60 + seconds;
-            result[BuiltinConditionFields.TotalCombatTimeSeconds] = (int)Math.Clamp(
-                totalSeconds,
-                int.MinValue,
-                int.MaxValue);
+            result[BuiltinConditionFields.TotalCombatTimeSeconds] = seconds;
         }
 
         if (layout.ItemIds.Count > 0) result["$itemIds"] = layout.ItemIds;

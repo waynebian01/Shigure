@@ -158,10 +158,8 @@ public final class StateBuilder: @unchecked Sendable {
         state.overrideDisplayNames = layout.overrideNames
         state.itemIds = layout.itemIds
 
-        if case .int(let minutes)? = state.values["战斗计时(分)"] ?? nil,
-           case .int(let seconds)? = state.values["战斗计时(秒)"] ?? nil {
-            let total = Int64(minutes) * 60 + Int64(seconds)
-            state.setValue("战斗总时间", .int(Int(min(max(total, Int64(Int.min)), Int64(Int.max)))))
+        if case .int(let seconds)? = state.values["战斗计时(秒)"] ?? nil {
+            state.setValue("战斗总时间", .int(seconds))
         }
 
         if layout.hasSpells {

@@ -144,17 +144,41 @@ internal static class PixelScanDecoder
             }
         }
 
+        // 记录同一 step 的连续像素段，取段中点以抗光环字形左右边缘露底色。
+        var runStep = 0;
+        var runStartX = 0;
+        var runEndX = 0;
         var maxStep = 0;
+
+        void CommitRun(ReadOnlySpan<int> span)
+        {
+            if (runStep < 1)
+            {
+                return;
+            }
+
+            var midX = (runStartX + runEndX) / 2;
+            if (TryDecodeTopRowBlock(Color.FromArgb(span[midX]), out var midStep, out var midValue)
+                && midStep == runStep)
+            {
+                rowData[runStep] = midValue;
+            }
+            maxStep = Math.Max(maxStep, runStep);
+            runStep = 0;
+        }
+
         for (var x = scanStartX; x < pixels.Length;)
         {
             var color = Color.FromArgb(pixels[x]);
             if (IsTopRowEndMarker(color))
             {
+                CommitRun(pixels);
                 break;
             }
 
             if (TryDecodeRgbSpellMarker(color, out var rgbStep, out var capacity))
             {
+                CommitRun(pixels);
                 // UI 缩放后色条不一定铺满捕获窗口，必须从实际终止格校准宽度。
                 if (rowWidth == 0 || calibratedCapacity != capacity)
                 {
@@ -190,7 +214,7 @@ internal static class PixelScanDecoder
                 continue;
             }
 
-            if (TryDecodeTopRowBlock(color, out var step, out var value))
+            if (TryDecodeTopRowBlock(color, out var step, out _))
             {
                 // 未改图的减益图标顶部像素经顶点色衰减后会落到更小的索引号；校验物理格位防止污染其他状态格。
                 var validStep = rowWidth > 0 && calibratedCapacity > 0
@@ -198,18 +222,33 @@ internal static class PixelScanDecoder
                     : step >= maxStep;
                 if (validStep)
                 {
-                    rowData[step] = value;
-                    maxStep = Math.Max(maxStep, step);
-                    if (step == TopRowBlockCount)
+                    if (step == runStep)
                     {
+                        runEndX = x;
+                    }
+                    else
+                    {
+                        CommitRun(pixels);
+                        runStep = step;
+                        runStartX = x;
+                        runEndX = x;
+                    }
+
+                    if (step == TopRowBlockCount && x + 1 >= pixels.Length)
+                    {
+                        CommitRun(pixels);
                         break;
                     }
+                    x++;
+                    continue;
                 }
             }
 
+            CommitRun(pixels);
             x++;
         }
 
+        CommitRun(pixels);
         return rowData;
     }
 

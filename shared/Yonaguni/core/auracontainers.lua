@@ -15,7 +15,6 @@ local blockInternal = Yonaguni._blockInternal
 local BLOCK_SCHEME_SPAN = blockInternal.BLOCK_SCHEME_SPAN
 local BLOCK_MAX_CAPACITY = blockInternal.BLOCK_MAX_CAPACITY
 local RGB_MARKER_BASE_RED = blockInternal.RGB_MARKER_BASE_RED
-local AURA_BLOCK_H = blockInternal.AURA_BLOCK_H
 local AURA_DURATION_CHAR = blockInternal.AURA_DURATION_CHAR
 local AURA_ENABLE_MOUSE = blockInternal.AURA_ENABLE_MOUSE
 local AURA_DURATION_STRATA = blockInternal.AURA_DURATION_STRATA
@@ -134,7 +133,7 @@ local function ConfigureAuraButtonMouse(button)
 end
 
 local function AnchorAuraPixelButton(row, button, index, hasApplications)
-    button:SetSize(row.blockWidth * (hasApplications and 2 or 1), AURA_BLOCK_H)
+    button:SetSize(row.blockWidth * (hasApplications and 2 or 1), row.blockHeight)
     button:SetClipsChildren(true)
     ConfigureAuraButtonMouse(button)
     button:ClearAllPoints()
@@ -143,7 +142,7 @@ end
 
 local function CreateAuraPixelCell(row, button, index, offset, blue)
     local cell = CreateFrame("Frame", nil, button)
-    cell:SetSize(row.blockWidth, AURA_BLOCK_H)
+    cell:SetSize(row.blockWidth, row.blockHeight)
     cell:SetPoint("TOPLEFT", button, "TOPLEFT", offset * row.blockWidth, 0)
     cell:SetClipsChildren(true)
     cell:EnableMouse(false)
@@ -260,6 +259,8 @@ local function SetupTimedAuraDuration(row, button, index, hasApplications, highP
     duration:SetPoint("CENTER", cell, "CENTER", 0, 0)
     duration:SetJustifyH("CENTER")
     duration:SetJustifyV("MIDDLE")
+    duration:SetFontHeight(88)
+    duration:SetFixedColor(false)
     button:SetDurationText(duration, {
         textFormat = {
             formatString = AURA_DURATION_CHAR,
@@ -299,7 +300,7 @@ local function MakeGarroteIconSlotInitializer(row, index)
         AnchorAuraPixelButton(row, button, index)
         local icon = button:CreateTexture(nil, "ARTWORK")
         icon:SetPoint("TOP", button, "TOP", 0, 0)
-        icon:SetSize(row.blockWidth, AURA_BLOCK_H)
+        icon:SetSize(row.blockWidth, row.blockHeight)
         -- 仅采样顶部横条内部的 2×2，避开图像边界及横条下缘。
         icon:SetTexCoord(63 / 128, 65 / 128, 1 / 128, 3 / 128)
         local r, g = EncodeBlockChannels(index)
@@ -491,7 +492,7 @@ local function MakeDispelColorMap(index)
 end
 
 local function SetupDispelTypePixel(button, index, showWhenHarmful, showWhenHelpful)
-    button:SetSize(mainRow.blockWidth, AURA_BLOCK_H)
+    button:SetSize(mainRow.blockWidth, mainRow.blockHeight)
     button:SetClipsChildren(true)
     ConfigureAuraButtonMouse(button)
     button:ClearAllPoints()
@@ -566,8 +567,9 @@ local function CreateRankedDebuffContainer(row, index, rank, isPlayer, metric)
     end
     local hostIndex = trackIcon and (index + 1) or index
     local cellWidth = row.blockWidth
+    local cellHeight = row.blockHeight
     local host = CreateFrame("Frame", nil, row.frame)
-    host:SetSize(cellWidth, AURA_BLOCK_H)
+    host:SetSize(cellWidth, cellHeight)
     host:SetPoint("TOPLEFT", row.frame, "TOPLEFT", RowCellXOffset(row, hostIndex), 0)
     host:SetClipsChildren(true)
     host:SetFrameStrata(AURA_DURATION_STRATA)
@@ -592,15 +594,15 @@ local function CreateRankedDebuffContainer(row, index, rank, isPlayer, metric)
         maxFrameCount = 3,
         sortMethod = AuraContainerSortMethod.Default,
         sortDirection = AuraContainerSortDirection.Normal,
-        layout = { elementSpacing = 0, elementWidth = cellWidth, elementHeight = AURA_BLOCK_H },
+        layout = { elementSpacing = 0, elementWidth = cellWidth, elementHeight = cellHeight },
         initializeFrame = function(button)
-            button:SetSize(cellWidth, AURA_BLOCK_H)
+            button:SetSize(cellWidth, cellHeight)
             button:SetClipsChildren(true)
             ConfigureAuraButtonMouse(button)
             if trackIcon then
                 local icon = button:CreateTexture(nil, "ARTWORK")
                 icon:SetPoint("TOP", button, "TOP", 0, 0)
-                icon:SetSize(cellWidth, AURA_BLOCK_H)
+                icon:SetSize(cellWidth, cellHeight)
                 -- 仅采样顶部横条内部的 2×2，避开图像边界及横条下缘；两格 RGB24 原色输出 0..0xFFFFFF。
                 icon:SetTexCoord(63 / 128, 65 / 128, 1 / 128, 3 / 128)
                 icon:SetVertexColor(1, 1, 1, 1)
@@ -759,6 +761,8 @@ local function MakeDispelDurationSlotInitializer(row, index)
         duration:SetPoint("CENTER", cell, "CENTER", 0, 0)
         duration:SetJustifyH("CENTER")
         duration:SetJustifyV("MIDDLE")
+        duration:SetFontHeight(88)
+        duration:SetFixedColor(false)
         button:SetDurationText(duration, {
             textFormat = { formatString = AURA_DURATION_CHAR, components = {} },
             textColor = {

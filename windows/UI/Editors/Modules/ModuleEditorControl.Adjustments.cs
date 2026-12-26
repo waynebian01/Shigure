@@ -610,7 +610,11 @@ public sealed partial class ModuleEditorControl
                 // 固定槽保留原有数值调整能力；任意事件只在条件求值期间有绑定。
                 AddAdjustmentField(fields, seen, field.Name,
                     field.Category == ConditionFieldCategory.Timeline ? field.Name : field.DisplayName,
-                    ConditionFieldCategory.State, field.Type);
+                    ConditionFieldCategory.State, field.Type,
+                    field.Category == ConditionFieldCategory.Timeline
+                        ? (string.IsNullOrWhiteSpace(field.Classification) ? "时间轴" : field.Classification)
+                        : field.Classification,
+                    field.ItemId);
             }
             else if (field.Category == ConditionFieldCategory.Spell
                      && string.Equals(
@@ -619,11 +623,13 @@ public sealed partial class ModuleEditorControl
                          StringComparison.Ordinal)
                      && field.Type is ConditionFieldType.Int or ConditionFieldType.Number)
             {
-                AddAdjustmentField(fields, seen, field.Name, field.DisplayName, ConditionFieldCategory.State, field.Type);
+                AddAdjustmentField(fields, seen, field.Name, field.DisplayName, ConditionFieldCategory.State, field.Type,
+                    field.Classification, field.ItemId);
             }
             else if (field.Category is ConditionFieldCategory.Spell or ConditionFieldCategory.Aura)
             {
-                AddAdjustmentField(fields, seen, field.Name, field.DisplayName, field.Category, field.Type);
+                AddAdjustmentField(fields, seen, field.Name, field.DisplayName, field.Category, field.Type,
+                    field.Classification, field.ItemId);
             }
         }
 
@@ -729,14 +735,16 @@ public sealed partial class ModuleEditorControl
         string name,
         string displayName,
         ConditionFieldCategory category,
-        ConditionFieldType type = ConditionFieldType.Int)
+        ConditionFieldType type = ConditionFieldType.Int,
+        string? classification = null,
+        long? itemId = null)
     {
         if (string.IsNullOrWhiteSpace(name) || !seen.Add(name))
         {
             return;
         }
 
-        fields.Add(new ConditionField(name, displayName, type, category));
+        fields.Add(new ConditionField(name, displayName, type, category, classification, itemId));
     }
 
     private void OnAdjustmentsGridCellPainting(object? sender, DataGridViewCellPaintingEventArgs e)
@@ -895,6 +903,12 @@ public sealed partial class ModuleEditorControl
         }
 
         grid.CurrentCell = cell;
+        if (columnName == "Field")
+        {
+            ShowAdjustmentFieldMenu(grid, row, cell, rowIndex, columnIndex);
+            return;
+        }
+
         var currentValue = cell.Value?.ToString() ?? string.Empty;
         List<UiDropDownOption> options;
         if (columnName == "Type")
@@ -914,34 +928,10 @@ public sealed partial class ModuleEditorControl
             options = (IsCustomBooleanTarget(row) ? new[] { "=" } : new[] { "+", "-", "=" })
                 .Select(value => new UiDropDownOption(value, value)).ToList();
         }
-        else if (columnName == "Value")
+        else
         {
             options = [new UiDropDownOption(ModuleValueAdjustment.ConditionBooleanValue,
                 ModuleValueAdjustment.ConditionBooleanValue)];
-        }
-        else
-        {
-            var category = ReadAdjustmentType(row);
-            var stages = GetEditorStages();
-            var fields = BuildAdjustmentFields()
-                .Where(field => stages.IsAvailable(field.Name, GetAdjustmentStage(grid)))
-                .Where(field => category is null ? field.Category != ConditionFieldCategory.DynamicTeammate : field.Category == category)
-                .GroupBy(field => field.Name, StringComparer.Ordinal)
-                .Select(group => group.First())
-                .ToList();
-            options = fields
-                .Select(field => new UiDropDownOption(
-                    field.Name,
-                    IsTeammateAdjustmentRow(row) ? field.DisplayName : FormatAdjustmentFieldForDisplay(field.Name)))
-                .Prepend(new UiDropDownOption(string.Empty, string.Empty))
-                .ToList();
-            if (!string.IsNullOrEmpty(currentValue)
-                && !fields.Any(field => string.Equals(field.Name, currentValue, StringComparison.Ordinal)))
-            {
-                options.Insert(0, new UiDropDownOption(
-                    currentValue,
-                    FormatAdjustmentFieldForDisplay(currentValue)));
-            }
         }
 
         var cellBounds = grid.GetCellDisplayRectangle(columnIndex, rowIndex, cutOverflow: true);

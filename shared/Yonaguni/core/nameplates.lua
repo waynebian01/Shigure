@@ -19,8 +19,8 @@ local mathMin = math.min
 local tableConcat = table.concat
 local tableSort = table.sort
 
--- 姓名板主像素：先 7 格单位映射（目标/焦点/首领1–5），再每单位 num 格（生命值、距离、战斗、光环及可选状态）。
--- 槽位像素：index = start + mappingCount + (slot - 1) * num + offset - 1；沿用主像素 R/G 索引与 B 数值。
+-- 姓名板独立行（Row 1 YonaguniNameplateBar）：先 7 格单位映射（目标/焦点/首领1–5），再每单位 num 格（生命值、距离、战斗、光环及可选状态）。
+-- 槽位像素：index = start + mappingCount + (slot - 1) * num + offset - 1；沿用行内 R/G 索引与 B 数值。
 -- 不存在的单位整段置黑（无索引），无需增加存在标记格。
 local NAMEPLATE_SLOT_COUNT = 40
 local NAMEPLATE_MAPPING_COUNT = 7
@@ -72,10 +72,10 @@ local function ClearSlot(slot)
     slotInitialized[slot] = false
     Yonaguni:InvalidateUnitCache(nameplateUnits[slot])
     if pixelConfig.castSpellOffset then
-        Yonaguni:ClearRgbSpellPixel(PixelIndex(pixelConfig, slot, pixelConfig.castSpellOffset))
+        Yonaguni:ClearNameplateRgbSpellPixel(PixelIndex(pixelConfig, slot, pixelConfig.castSpellOffset))
     end
     for offset = 1, pixelConfig.num do
-        Yonaguni:ClearNameplateTexture(PixelIndex(pixelConfig, slot, offset))
+        Yonaguni:ClearNameplateRowTexture(PixelIndex(pixelConfig, slot, offset))
     end
 end
 
@@ -234,12 +234,12 @@ function Yonaguni:RefreshNameplateUnitMappings()
     end
     for mappingIndex = 1, NAMEPLATE_MAPPING_COUNT do
         local slot = FindNameplateSlot(MAPPING_UNITS[mappingIndex])
-        self:CreateTexture(MappingPixelIndex(config, mappingIndex), slot / 255)
+        self:SetNameplateTexture(MappingPixelIndex(config, mappingIndex), slot / 255)
     end
 end
 
 function Yonaguni:LoadNameplatePixels(config)
-    local blockWidth = self.GetMainRowBlockWidth and self:GetMainRowBlockWidth() or 0
+    local blockWidth = self.GetNameplateRowBlockWidth and self:GetNameplateRowBlockWidth() or 0
     local newSignature = BuildAuraConfigSignature(config, blockWidth)
     if newSignature and auraPoolSignature and newSignature ~= auraPoolSignature then
         -- 布局、格宽或光环配置变化，旧槽位绑定已失效，释放后按新布局按需重建。
@@ -258,18 +258,18 @@ function Yonaguni:LoadNameplatePixels(config)
     if pixelConfig then
         if pixelConfig.castSpellOffset then
             for slot = 1, NAMEPLATE_SLOT_COUNT do
-                self:ClearRgbSpellPixel(PixelIndex(pixelConfig, slot, pixelConfig.castSpellOffset))
+                self:ClearNameplateRgbSpellPixel(PixelIndex(pixelConfig, slot, pixelConfig.castSpellOffset))
             end
         end
         for index = pixelConfig.start, RegionEnd(pixelConfig) do
-            self:CreateTexture(index, 0)
+            self:SetNameplateTexture(index, 0)
         end
     end
     pixelConfig = config
     self:InvalidateNameplatePixels()
     if not pixelConfig then return end
     for mappingIndex = 1, NAMEPLATE_MAPPING_COUNT do
-        self:CreateTexture(MappingPixelIndex(pixelConfig, mappingIndex), 0)
+        self:SetNameplateTexture(MappingPixelIndex(pixelConfig, mappingIndex), 0)
     end
     for slot = 1, NAMEPLATE_SLOT_COUNT do ClearSlot(slot) end
     self:RefreshNameplateUnitMappings()
@@ -293,36 +293,36 @@ local function RefreshNameplateSlot(self, slot, unit, config)
 
     if not slotInitialized[slot] then
         -- 只在槽位首次使用或重用时初始化底色，不能每轮先清零再写值。
-        for offset = 1, config.num do self:CreateTexture(PixelIndex(config, slot, offset), 0) end
+        for offset = 1, config.num do self:SetNameplateTexture(PixelIndex(config, slot, offset), 0) end
         for _, aura in ipairs(config.auras) do
-            self:ClearNameplateTexture(PixelIndex(config, slot, aura.valueOffset))
+            self:ClearNameplateRowTexture(PixelIndex(config, slot, aura.valueOffset))
         end
         slotInitialized[slot] = true
     end
     if config.healthPercent then
         local _, _, value = values.healthColor:GetRGB()
-        self:CreateTexture(PixelIndex(config, slot, config.healthPercent), value)
+        self:SetNameplateTexture(PixelIndex(config, slot, config.healthPercent), value)
     end
     if config.range then
         local maxRange = 0
         if values.attackable then maxRange = select(2, self:GetUnitRangeBounds(unit)) end
-        self:CreateTexture(PixelIndex(config, slot, config.range),
+        self:SetNameplateTexture(PixelIndex(config, slot, config.range),
             mathMax(0, mathMin(255, maxRange or 0)) / 255)
     end
     if config.combat then
-        self:CreateTexture(PixelIndex(config, slot, config.combat), values.combat and 1 / 255 or 0)
+        self:SetNameplateTexture(PixelIndex(config, slot, config.combat), values.combat and 1 / 255 or 0)
     end
     if config.threatOffset then
-        self:CreateTexture(PixelIndex(config, slot, config.threatOffset), (values.threat or 0) / 255)
+        self:SetNameplateTexture(PixelIndex(config, slot, config.threatOffset), (values.threat or 0) / 255)
     end
     if config.castSpellOffset then
-        self:RefreshRgbSpellPixel(PixelIndex(config, slot, config.castSpellOffset), unit)
+        self:RefreshNameplateRgbSpellPixel(PixelIndex(config, slot, config.castSpellOffset), unit)
     end
     if config.castCountdownOffset then
-        self:CreateTexture(PixelIndex(config, slot, config.castCountdownOffset), self:GetUnitCastCountdownPixel(unit))
+        self:SetNameplateTexture(PixelIndex(config, slot, config.castCountdownOffset), self:GetUnitCastCountdownPixel(unit))
     end
     if config.targetOffset then
-        self:CreateTexture(PixelIndex(config, slot, config.targetOffset),
+        self:SetNameplateTexture(PixelIndex(config, slot, config.targetOffset),
             self:GetUnitIdentityPixelIfExists(nameplateTargetUnits[slot]))
     end
     RefreshAuraContainer(slot, unit, config)
@@ -353,19 +353,19 @@ function Yonaguni:RefreshNameplateCastPixel(unit)
     if config.castSpellOffset then
         local index = PixelIndex(config, slot, config.castSpellOffset)
         if hostile then
-            self:RefreshRgbSpellPixel(index, unit)
+            self:RefreshNameplateRgbSpellPixel(index, unit)
         else
-            self:ClearRgbSpellPixel(index)
-            self:ClearNameplateTexture(index)
-            self:ClearNameplateTexture(index + 1)
+            self:ClearNameplateRgbSpellPixel(index)
+            self:ClearNameplateRowTexture(index)
+            self:ClearNameplateRowTexture(index + 1)
         end
     end
     if config.castCountdownOffset then
         local index = PixelIndex(config, slot, config.castCountdownOffset)
         if hostile then
-            self:CreateTexture(index, self:GetUnitCastCountdownPixel(unit))
+            self:SetNameplateTexture(index, self:GetUnitCastCountdownPixel(unit))
         else
-            self:ClearNameplateTexture(index)
+            self:ClearNameplateRowTexture(index)
         end
     end
 end
@@ -378,9 +378,9 @@ function Yonaguni:RefreshNameplateTargetPixel(unit)
     local index = PixelIndex(config, slot, config.targetOffset)
     local hostile = UnitExists(unit) and not UnitIsFriend("player", unit)
     if hostile then
-        self:CreateTexture(index, self:GetUnitIdentityPixelIfExists(nameplateTargetUnits[slot]))
+        self:SetNameplateTexture(index, self:GetUnitIdentityPixelIfExists(nameplateTargetUnits[slot]))
     else
-        self:ClearNameplateTexture(index)
+        self:ClearNameplateRowTexture(index)
     end
 end
 

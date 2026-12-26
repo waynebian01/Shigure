@@ -1472,51 +1472,67 @@ struct NameplatesEditor: View {
     }
 
     var body: some View {
+        let np = store.spec.nameplates ?? ClassBlocksStore.NameplateBlocks()
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                Toggle("启用姓名板扫描（40 敌对姓名板 + TTD）", isOn: Binding(
-                    get: { store.spec.nameplates != nil },
-                    set: { store.spec.nameplates = $0 ? ClassBlocksStore.NameplateBlocks() : nil }
-                ))
-                .toggleStyle(.switch)
+                Toggle("姓名板扫描（第 2 行 / Row 1 · 强制开启）", isOn: .constant(true))
+                    .toggleStyle(.switch)
+                    .disabled(true)
                 Spacer()
-                if let np = store.spec.nameplates {
-                    StatusPill(String(localized: "光环 \(np.auras.count) 项"), tone: .accent)
-                }
+                StatusPill(String(localized: "光环 \(np.auras.count) 项"), tone: .accent)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
 
-            if let np = store.spec.nameplates {
-                Divider()
-                FlowLayout(horizontalSpacing: 16, verticalSpacing: 8) {
-                    Toggle("仇恨值", isOn: Binding(get: { np.threat == true }, set: { store.spec.nameplates?.threat = $0 ? true : nil }))
-                    Toggle("施法技能", isOn: Binding(get: { np.castSpell == true }, set: { store.spec.nameplates?.castSpell = $0 ? true : nil }))
-                    Toggle("施法倒计时", isOn: Binding(get: { np.castCountdown == true }, set: { store.spec.nameplates?.castCountdown = $0 ? true : nil }))
-                    Toggle("目标", isOn: Binding(get: { np.target == true }, set: { store.spec.nameplates?.target = $0 ? true : nil }))
-                    if supportsImprovedGarrote || np.improvedGarrote == true {
-                        Toggle("强化锁喉", isOn: Binding(get: { np.improvedGarrote == true }, set: { store.spec.nameplates?.improvedGarrote = $0 ? true : nil }))
-                    }
+            Divider()
+            FlowLayout(horizontalSpacing: 16, verticalSpacing: 8) {
+                Toggle("仇恨值", isOn: Binding(get: { np.threat == true }, set: {
+                    var next = store.spec.nameplates ?? ClassBlocksStore.NameplateBlocks()
+                    next.threat = $0 ? true : nil
+                    store.spec.nameplates = next
+                }))
+                Toggle("施法技能", isOn: Binding(get: { np.castSpell == true }, set: {
+                    var next = store.spec.nameplates ?? ClassBlocksStore.NameplateBlocks()
+                    next.castSpell = $0 ? true : nil
+                    store.spec.nameplates = next
+                }))
+                Toggle("施法倒计时", isOn: Binding(get: { np.castCountdown == true }, set: {
+                    var next = store.spec.nameplates ?? ClassBlocksStore.NameplateBlocks()
+                    next.castCountdown = $0 ? true : nil
+                    store.spec.nameplates = next
+                }))
+                Toggle("目标", isOn: Binding(get: { np.target == true }, set: {
+                    var next = store.spec.nameplates ?? ClassBlocksStore.NameplateBlocks()
+                    next.target = $0 ? true : nil
+                    store.spec.nameplates = next
+                }))
+                if supportsImprovedGarrote || np.improvedGarrote == true {
+                    Toggle("强化锁喉", isOn: Binding(get: { np.improvedGarrote != false }, set: {
+                        var next = store.spec.nameplates ?? ClassBlocksStore.NameplateBlocks()
+                        next.improvedGarrote = $0
+                        store.spec.nameplates = next
+                    }))
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .background(Color(nsColor: .controlBackgroundColor).opacity(0.4))
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(Color(nsColor: .controlBackgroundColor).opacity(0.4))
 
-                Divider()
-                TableColumnHeaderBar(horizontalPadding: 16) {
-                    HStack(spacing: 8) {
-                        Text("图标").frame(width: 32)
-                        Text("姓名板光环名称").frame(width: 140, alignment: .leading)
-                        Text("spellId").frame(width: 90, alignment: .leading)
-                        Text("spellIds（逗号分隔）").frame(minWidth: 110, maxWidth: .infinity, alignment: .leading)
-                        Text("显示层数").frame(width: 56)
-                        Text("高精度").frame(width: 46)
-                        Text("").frame(width: 28)
-                    }
+            Divider()
+            TableColumnHeaderBar(horizontalPadding: 16) {
+                HStack(spacing: 8) {
+                    Text("图标").frame(width: 32)
+                    Text("姓名板光环名称").frame(width: 140, alignment: .leading)
+                    Text("spellId").frame(width: 90, alignment: .leading)
+                    Text("spellIds（逗号分隔）").frame(minWidth: 110, maxWidth: .infinity, alignment: .leading)
+                    Text("显示层数").frame(width: 56)
+                    Text("高精度").frame(width: 46)
+                    Text("").frame(width: 28)
                 }
-                Divider()
+            }
+            Divider()
 
-                if np.auras.isEmpty {
+            if np.auras.isEmpty {
                     ContentUnavailableView(
                         "暂无姓名板光环",
                         systemImage: "rectangle.stack.person.crop",
@@ -1578,23 +1594,19 @@ struct NameplatesEditor: View {
                     .listStyle(.inset(alternatesRowBackgrounds: true))
                 }
 
-                Divider()
-                HStack {
-                    Button { store.spec.nameplates?.auras.append(ClassBlocksStore.AuraEntry()) } label: {
-                        Label("添加姓名板光环", systemImage: "plus")
-                    }
-                    Spacer()
+            Divider()
+            HStack {
+                Button {
+                    var next = store.spec.nameplates ?? ClassBlocksStore.NameplateBlocks()
+                    next.auras.append(ClassBlocksStore.AuraEntry())
+                    store.spec.nameplates = next
+                } label: {
+                    Label("添加姓名板光环", systemImage: "plus")
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-            } else {
-                ContentUnavailableView(
-                    "未启用姓名板扫描",
-                    systemImage: "rectangle.stack.person.crop",
-                    description: Text("打开上方开关以启用 40 敌对姓名板距离、血量、TTD 与光环监控。")
-                )
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Spacer()
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
         }
     }
 }

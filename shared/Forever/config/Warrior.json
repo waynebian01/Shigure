@@ -1970,59 +1970,51 @@
         "displayType": "冷却"
       }
     },
-    "group": {
-      "start": 0,
-      "row": "group",
-      "职责": {
-        "step": 1,
-        "type": "int"
-      },
-      "healthRow": {
-        "health": true,
-        "healthMax": true,
-        "incomingHeals": true,
-        "healAbsorbs": true,
-        "type": "int"
-      },
-      "num": 1
-    },
     "姓名板目标": {
-      "step": 360,
+      "step": 1,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板焦点": {
-      "step": 361,
+      "step": 2,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领1": {
-      "step": 362,
+      "step": 3,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领2": {
-      "step": 363,
+      "step": 4,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领3": {
-      "step": 364,
+      "step": 5,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领4": {
-      "step": 365,
+      "step": 6,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领5": {
-      "step": 366,
+      "step": 7,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "nameplates": {
-      "start": 360,
+      "start": 1,
+      "row": "nameplates",
       "mappingCount": 7,
       "healthPercent": 1,
       "range": 2,
@@ -2060,6 +2052,22 @@
       "castSpellPayloadOffset": 8,
       "castCountdownOffset": 9,
       "num": 9
+    },
+    "group": {
+      "start": 0,
+      "row": "group",
+      "职责": {
+        "step": 1,
+        "type": "int"
+      },
+      "healthRow": {
+        "health": true,
+        "healthMax": true,
+        "incomingHeals": true,
+        "healAbsorbs": true,
+        "type": "int"
+      },
+      "num": 1
     }
   }
 }

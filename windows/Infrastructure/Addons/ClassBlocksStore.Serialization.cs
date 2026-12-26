@@ -506,47 +506,45 @@ internal static partial class ClassBlocksStore
             sb.Append(indent).AppendLine("},");
         }
 
-        if (spec.Nameplates is { } nameplates)
+        var nameplates = spec.Nameplates ?? new NameplateBlocks();
+        sb.Append(indent).AppendLine("nameplates = {");
+        if (nameplates.ImprovedGarrote is { } improvedGarrote)
         {
-            sb.Append(indent).AppendLine("nameplates = {");
-            if (nameplates.ImprovedGarrote is { } improvedGarrote)
-            {
-                sb.Append(indent).Append("    improvedGarrote = ")
-                    .Append(improvedGarrote ? "true" : "false").AppendLine(",");
-            }
-            if (nameplates.Threat is { } threat)
-            {
-                sb.Append(indent).Append("    threat = ")
-                    .Append(threat ? "true" : "false").AppendLine(",");
-            }
-            if (nameplates.CastSpell is { } castSpell)
-            {
-                sb.Append(indent).Append("    castSpell = ")
-                    .Append(castSpell ? "true" : "false").AppendLine(",");
-            }
-            if (nameplates.CastCountdown is { } castCountdown)
-            {
-                sb.Append(indent).Append("    castCountdown = ")
-                    .Append(castCountdown ? "true" : "false").AppendLine(",");
-            }
-            if (nameplates.Target is { } target)
-            {
-                sb.Append(indent).Append("    target = ")
-                    .Append(target ? "true" : "false").AppendLine(",");
-            }
-            if (nameplates.Auras.Count > 0)
-            {
-                sb.Append(indent).AppendLine("    auras = {");
-                foreach (var aura in nameplates.Auras)
-                {
-                    WriteAuraEntry(sb, aura, indent + "        ");
-                }
-
-                sb.Append(indent).AppendLine("    },");
-            }
-
-            sb.Append(indent).AppendLine("},");
+            sb.Append(indent).Append("    improvedGarrote = ")
+                .Append(improvedGarrote ? "true" : "false").AppendLine(",");
         }
+        if (nameplates.Threat is { } threat)
+        {
+            sb.Append(indent).Append("    threat = ")
+                .Append(threat ? "true" : "false").AppendLine(",");
+        }
+        if (nameplates.CastSpell is { } castSpell)
+        {
+            sb.Append(indent).Append("    castSpell = ")
+                .Append(castSpell ? "true" : "false").AppendLine(",");
+        }
+        if (nameplates.CastCountdown is { } castCountdown)
+        {
+            sb.Append(indent).Append("    castCountdown = ")
+                .Append(castCountdown ? "true" : "false").AppendLine(",");
+        }
+        if (nameplates.Target is { } target)
+        {
+            sb.Append(indent).Append("    target = ")
+                .Append(target ? "true" : "false").AppendLine(",");
+        }
+        if (nameplates.Auras.Count > 0)
+        {
+            sb.Append(indent).AppendLine("    auras = {");
+            foreach (var aura in nameplates.Auras)
+            {
+                WriteAuraEntry(sb, aura, indent + "        ");
+            }
+
+            sb.Append(indent).AppendLine("    },");
+        }
+
+        sb.Append(indent).AppendLine("},");
     }
 
     internal static void ValidateTalents(IEnumerable<TalentEntry> entries)

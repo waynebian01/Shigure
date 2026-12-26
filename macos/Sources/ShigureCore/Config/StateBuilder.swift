@@ -4,6 +4,7 @@ import Foundation
 public final class StateBuilder: @unchecked Sendable {
     private enum PixelRowKind {
         case main
+        case nameplate
         case group
     }
 
@@ -70,6 +71,7 @@ public final class StateBuilder: @unchecked Sendable {
         let countdown: Int?
         let target: Int?
         let auras: [PlateAura]
+        let row: PixelRowKind
     }
 
     private struct DecodeLayout {
@@ -105,6 +107,7 @@ public final class StateBuilder: @unchecked Sendable {
         rowData: [Int: Int],
         barData: [Int: Int] = [:],
         healAbsorbData: [Int: Int] = [:],
+        nameplateRowData: [Int: Int] = [:],
         groupRowData: [Int: Int] = [:],
         groupHealthData: [Int: GroupMemberHealthRaw] = [:]
     ) -> GameState {
@@ -143,7 +146,7 @@ public final class StateBuilder: @unchecked Sendable {
         var state = GameState()
         decodeFields(layout.fields, rowData: rowData, barData: barData, offset: 0,
                      dynamicThreshold: dynamicThreshold, dynamicOffset: dynamicOffset,
-                     groupRowData: groupRowData) { key, value in
+                     groupRowData: groupRowData, nameplateRowData: nameplateRowData) { key, value in
             state.setValue(key, value)
         }
 
@@ -186,7 +189,9 @@ public final class StateBuilder: @unchecked Sendable {
         }
 
         if let nameplates = layout.nameplates {
-            state.nameplates = buildNameplates(nameplates, rowData: rowData, dynamicOffset: dynamicOffset)
+            let nameplateSource = nameplates.row == .nameplate ? nameplateRowData : rowData
+            let nameplateDynOffset = nameplates.row == .main ? dynamicOffset : 0
+            state.nameplates = buildNameplates(nameplates, rowData: nameplateSource, dynamicOffset: nameplateDynOffset)
         }
 
         return state
@@ -206,7 +211,11 @@ public final class StateBuilder: @unchecked Sendable {
     }
 
     private static func parseRowKind(_ rowName: String?) -> PixelRowKind {
-        rowName == MainPixelLayout.groupRowName ? .group : .main
+        switch rowName {
+        case MainPixelLayout.nameplateRowName: return .nameplate
+        case MainPixelLayout.groupRowName: return .group
+        default: return .main
+        }
     }
 
     private func createLayout(classId: Int, specId: Int) -> DecodeLayout {
@@ -342,7 +351,8 @@ public final class StateBuilder: @unchecked Sendable {
             cast: JSONHelpers.getInt(obj["castSpellOffset"]),
             countdown: JSONHelpers.getInt(obj["castCountdownOffset"]),
             target: JSONHelpers.getInt(obj["targetOffset"]),
-            auras: auras
+            auras: auras,
+            row: parseRowKind(JSONHelpers.getString(obj["row"]))
         )
     }
 
@@ -356,10 +366,20 @@ public final class StateBuilder: @unchecked Sendable {
         dynamicThreshold: Int = Int.max,
         dynamicOffset: Int = 0,
         groupRowData: [Int: Int] = [:],
+        nameplateRowData: [Int: Int] = [:],
         write: (String, StateValue?) -> Void
     ) {
         for field in fields {
-            let source: [Int: Int] = field.isBar ? barData : (field.row == .group ? groupRowData : rowData)
+            let source: [Int: Int]
+            if field.isBar {
+                source = barData
+            } else {
+                switch field.row {
+                case .group: source = groupRowData
+                case .nameplate: source = nameplateRowData
+                case .main: source = rowData
+                }
+            }
             let applyDyn = !field.isBar && field.row == .main && dynamicOffset > 0
             let raw: Int?
             if let step = field.step {

@@ -328,20 +328,17 @@ public enum YonaguniConfigConverter {
             if tr.spent { mainUsed += TraitsLayout.treeCount(isForever: isForever) }
             if !isForever && tr.ranks { mainUsed += TraitsLayout.classCountPixels }
         }
-        // Nameplates
-        var npPixels = 0
-        if let np = spec.nameplates {
-            var perSlot = NameplateStateLayout.fixedFieldCount
-            for a in np.auras { perSlot += 1 + ((a.maxApps ?? 0) > 0 ? 1 : 0) }
-            if supportsGarrote && np.improvedGarrote != false { perSlot += 1 }
-            if np.threat == true { perSlot += 1 }
-            if np.castSpell == true { perSlot += 2 }
-            if np.castCountdown == true { perSlot += 1 }
-            if np.target == true { perSlot += 1 }
-            npPixels = NameplateStateLayout.totalPixelCount(perSlotFieldCount: perSlot)
-            mainUsed += npPixels
-        }
-        // Group row (independent Row 1)
+        // Nameplates (independent Row 1, always enabled)
+        let np = spec.nameplates ?? ClassBlocksStore.NameplateBlocks()
+        var perSlot = NameplateStateLayout.fixedFieldCount
+        for a in np.auras { perSlot += 1 + ((a.maxApps ?? 0) > 0 ? 1 : 0) }
+        if supportsGarrote && np.improvedGarrote != false { perSlot += 1 }
+        if np.threat == true { perSlot += 1 }
+        if np.castSpell == true { perSlot += 2 }
+        if np.castCountdown == true { perSlot += 1 }
+        if np.target == true { perSlot += 1 }
+        let npPixels = NameplateStateLayout.totalPixelCount(perSlotFieldCount: perSlot)
+        // Group row (independent Row 2)
         var groupPixels = 0
         if let g = spec.group {
             var perMember = 0
@@ -431,9 +428,9 @@ public enum YonaguniConfigConverter {
             throw ConvertError("\(label): 状态、光环、冷却、天赋、替换技、时间轴和装备需要 \(index - 1) 格，超过单像素行 \(MainPixelLayout.maxCapacity) 格上限。")
         }
 
-        try compileGroup(spec, into: &result, warnings: &warnings, label: label, rejectPixelOverflow: rejectPixelOverflow, isForever: isForever)
-        try compileNameplates(spec, into: &result, regionStart: index, warnings: &warnings, label: label,
+        try compileNameplates(spec, into: &result, warnings: &warnings, label: label,
                               supportsImprovedGarrote: supportsImprovedGarrote, rejectPixelOverflow: rejectPixelOverflow)
+        try compileGroup(spec, into: &result, warnings: &warnings, label: label, rejectPixelOverflow: rejectPixelOverflow, isForever: isForever)
 
         return (result, warnings)
     }
@@ -921,15 +918,16 @@ public enum YonaguniConfigConverter {
     private static func compileNameplates(
         _ spec: LuaTable,
         into result: inout JSONObject,
-        regionStart: Int,
         warnings: inout [String],
         label: String,
         supportsImprovedGarrote: Bool,
         rejectPixelOverflow: Bool
     ) throws {
-        guard let np = spec.table("nameplates") else { return }
+        let np = spec.table("nameplates")
+        let regionStart = 1
         var npJson = JSONObject()
         npJson["start"] = .int(Int64(regionStart))
+        npJson["row"] = .string(MainPixelLayout.nameplateRowName)
         npJson["mappingCount"] = .int(Int64(NameplateStateLayout.mappingFieldCount))
         npJson["healthPercent"] = .int(Int64(NameplateStateLayout.healthPercentOffset))
         npJson["range"] = .int(Int64(NameplateStateLayout.rangeOffset))
@@ -937,7 +935,7 @@ public enum YonaguniConfigConverter {
         npJson["auraStart"] = .int(Int64(NameplateStateLayout.auraStartOffset))
 
         var fieldCount = NameplateStateLayout.fixedFieldCount
-        if let auraTable = np.table("auras") {
+        if let auraTable = np?.table("auras") {
             var arr: [JSONValue] = []
             for item in auraTable.ipairs() {
                 guard case .table(let a) = item else { continue }
@@ -964,40 +962,42 @@ public enum YonaguniConfigConverter {
             npJson["auras"] = .array(arr)
         }
 
-        if supportsImprovedGarrote && np.bool("improvedGarrote") != false {
+        if supportsImprovedGarrote && np?.bool("improvedGarrote") != false {
             fieldCount += 1
             npJson["improvedGarroteOffset"] = .int(Int64(fieldCount))
         }
-        if np.bool("threat") == true {
+        if np?.bool("threat") == true {
             fieldCount += 1
             npJson["threatOffset"] = .int(Int64(fieldCount))
         }
-        if np.bool("castSpell") == true {
+        if np?.bool("castSpell") == true {
             fieldCount += 1
             npJson["castSpellOffset"] = .int(Int64(fieldCount))
             fieldCount += 1
             npJson["castSpellPayloadOffset"] = .int(Int64(fieldCount))
         }
-        if np.bool("castCountdown") == true {
+        if np?.bool("castCountdown") == true {
             fieldCount += 1
             npJson["castCountdownOffset"] = .int(Int64(fieldCount))
         }
-        if np.bool("target") == true {
+        if np?.bool("target") == true {
             fieldCount += 1
             npJson["targetOffset"] = .int(Int64(fieldCount))
         }
         npJson["num"] = .int(Int64(fieldCount))
 
         let totalPixels = NameplateStateLayout.totalPixelCount(perSlotFieldCount: fieldCount)
-        if regionStart + totalPixels - 1 > MainPixelLayout.maxCapacity {
+        if totalPixels > MainPixelLayout.maxCapacity {
             if rejectPixelOverflow {
-                throw ConvertError("\(label): 姓名板需要总计 \(regionStart + totalPixels - 1) 格，超过主像素行 \(MainPixelLayout.maxCapacity) 格上限。")
+                throw ConvertError("\(label): 姓名板需要总计 \(totalPixels) 格，超过单像素行 \(MainPixelLayout.maxCapacity) 格上限。")
             }
             warnings.append("\(label): 姓名板需要 \(totalPixels) 格，超过上限，已停用姓名板")
         } else {
             for (idx, mappingName) in NameplateStateLayout.mappingFieldNames.enumerated() {
-                result[mappingName] = .object(field(step: NameplateStateLayout.mappingPixelIndex(regionStart: regionStart, mappingIndex1Based: idx + 1),
-                                                    type: "int", classification: NameplateStateLayout.mappingClassification))
+                var mf = field(step: NameplateStateLayout.mappingPixelIndex(regionStart: regionStart, mappingIndex1Based: idx + 1),
+                               type: "int", classification: NameplateStateLayout.mappingClassification)
+                mf["row"] = .string(MainPixelLayout.nameplateRowName)
+                result[mappingName] = .object(mf)
             }
             result["nameplates"] = .object(npJson)
         }

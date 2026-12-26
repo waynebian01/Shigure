@@ -1533,17 +1533,13 @@ public sealed partial class ClassConfigEditorControl
             Margin = new Padding(0)
         };
 
-        _nameplateEnabledBox.Text = "启用";
+        _nameplateEnabledBox.Text = "强制开启";
         _nameplateEnabledBox.ForeColor = UiTheme.Text;
         _nameplateEnabledBox.AutoSize = true;
-        _nameplateEnabledBox.CheckedChanged += (_, _) =>
-        {
-            if (!_suppressUi)
-            {
-                MarkDirty();
-                UpdateNameplateEditorsEnabled();
-            }
-        };
+        _nameplateEnabledBox.Checked = true;
+        _nameplateEnabledBox.Enabled = false;
+        const string nameplateMasterHint = "姓名板固定占用第 2 行（Row 1），主开关强制开启。";
+        _toolTip.SetToolTip(_nameplateEnabledBox, nameplateMasterHint);
         _nameplatePixelSummary.AutoSize = true;
         _nameplatePixelSummary.Dock = DockStyle.Fill;
         _nameplatePixelSummary.ForeColor = UiTheme.Text;
@@ -1565,7 +1561,9 @@ public sealed partial class ClassConfigEditorControl
         };
         const string garroteHint = "0 无锁喉 / 1 强化 / 2 普通\n仅追踪自己施放的锁喉";
         _toolTip.SetToolTip(_nameplateImprovedGarroteBox, garroteHint);
-        fields.Controls.Add(CreateGroupCard("NAMEPLATES", _nameplateEnabledBox));
+        var nameplateMasterCard = CreateGroupCard("NAMEPLATES", _nameplateEnabledBox);
+        _toolTip.SetToolTip(nameplateMasterCard, nameplateMasterHint);
+        fields.Controls.Add(nameplateMasterCard);
         _nameplateImprovedGarroteCard = CreateGroupCard("强化锁喉", _nameplateImprovedGarroteBox);
         _toolTip.SetToolTip(_nameplateImprovedGarroteCard, garroteHint);
         fields.Controls.Add(_nameplateImprovedGarroteCard);
@@ -1699,9 +1697,10 @@ public sealed partial class ClassConfigEditorControl
         _nameplateImprovedGarroteCard.Visible = SupportsNameplateImprovedGarrote;
         _nameplateImprovedGarroteBox.Checked = SupportsNameplateImprovedGarrote
             && _currentSpec?.Nameplates?.ImprovedGarrote != false;
+        _nameplateEnabledBox.Checked = true;
+        _nameplateEnabledBox.Enabled = false;
         if (_currentSpec?.Nameplates is { } nameplates)
         {
-            _nameplateEnabledBox.Checked = true;
             foreach (var aura in nameplates.Auras)
             {
                 var icon = GetAuraIcon(aura.SpellId, aura.SpellIds, aura.Name);
@@ -1717,24 +1716,21 @@ public sealed partial class ClassConfigEditorControl
                 _nameplateAurasGrid.Rows[rowIndex].Cells["MaxApps"].Tag = aura.MaxApps;
             }
         }
-        else
-        {
-            _nameplateEnabledBox.Checked = false;
-        }
 
         UpdateNameplateEditorsEnabled();
     }
 
     private void UpdateNameplateEditorsEnabled()
     {
-        var enabled = _nameplateEnabledBox.Checked;
-        _nameplateAurasGrid.Enabled = enabled;
-        _nameplateAurasGrid.ReadOnly = !enabled;
-        _nameplateImprovedGarroteBox.Enabled = enabled && SupportsNameplateImprovedGarrote;
-        _nameplateThreatBox.Enabled = enabled;
-        _nameplateCastSpellBox.Enabled = enabled;
-        _nameplateCastCountdownBox.Enabled = enabled;
-        _nameplateTargetBox.Enabled = enabled;
+        _nameplateEnabledBox.Checked = true;
+        _nameplateEnabledBox.Enabled = false;
+        _nameplateAurasGrid.Enabled = true;
+        _nameplateAurasGrid.ReadOnly = false;
+        _nameplateImprovedGarroteBox.Enabled = SupportsNameplateImprovedGarrote;
+        _nameplateThreatBox.Enabled = true;
+        _nameplateCastSpellBox.Enabled = true;
+        _nameplateCastCountdownBox.Enabled = true;
+        _nameplateTargetBox.Enabled = true;
         UpdateNameplatePixelSummary();
     }
 
@@ -1761,9 +1757,8 @@ public sealed partial class ClassConfigEditorControl
         if (_nameplateCastCountdownBox.Checked) fields++;
         if (_nameplateTargetBox.Checked) fields++;
         var total = NameplateStateLayout.TotalPixelCount(fields);
-        _nameplatePixelSummary.Text = _nameplateEnabledBox.Checked
-            ? $"主像素（队伍后）\n映射 {NameplateStateLayout.MappingFieldCount} + {NameplateStateLayout.SlotCount} × {fields} = {total} 格\n固定 {NameplateStateLayout.FixedFieldCount} 格/槽：生命值/距离/战斗"
-            : "未启用";
+        _nameplatePixelSummary.Text =
+            $"独立姓名板行（第 2 行 / Row 1 · 强制开启）\n映射 {NameplateStateLayout.MappingFieldCount} + {NameplateStateLayout.SlotCount} × {fields} = {total} / {MainPixelLayout.MaxCapacity} 格\n固定 {NameplateStateLayout.FixedFieldCount} 格/槽：生命值/距离/战斗";
     }
 
 

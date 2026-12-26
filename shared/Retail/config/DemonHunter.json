@@ -1612,6 +1612,58 @@
         "metric": "cooldown",
         "displayType": "冷却"
       }
+    },
+    "姓名板目标": {
+      "step": 1,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板焦点": {
+      "step": 2,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领1": {
+      "step": 3,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领2": {
+      "step": 4,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领3": {
+      "step": 5,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领4": {
+      "step": 6,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领5": {
+      "step": 7,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "nameplates": {
+      "start": 1,
+      "row": "nameplates",
+      "mappingCount": 7,
+      "healthPercent": 1,
+      "range": 2,
+      "combat": 3,
+      "auraStart": 4,
+      "num": 3
     }
   },
   "2": {
@@ -3315,6 +3367,58 @@
         "metric": "cooldown",
         "displayType": "冷却"
       }
+    },
+    "姓名板目标": {
+      "step": 1,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板焦点": {
+      "step": 2,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领1": {
+      "step": 3,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领2": {
+      "step": 4,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领3": {
+      "step": 5,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领4": {
+      "step": 6,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领5": {
+      "step": 7,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "nameplates": {
+      "start": 1,
+      "row": "nameplates",
+      "mappingCount": 7,
+      "healthPercent": 1,
+      "range": 2,
+      "combat": 3,
+      "auraStart": 4,
+      "num": 3
     }
   },
   "3": {
@@ -4723,6 +4827,58 @@
         "metric": "cooldown",
         "displayType": "冷却"
       }
+    },
+    "姓名板目标": {
+      "step": 1,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板焦点": {
+      "step": 2,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领1": {
+      "step": 3,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领2": {
+      "step": 4,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领3": {
+      "step": 5,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领4": {
+      "step": 6,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领5": {
+      "step": 7,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "nameplates": {
+      "start": 1,
+      "row": "nameplates",
+      "mappingCount": 7,
+      "healthPercent": 1,
+      "range": 2,
+      "combat": 3,
+      "auraStart": 4,
+      "num": 3
     }
   }
 }

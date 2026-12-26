@@ -1130,14 +1130,10 @@ public sealed partial class ClassConfigEditorControl : UserControl
                 badges[$"page:{PageGroup}"] = (auraCount > 0 ? $"开·{auraCount}" : "开", true);
             }
 
-            var nameplateEnabled = _editorTabIndex == PageNameplates ? _nameplateEnabledBox.Checked : spec.Nameplates is not null;
-            if (nameplateEnabled)
-            {
-                var auraCount = _editorTabIndex == PageNameplates
-                    ? CountNonEmptyGridRows(_nameplateAurasGrid, "Name", "SpellId", "SpellIds")
-                    : spec.Nameplates?.Auras.Count ?? 0;
-                badges[$"page:{PageNameplates}"] = (auraCount > 0 ? $"开·{auraCount}" : "开", true);
-            }
+            var nameplateAuraCount = _editorTabIndex == PageNameplates
+                ? CountNonEmptyGridRows(_nameplateAurasGrid, "Name", "SpellId", "SpellIds")
+                : spec.Nameplates?.Auras.Count ?? 0;
+            badges[$"page:{PageNameplates}"] = (nameplateAuraCount > 0 ? $"开·{nameplateAuraCount}" : "开", true);
         }
 
         if (_currentDocument is { } doc)

@@ -855,6 +855,8 @@ Yonaguni.ClassBlocks = {
             versatility = true,
         },
         traits = { spent = true, ranks = true },
+        nameplates = {
+        },
     },
     [3] = {
         states = {
@@ -1298,6 +1300,8 @@ Yonaguni.ClassBlocks = {
                 { name = "激流", spellId = 61295, },
                 { name = "大地之盾", spellIds = { 974, 383648 }, },
             },
+        },
+        nameplates = {
         },
     },
 }

@@ -212,6 +212,7 @@ public actor ShigureRuntime {
             rowData: rowData,
             barData: scan.barData,
             healAbsorbData: scan.healAbsorbData,
+            nameplateRowData: scan.nameplateRowData,
             groupRowData: scan.groupRowData,
             groupHealthData: scan.groupHealthData
         )

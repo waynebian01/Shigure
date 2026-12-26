@@ -682,13 +682,7 @@ public sealed partial class ClassConfigEditorControl
             return;
         }
 
-        if (!_nameplateEnabledBox.Checked)
-        {
-            _currentSpec.Nameplates = null;
-            return;
-        }
-
-        // 保留其他专精的原配置，奇袭按独立卡片写回类型开关。
+        // 保留其他专精的原配置，奇袭按独立卡片写回类型开关；姓名板主开关强制开启。
         var nameplates = new ClassBlocksStore.NameplateBlocks
         {
             ImprovedGarrote = SupportsNameplateImprovedGarrote

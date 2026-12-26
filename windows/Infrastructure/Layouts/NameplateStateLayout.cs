@@ -9,6 +9,10 @@ internal static class NameplateStateLayout
 {
     public const int SlotCount = 40;
     public const int MappingFieldCount = 7;
+    public const int RowStartGreen = 2;
+    public const int RowStartBlue = 162;
+    /// <summary>姓名板行（Row 1）在索引数据格之前的前置格数：1 起始锚点 (0, 2, 162)。</summary>
+    public const int RowPrefixCells = 1;
 
     /// <summary>每个单位槽位内：第 1 格生命值、第 2 格距离、第 3 格战斗，光环从第 4 格开始。</summary>
     public const int HealthPercentOffset = 1;

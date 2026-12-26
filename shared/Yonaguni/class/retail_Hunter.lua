@@ -396,6 +396,8 @@ Yonaguni.ClassBlocks = {
             versatility = true,
         },
         traits = { spent = true, ranks = true },
+        nameplates = {
+        },
     },
     [2] = {
         states = {
@@ -773,6 +775,8 @@ Yonaguni.ClassBlocks = {
             versatility = true,
         },
         traits = { spent = true, ranks = true },
+        nameplates = {
+        },
     },
     [3] = {
         states = {
@@ -1151,6 +1155,8 @@ Yonaguni.ClassBlocks = {
             versatility = true,
         },
         traits = { spent = true, ranks = true },
+        nameplates = {
+        },
     },
 }
 

@@ -1,7 +1,8 @@
 import Foundation
 
-/// 顶部双行色块协议的容量与索引编码契约（与 Yonaguni/core/block.lua 保持一致）。
+/// 顶部三行色块协议的容量与索引编码契约（与 Yonaguni/core/block.lua 保持一致）。
 public enum MainPixelLayout {
+    public static let nameplateRowName = "nameplates"
     public static let groupRowName = "group"
     public static let schemeSpan = 255
     public static let capacityTiers = [255, 510, 765, 1020, 1275, 1530]
@@ -252,10 +253,13 @@ public enum GroupStateLayout {
     }
 }
 
-/// 姓名板像素布局常量（7 映射格 + 40 槽 × [生命值/距离/战斗/光环/可选字段]）。
+/// 姓名板像素布局常量（Row 1 独立行：起始锚点 0,2,162 + 7 映射格 + 40 槽 × [生命值/距离/战斗/光环/可选字段]）。
 public enum NameplateStateLayout {
     public static let slotCount = 40
     public static let mappingFieldCount = 7
+    public static let rowStartGreen = 2
+    public static let rowStartBlue = 162
+    public static let rowPrefixCells = 1
     public static let healthPercentOffset = 1
     public static let rangeOffset = 2
     public static let combatOffset = 3

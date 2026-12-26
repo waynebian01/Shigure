@@ -1921,42 +1921,50 @@
       }
     },
     "姓名板目标": {
-      "step": 326,
+      "step": 1,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板焦点": {
-      "step": 327,
+      "step": 2,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领1": {
-      "step": 328,
+      "step": 3,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领2": {
-      "step": 329,
+      "step": 4,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领3": {
-      "step": 330,
+      "step": 5,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领4": {
-      "step": 331,
+      "step": 6,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领5": {
-      "step": 332,
+      "step": 7,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "nameplates": {
-      "start": 326,
+      "start": 1,
+      "row": "nameplates",
       "mappingCount": 7,
       "healthPercent": 1,
       "range": 2,
@@ -3547,42 +3555,50 @@
       }
     },
     "姓名板目标": {
-      "step": 301,
+      "step": 1,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板焦点": {
-      "step": 302,
+      "step": 2,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领1": {
-      "step": 303,
+      "step": 3,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领2": {
-      "step": 304,
+      "step": 4,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领3": {
-      "step": 305,
+      "step": 5,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领4": {
-      "step": 306,
+      "step": 6,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领5": {
-      "step": 307,
+      "step": 7,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "nameplates": {
-      "start": 301,
+      "start": 1,
+      "row": "nameplates",
       "mappingCount": 7,
       "healthPercent": 1,
       "range": 2,
@@ -5345,42 +5361,50 @@
       }
     },
     "姓名板目标": {
-      "step": 324,
+      "step": 1,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板焦点": {
-      "step": 325,
+      "step": 2,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领1": {
-      "step": 326,
+      "step": 3,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领2": {
-      "step": 327,
+      "step": 4,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领3": {
-      "step": 328,
+      "step": 5,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领4": {
-      "step": 329,
+      "step": 6,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领5": {
-      "step": 330,
+      "step": 7,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "nameplates": {
-      "start": 324,
+      "start": 1,
+      "row": "nameplates",
       "mappingCount": 7,
       "healthPercent": 1,
       "range": 2,

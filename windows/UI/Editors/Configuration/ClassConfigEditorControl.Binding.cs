@@ -872,9 +872,9 @@ public sealed partial class ClassConfigEditorControl
                 }
             }
         }
-        _groupPixelSummary.Text = $"自动分配（生命4项独立行）{Environment.NewLine}"
-            + $"主行每人 {fields} 格{Environment.NewLine}"
-            + $"{GroupStateLayout.SlotCount} 人共 {GroupStateLayout.SlotCount * fields} 格";
+        _groupPixelSummary.Text = $"独立队伍行（第 3 行 / Row 2）{Environment.NewLine}"
+            + $"160 生命格 + 每人 {fields} 格{Environment.NewLine}"
+            + $"{GroupStateLayout.SlotCount} 人共 {GroupStateLayout.SlotCount * fields} / {MainPixelLayout.MaxCapacity} 格";
     }
 
     private List<ClassBlocksStore.AuraEntry> GetCurrentAuraList()

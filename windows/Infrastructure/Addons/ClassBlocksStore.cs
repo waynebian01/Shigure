@@ -416,6 +416,10 @@ internal static partial class ClassBlocksStore
             AppendAuraList(nameplates.GetTable("auras"), blocks.Auras);
             result.Nameplates = blocks;
         }
+        else
+        {
+            result.Nameplates = new NameplateBlocks();
+        }
 
         return result;
     }

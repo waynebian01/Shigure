@@ -433,6 +433,8 @@ Yonaguni.ClassBlocks = {
                 { name = "永恒之火", spellId = 156322, },
             },
         },
+        nameplates = {
+        },
     },
     [2] = {
         states = {

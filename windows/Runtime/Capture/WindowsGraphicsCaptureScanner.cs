@@ -112,6 +112,10 @@ internal sealed class WindowsGraphicsCaptureScanner : IRuntimeScreenScanner
                         pixels.Slice(markers.LegacyBarY.Value * frame.Width, frame.Width));
                 IReadOnlyDictionary<int, GroupMemberHealthRaw> groupHealthData = emptyGroupHealth;
                 IReadOnlyDictionary<int, int>? groupRowData = null;
+                IReadOnlyDictionary<int, int>? nameplateRowData = markers.NameplateRowY is { } nameplateY
+                    ? PixelScanDecoder.DecodeNameplateRow(
+                        pixels.Slice(nameplateY * frame.Width, frame.Width))
+                    : null;
                 if (markers.GroupRowY is { } groupY)
                 {
                     var (decodedGroupRow, decodedHealth) = PixelScanDecoder.DecodeCombinedGroupRow(
@@ -131,13 +135,14 @@ internal sealed class WindowsGraphicsCaptureScanner : IRuntimeScreenScanner
                         pixels.Slice(legacyHealthY * frame.Width, frame.Width));
                 }
                 var result = rowData.Count == 0
-                    ? new ScreenScanResult(null, barData, groupHealthData, "未找到有效的状态像素起始标记", groupRowData)
+                    ? new ScreenScanResult(null, barData, groupHealthData, "未找到有效的状态像素起始标记", groupRowData, nameplateRowData)
                     : new ScreenScanResult(
                         rowData,
                         barData,
                         groupHealthData,
                         null,
-                        groupRowData);
+                        groupRowData,
+                        nameplateRowData);
                 return result with { TargetWindowHandle = hwnd };
             }
             catch (Exception ex)

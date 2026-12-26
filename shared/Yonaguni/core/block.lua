@@ -16,7 +16,10 @@ local isSec = issecretvalue
     可修改配置（置顶）
 ============================================================================]]
 
--- 双行色条（Row 0 主行 + 姓名板 / Row 1 队伍合并行：起始锚点 + 160 格生命 RGB24 + 索引格 + 终止格）
+-- 三行色条：
+--   Row 0 主行（玩家状态/光环/冷却/天赋/替换技/时间轴/物品/装备/图腾/属性/特质）
+--   Row 1 姓名板行（起始锚点 0,2,162 + 索引格 1..capacity + 终止格）
+--   Row 2 队伍合并行（起始锚点 0,2,161 + 160 格生命 RGB24 + 索引格 1..capacity + 终止格）
 -- 索引行数据色块容量分档：255 / 510 / 765 / 1020 / 1275 / 1530（单行上限）。
 -- 每行在最后一个数据格之后画一格恒定纯红的终止色块，扫描端读到它即结束该行扫描。
 local BLOCK_FIX_TIERS = { 255, 510, 765, 1020, 1275, 1530 }
@@ -55,7 +58,11 @@ local ROW_HEIGHT = ComputeRowHeight()
 local RGB_SECRET_FONT_HEIGHT = 24
 local RGB_SECRET_SHIFT_OFFSET = -6
 
--- 队伍合并行（YonaguniGroupBar）位于 Row 1（紧贴主行下方）：
+-- 姓名板行（YonaguniNameplateBar）位于 Row 1（紧贴主行下方）：
+-- 第 0 格起始锚点 (0, 2, 162) + 第 1..capacity 格（7 格单位映射 + 40 姓名板槽位）+ 纯红终止格。
+local NAMEPLATE_ROW_START_COLOR = { 0, 2 / 255, 162 / 255, 1 }
+
+-- 队伍合并行（YonaguniGroupBar）位于 Row 2（紧贴姓名板行下方）：
 -- 第 0 格起始锚点 (0, 2, 161) + 第 1..160 格（40 队员 × 4 RGB24 生命格）+ 第 161..160+capacity 格（队伍索引格）+ 纯红终止格。
 local GROUP_HEALTH_MAX_SLOTS = 40
 local GROUP_HEALTH_FIELDS_PER_SLOT = 4
@@ -70,7 +77,7 @@ local AURA_DURATION_STRATA = "TOOLTIP"
 local AURA_DURATION_LEVEL = 9003
 
 --[[============================================================================
-    派生尺寸与双行索引色条（主行 Row 0 / 队伍合并行 Row 1）
+    派生尺寸与三行索引色条（主行 Row 0 / 姓名板行 Row 1 / 队伍合并行 Row 2）
 ============================================================================]]
 
 local BLOCK_MAX_CAPACITY = BLOCK_FIX_TIERS[#BLOCK_FIX_TIERS]
@@ -136,7 +143,8 @@ local function CreatePixelRow(frameName, rowIndex, startColor, extraPrefixCells)
 end
 
 local mainRow = CreatePixelRow("YonaguniColorBars", 0, nil, 0)
-local groupRow = CreatePixelRow("YonaguniGroupBar", 1, GROUP_ROW_START_COLOR, GROUP_HEALTH_CELL_COUNT)
+local nameplateRow = CreatePixelRow("YonaguniNameplateBar", 1, NAMEPLATE_ROW_START_COLOR, 0)
+local groupRow = CreatePixelRow("YonaguniGroupBar", 2, GROUP_ROW_START_COLOR, GROUP_HEALTH_CELL_COUNT)
 local colorBars = mainRow.frame
 
 local function CreateTopLeftGuide(anchorFrame)
@@ -240,6 +248,7 @@ local blockInternal = {
     AURA_DURATION_STRATA = AURA_DURATION_STRATA,
     AURA_DURATION_LEVEL = AURA_DURATION_LEVEL,
     mainRow = mainRow,
+    nameplateRow = nameplateRow,
     groupRow = groupRow,
     colorBars = colorBars,
     EncodeBlockChannels = EncodeBlockChannels,
@@ -253,6 +262,7 @@ Yonaguni._blockInternal = blockInternal
 function Yonaguni:ResetPixelWriteCache()
     wipe(pixelWriteCache)
     mainRow.layoutVersion = mainRow.layoutVersion + 1
+    nameplateRow.layoutVersion = nameplateRow.layoutVersion + 1
     groupRow.layoutVersion = groupRow.layoutVersion + 1
     if self.InvalidateNameplatePixels then self:InvalidateNameplatePixels() end
     if self.InvalidateEncounterTimelinePixels then self:InvalidateEncounterTimelinePixels() end
@@ -262,9 +272,21 @@ function Yonaguni:GetMainRowBlockWidth()
     return mainRow.blockWidth
 end
 
+function Yonaguni:GetNameplateRowBlockWidth()
+    return nameplateRow.blockWidth
+end
+
 -- 索引 1..255: (0, i/255, b, 1)；...；1276..1530: (5/255, ...)
 function Yonaguni:CreateTexture(i, b)
     SetRowTexture(mainRow, i, b)
+end
+
+function Yonaguni:SetNameplateTexture(i, b)
+    SetRowTexture(nameplateRow, i, b)
+end
+
+function Yonaguni:ClearNameplateRowTexture(i)
+    ClearRowTexture(nameplateRow, i)
 end
 
 function Yonaguni:SetGroupTexture(i, b)
@@ -327,8 +349,13 @@ function Yonaguni:ClearRgbSpellPixel(index)
     ClearRowRgbPixel(mainRow, index)
 end
 
+function Yonaguni:ClearNameplateRgbSpellPixel(index)
+    ClearRowRgbPixel(nameplateRow, index)
+end
+
 function Yonaguni:ClearAllRgbSpellPixels()
     ClearAllRowRgbPixels(mainRow)
+    ClearAllRowRgbPixels(nameplateRow)
     ClearAllRowRgbPixels(groupRow)
     npcIdPixelIndex = nil
 end
@@ -392,6 +419,11 @@ function Yonaguni:RefreshRgbSpellPixel(index, unit)
     RefreshRowRgbPixelText(mainRow, index, hasText, formatted)
 end
 
+function Yonaguni:RefreshNameplateRgbSpellPixel(index, unit)
+    local hasText, formatted = SpellRgbText(unit)
+    RefreshRowRgbPixelText(nameplateRow, index, hasText, formatted)
+end
+
 -- 秘密数字只交给原生字符串格式化和字体绘制，不比较、不拆分 RGB 通道。
 function Yonaguni:RefreshRgbNumberPixel(index, value)
     local ok, formatted = pcall(stringFormat, "|cFF%06X█|r", value)
@@ -441,6 +473,12 @@ function Yonaguni:ClearAllTextures()
         SetRowTexture(mainRow, i, 0)
     end
     DrawRowMarkers(mainRow)
+    if nameplateRow.visible then
+        for i = 1, nameplateRow.capacity do
+            SetRowTexture(nameplateRow, i, 0)
+        end
+        DrawRowMarkers(nameplateRow)
+    end
     if groupRow.visible then
         if blockInternal.InitGroupHealthSlots then
             blockInternal.InitGroupHealthSlots()
@@ -474,7 +512,7 @@ local function ApplyRowCapacity(row, required)
 
     if capacity ~= row.capacity or not row.visible then
         row.layoutVersion = row.layoutVersion + 1
-        if row == mainRow and Yonaguni.InvalidateNameplatePixels then
+        if (row == mainRow or row == nameplateRow) and Yonaguni.InvalidateNameplatePixels then
             Yonaguni:InvalidateNameplatePixels()
         end
         row.capacity = capacity
@@ -511,6 +549,10 @@ function Yonaguni:ApplyMainPixelCapacity(required)
     return capacity
 end
 
+function Yonaguni:ApplyNameplatePixelCapacity(required)
+    return ApplyRowCapacity(nameplateRow, required)
+end
+
 function Yonaguni:ApplyGroupPixelCapacity(required)
     return ApplyRowCapacity(groupRow, required)
 end
@@ -545,7 +587,8 @@ local function RefreshPixelLayoutScale()
     end
     Yonaguni:ResetPixelWriteCache()
     RefreshRowGeometry(mainRow, 0)
-    RefreshRowGeometry(groupRow, 1)
+    RefreshRowGeometry(nameplateRow, 1)
+    RefreshRowGeometry(groupRow, 2)
     if Yonaguni.RefreshHealthRgbStateBlocks then
         Yonaguni:RefreshHealthRgbStateBlocks()
     end
@@ -562,6 +605,12 @@ local function RefreshPixelLayoutScale()
     end
     if Yonaguni.RefreshUnitAuraContainers then
         Yonaguni:RefreshUnitAuraContainers()
+    end
+    if Yonaguni.ReleaseNameplateAuraContainers then
+        Yonaguni:ReleaseNameplateAuraContainers()
+    end
+    if Yonaguni.RefreshNameplatePixels then
+        Yonaguni:RefreshNameplatePixels()
     end
 end
 

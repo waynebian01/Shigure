@@ -82,7 +82,7 @@ internal static partial class ClassBlocksStore
         public List<string> Current { get; } = new();
         public bool? Timeline { get; set; }
         public GroupBlocks? Group { get; set; }
-        public NameplateBlocks? Nameplates { get; set; }
+        public NameplateBlocks? Nameplates { get; set; } = new();
     }
 
     public sealed class AuraEntry

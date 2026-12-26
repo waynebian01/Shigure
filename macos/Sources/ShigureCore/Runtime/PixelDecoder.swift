@@ -54,6 +54,7 @@ public enum PixelDecoder {
 
     private enum IndexedRowKind {
         case main
+        case nameplate
         case group
     }
 
@@ -74,9 +75,11 @@ public enum PixelDecoder {
         public var rowData: [Int: Int]
         public var barData: [Int: Int]
         public var healAbsorbData: [Int: Int]
+        public var nameplateRowData: [Int: Int]
         public var groupRowData: [Int: Int]
         public var groupHealthData: [Int: GroupMemberHealthRaw]
         public var anchorRow: Int?
+        public var nameplateRow: Int?
         public var groupRow: Int?
         public var markerRow: Int?
         public var failureReason: String?
@@ -85,9 +88,11 @@ public enum PixelDecoder {
             rowData: [Int: Int] = [:],
             barData: [Int: Int] = [:],
             healAbsorbData: [Int: Int] = [:],
+            nameplateRowData: [Int: Int] = [:],
             groupRowData: [Int: Int] = [:],
             groupHealthData: [Int: GroupMemberHealthRaw] = [:],
             anchorRow: Int? = nil,
+            nameplateRow: Int? = nil,
             groupRow: Int? = nil,
             markerRow: Int? = nil,
             failureReason: String? = nil
@@ -95,9 +100,11 @@ public enum PixelDecoder {
             self.rowData = rowData
             self.barData = barData
             self.healAbsorbData = healAbsorbData
+            self.nameplateRowData = nameplateRowData
             self.groupRowData = groupRowData
             self.groupHealthData = groupHealthData
             self.anchorRow = anchorRow
+            self.nameplateRow = nameplateRow
             self.groupRow = groupRow
             self.markerRow = markerRow
             self.failureReason = failureReason
@@ -123,8 +130,9 @@ public enum PixelDecoder {
         result.anchorRow = mainAnchor.anchorY
         result.rowData = mainAnchor.rowData
 
-        // 2. 搜索主行下方的行标记：合并队伍行 (0,2,161)、旧独立血量行 (0,2,160)、旧 CountBars (1,0,0)。
+        // 2. 搜索主行下方的行标记：姓名板行 (0,2,162)、合并队伍行 (0,2,161)、旧独立血量行 (0,2,160)、旧 CountBars (1,0,0)。
         let searchStartY = lastBarY + 1
+        var nameplateRowStart: Int?, nameplateRowEnd: Int?, nameplateRowClosed = false
         var groupRowStart: Int?, groupRowEnd: Int?, groupRowClosed = false
         var groupHealthStart: Int?, groupHealthEnd: Int?, groupHealthClosed = false
         var legacyBarY: Int?
@@ -135,6 +143,12 @@ public enum PixelDecoder {
                 let c0 = anchorX == 0 ? c : buffer.rgb(x: 0, y: y)
                 if legacyBarY == nil && isRedMarker(c0) {
                     legacyBarY = y
+                }
+                if !nameplateRowClosed && (isNameplateRowStartMarker(c) || isNameplateRowStartMarker(c0)) {
+                    if nameplateRowStart == nil { nameplateRowStart = y }
+                    nameplateRowEnd = y
+                } else if nameplateRowStart != nil {
+                    nameplateRowClosed = true
                 }
                 if !groupRowClosed && (isGroupRowStartMarker(c) || isGroupRowStartMarker(c0)) {
                     if groupRowStart == nil { groupRowStart = y }
@@ -149,6 +163,12 @@ public enum PixelDecoder {
                     groupHealthClosed = true
                 }
             }
+        }
+
+        if let s = nameplateRowStart, let e = nameplateRowEnd {
+            let midY = (s + e) / 2
+            result.nameplateRow = midY
+            result.nameplateRowData = decodeNameplateRow(buffer, y: midY)
         }
 
         if let s = groupRowStart, let e = groupRowEnd {
@@ -272,6 +292,11 @@ public enum PixelDecoder {
         return decodeIndexedRowDetails(buffer, y: y, kind: .main, preferredStartX: nil, groupHealth: &ignored).rowData
     }
 
+    public static func decodeNameplateRow(_ buffer: PixelBuffer, y: Int) -> [Int: Int] {
+        var ignored: [Int: GroupMemberHealthRaw]? = nil
+        return decodeIndexedRowDetails(buffer, y: y, kind: .nameplate, preferredStartX: nil, groupHealth: &ignored).rowData
+    }
+
     public static func decodeCombinedGroupRow(_ buffer: PixelBuffer, y: Int) -> ([Int: Int], [Int: GroupMemberHealthRaw]) {
         var health: [Int: GroupMemberHealthRaw]? = [:]
         let row = decodeIndexedRowDetails(buffer, y: y, kind: .group, preferredStartX: nil, groupHealth: &health).rowData
@@ -286,7 +311,12 @@ public enum PixelDecoder {
         groupHealth: inout [Int: GroupMemberHealthRaw]?
     ) -> IndexedRowDecodeResult {
         var rowData: [Int: Int] = [:]
-        let prefixCells = kind == .group ? GroupStateLayout.rowPrefixCells : 0
+        let prefixCells: Int
+        switch kind {
+        case .group: prefixCells = GroupStateLayout.rowPrefixCells
+        case .nameplate: prefixCells = NameplateStateLayout.rowPrefixCells
+        case .main: prefixCells = 0
+        }
         let width = buffer.width
         let searchLimit = min(topRowStartSearchWidth, width)
 
@@ -318,6 +348,16 @@ public enum PixelDecoder {
             groupHealth = healthMap
             let firstIndexedNumerator = 2 * Int64(prefixCells) * Int64(rowWidth) - Int64(groupDivisor)
             scanStartX = max(startX + 1, startX + Int((firstIndexedNumerator + 2 * Int64(groupDivisor) - 1) / (2 * Int64(groupDivisor))))
+        } else if kind == .nameplate {
+            if rowWidth > 0 && calibratedCapacity > 0 {
+                let divisor = calibratedCapacity + 1 + prefixCells
+                let firstIndexedNumerator = 2 * Int64(prefixCells) * Int64(rowWidth) - Int64(divisor)
+                scanStartX = max(startX + 1, startX + Int((firstIndexedNumerator + 2 * Int64(divisor) - 1) / (2 * Int64(divisor))))
+            } else {
+                while scanStartX < width && isNameplateRowStartMarker(buffer.rgb(x: scanStartX, y: y)) {
+                    scanStartX += 1
+                }
+            }
         }
 
         // 记录同一 step 的连续像素值，取段中值以抗光环字形左右边缘露底色。
@@ -659,6 +699,8 @@ public enum PixelDecoder {
         switch kind {
         case .main:
             return decodeTopRowBlock(c)?.step == 1
+        case .nameplate:
+            return isNameplateRowStartMarker(c)
         case .group:
             return isGroupRowStartMarker(c)
         }
@@ -666,6 +708,9 @@ public enum PixelDecoder {
 
     @inline(__always) static func isGroupHealthStartMarker(_ c: (r: UInt8, g: UInt8, b: UInt8)) -> Bool {
         c.r == 0 && Int(c.g) == GroupStateLayout.healthRowStartGreen && Int(c.b) == GroupStateLayout.healthRowStartBlue
+    }
+    @inline(__always) static func isNameplateRowStartMarker(_ c: (r: UInt8, g: UInt8, b: UInt8)) -> Bool {
+        c.r == 0 && Int(c.g) == NameplateStateLayout.rowStartGreen && Int(c.b) == NameplateStateLayout.rowStartBlue
     }
     @inline(__always) static func isGroupRowStartMarker(_ c: (r: UInt8, g: UInt8, b: UInt8)) -> Bool {
         c.r == 0 && Int(c.g) == GroupStateLayout.rowStartGreen && Int(c.b) == GroupStateLayout.rowStartBlue

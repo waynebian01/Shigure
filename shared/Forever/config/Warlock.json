@@ -1926,6 +1926,62 @@
         "displayType": "冷却"
       }
     },
+    "姓名板目标": {
+      "step": 1,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板焦点": {
+      "step": 2,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领1": {
+      "step": 3,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领2": {
+      "step": 4,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领3": {
+      "step": 5,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领4": {
+      "step": 6,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领5": {
+      "step": 7,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "nameplates": {
+      "start": 1,
+      "row": "nameplates",
+      "mappingCount": 7,
+      "healthPercent": 1,
+      "range": 2,
+      "combat": 3,
+      "auraStart": 4,
+      "threatOffset": 4,
+      "castSpellOffset": 5,
+      "castSpellPayloadOffset": 6,
+      "castCountdownOffset": 7,
+      "num": 7
+    },
     "group": {
       "start": 0,
       "row": "group",
@@ -1941,54 +1997,6 @@
         "type": "int"
       },
       "num": 1
-    },
-    "姓名板目标": {
-      "step": 358,
-      "type": "int",
-      "category": "姓名板"
-    },
-    "姓名板焦点": {
-      "step": 359,
-      "type": "int",
-      "category": "姓名板"
-    },
-    "姓名板首领1": {
-      "step": 360,
-      "type": "int",
-      "category": "姓名板"
-    },
-    "姓名板首领2": {
-      "step": 361,
-      "type": "int",
-      "category": "姓名板"
-    },
-    "姓名板首领3": {
-      "step": 362,
-      "type": "int",
-      "category": "姓名板"
-    },
-    "姓名板首领4": {
-      "step": 363,
-      "type": "int",
-      "category": "姓名板"
-    },
-    "姓名板首领5": {
-      "step": 364,
-      "type": "int",
-      "category": "姓名板"
-    },
-    "nameplates": {
-      "start": 358,
-      "mappingCount": 7,
-      "healthPercent": 1,
-      "range": 2,
-      "combat": 3,
-      "auraStart": 4,
-      "threatOffset": 4,
-      "castSpellOffset": 5,
-      "castSpellPayloadOffset": 6,
-      "castCountdownOffset": 7,
-      "num": 7
     }
   }
 }

@@ -958,7 +958,7 @@ local function LoadGroupBlocks(self, group, blocks)
             end
         end
     end
-    -- 队伍独立占用队伍合并行（Row 1），索引偏移从 1 开始，预留 40 人槽位。
+    -- 队伍独立占用队伍合并行（Row 2），索引偏移从 1 开始，预留 40 人槽位。
     if groups.num > 0 then
         local groupRequired = 40 * groups.num
         if groupRequired > (self.MainPixelMaxCount or self.MainPixelCount) then
@@ -970,12 +970,12 @@ local function LoadGroupBlocks(self, group, blocks)
     end
 end
 
-local function LoadNameplateBlocks(self, nameplates, specIndex, blocks, index)
-    if type(nameplates) ~= "table" then return index end
-    -- 姓名板排在主行（Row 0）末尾：先 7 格单位映射，再每槽生命值/距离/战斗及可选字段。
+local function LoadNameplateBlocks(self, nameplates, specIndex, blocks)
+    nameplates = type(nameplates) == "table" and nameplates or {}
+    -- 姓名板强制开启并独立占用第二行（Row 1）：先 7 格单位映射，再每槽生命值/距离/战斗及可选字段。
     local mappingCount = self.NameplateMappingFieldCount or 7
     blocks.nameplates = {
-        start = index,
+        start = 1,
         healthPercent = 1,
         range = 2,
         combat = 3,
@@ -1031,14 +1031,11 @@ local function LoadNameplateBlocks(self, nameplates, specIndex, blocks, index)
         blocks.nameplates.targetOffset = blocks.nameplates.num
     end
     local maxPixels = self.MainPixelMaxCount or self.MainPixelCount
-    local nameplateEnd = index + mappingCount + self.NameplateSlotCount * blocks.nameplates.num - 1
-    if nameplateEnd > maxPixels then
-        print("LoadPlayerBlocks: 姓名板像素超出主行 " .. maxPixels .. " 格上限，已停用姓名板")
+    local nameplateRequired = mappingCount + self.NameplateSlotCount * blocks.nameplates.num
+    if nameplateRequired > maxPixels then
+        print("LoadPlayerBlocks: 姓名板像素超出独立行 " .. maxPixels .. " 格上限，已停用姓名板")
         blocks.nameplates = nil
-    else
-        index = nameplateEnd + 1
     end
-    return index
 end
 
 local function ApplyLoadedBlocks(self, blocks, index)
@@ -1048,6 +1045,12 @@ local function ApplyLoadedBlocks(self, blocks, index)
     end
     if self.ApplyMainPixelCapacity then
         self:ApplyMainPixelCapacity(index - 1)
+    end
+    if self.ApplyNameplatePixelCapacity then
+        local mappingCount = self.NameplateMappingFieldCount or 7
+        local nameplateRequired = blocks.nameplates
+            and (mappingCount + self.NameplateSlotCount * blocks.nameplates.num) or 0
+        self:ApplyNameplatePixelCapacity(nameplateRequired)
     end
     if self.ApplyGroupPixelCapacity then
         self:ApplyGroupPixelCapacity(blocks.groups and (40 * blocks.groups.num) or 0)
@@ -1170,8 +1173,8 @@ function Yonaguni:LoadPlayerBlocks(specIndex)
     index = LoadTotemBlocks(t.totems, blocks, index)
     index = LoadStatBlocks(self, t.stats, blocks, index)
     index = LoadTraitBlocks(self, t.traits, blocks, index)
+    LoadNameplateBlocks(self, t.nameplates, specIndex, blocks)
     LoadGroupBlocks(self, t.group, blocks)
-    index = LoadNameplateBlocks(self, t.nameplates, specIndex, blocks, index)
     ApplyLoadedBlocks(self, blocks, index)
 end
 

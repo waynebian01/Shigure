@@ -161,7 +161,7 @@ public enum ClassBlocksStore {
         public var stats: Set<String> = []
         public var traits: TraitsConfig?
         public var group: GroupBlocks?
-        public var nameplates: NameplateBlocks?
+        public var nameplates: NameplateBlocks? = NameplateBlocks()
 
         public init() {}
 
@@ -488,6 +488,8 @@ public enum ClassBlocksStore {
                 target: np.bool("target"),
                 auras: parseAuraList(np.table("auras"))
             )
+        } else {
+            result.nameplates = NameplateBlocks()
         }
 
         return (result, true)
@@ -806,7 +808,7 @@ public enum ClassBlocksStore {
             writeStats(&sb, spec.stats)
             writeTraits(&sb, spec.traits)
             if let group = spec.group { writeGroup(&sb, group) }
-            if let np = spec.nameplates { writeNameplates(&sb, np) }
+            writeNameplates(&sb, spec.nameplates ?? NameplateBlocks())
             sb += "    },\n"
         }
         sb += "}"

@@ -51,8 +51,8 @@ internal static partial class YonaguniConfigConverter
             throw new PixelCapacityExceededException(label, "状态、光环、冷却、天赋、替换技、时间轴和装备", index - 1);
         }
 
+        CompileNameplates(spec, result, warnings, label, supportsImprovedGarrote, rejectPixelOverflow);
         CompileGroup(spec, result, warnings, label, rejectPixelOverflow, isForever);
-        CompileNameplates(spec, result, index, warnings, label, supportsImprovedGarrote, rejectPixelOverflow);
 
         return (result, warnings);
     }
@@ -555,7 +555,7 @@ internal static partial class YonaguniConfigConverter
         result["traits"] = traitsJson;
     }
 
-    // group：独立占用队伍像素行（Row 1，含前置 160 格生命 RGB24），成员偏移从 1 起算，start = 0。
+    // group：独立占用队伍像素行（Row 2，含前置 160 格生命 RGB24），成员偏移从 1 起算，start = 0。
     private static void CompileGroup(
         TableValue spec,
         JsonObject result,
@@ -690,24 +690,21 @@ internal static partial class YonaguniConfigConverter
         }
     }
 
-    // 姓名板位于主像素行（Row 0）尾部：先 7 格单位映射，再每槽生命值/距离/战斗及可选字段。
+    // 姓名板强制开启并独立占用第二行（Row 1）：先 7 格单位映射，再每槽生命值/距离/战斗及可选字段，start = 1。
     private static void CompileNameplates(
         TableValue spec,
         JsonObject result,
-        int regionStart,
         List<string> warnings,
         string label,
         bool supportsImprovedGarrote,
         bool rejectPixelOverflow)
     {
-        if (spec.GetTable("nameplates") is not { } nameplates)
-        {
-            return;
-        }
-
+        var nameplates = spec.GetTable("nameplates");
+        const int regionStart = 1;
         var nameplateJson = new JsonObject
         {
             ["start"] = regionStart,
+            ["row"] = MainPixelLayout.NameplateRowName,
             ["mappingCount"] = NameplateStateLayout.MappingFieldCount,
             ["healthPercent"] = NameplateStateLayout.HealthPercentOffset,
             ["range"] = NameplateStateLayout.RangeOffset,
@@ -715,7 +712,7 @@ internal static partial class YonaguniConfigConverter
             ["auraStart"] = NameplateStateLayout.AuraStartOffset
         };
         var fieldCount = NameplateStateLayout.FixedFieldCount;
-        if (nameplates.GetTable("auras") is { } nameplateAuras)
+        if (nameplates?.GetTable("auras") is { } nameplateAuras)
         {
             var auraArray = new JsonArray();
             foreach (var item in nameplateAuras.IPairs())
@@ -760,37 +757,37 @@ internal static partial class YonaguniConfigConverter
             nameplateJson["auras"] = auraArray;
         }
 
-        if (supportsImprovedGarrote && nameplates.GetBool("improvedGarrote") != false)
+        if (supportsImprovedGarrote && nameplates?.GetBool("improvedGarrote") != false)
         {
             nameplateJson["improvedGarroteOffset"] = ++fieldCount;
         }
-        if (nameplates.GetBool("threat") == true)
+        if (nameplates?.GetBool("threat") == true)
         {
             nameplateJson["threatOffset"] = ++fieldCount;
         }
-        if (nameplates.GetBool("castSpell") == true)
+        if (nameplates?.GetBool("castSpell") == true)
         {
             nameplateJson["castSpellOffset"] = ++fieldCount;
             nameplateJson["castSpellPayloadOffset"] = ++fieldCount;
         }
-        if (nameplates.GetBool("castCountdown") == true)
+        if (nameplates?.GetBool("castCountdown") == true)
         {
             nameplateJson["castCountdownOffset"] = ++fieldCount;
         }
-        if (nameplates.GetBool("target") == true)
+        if (nameplates?.GetBool("target") == true)
         {
             nameplateJson["targetOffset"] = ++fieldCount;
         }
         nameplateJson["num"] = fieldCount;
         var totalPixels = NameplateStateLayout.TotalPixelCount(fieldCount);
-        if (regionStart + totalPixels - 1 > MainPixelLayout.MaxCapacity)
+        if (totalPixels > MainPixelLayout.MaxCapacity)
         {
             if (rejectPixelOverflow)
             {
-                throw new PixelCapacityExceededException(label, "姓名板", regionStart + totalPixels - 1);
+                throw new PixelCapacityExceededException(label, "姓名板", totalPixels);
             }
             warnings.Add(
-                $"{label}: 姓名板需要 {totalPixels} 格（映射 {NameplateStateLayout.MappingFieldCount} + {NameplateStateLayout.SlotCount}×{fieldCount}），超过主像素行 {MainPixelLayout.MaxCapacity} 格上限，已停用姓名板");
+                $"{label}: 姓名板需要 {totalPixels} 格（映射 {NameplateStateLayout.MappingFieldCount} + {NameplateStateLayout.SlotCount}×{fieldCount}），超过单像素行 {MainPixelLayout.MaxCapacity} 格上限，已停用姓名板");
         }
         else
         {
@@ -801,7 +798,8 @@ internal static partial class YonaguniConfigConverter
                 {
                     ["step"] = NameplateStateLayout.MappingPixelIndex(regionStart, mappingIndex + 1),
                     ["type"] = "int",
-                    ["category"] = NameplateStateLayout.MappingClassification
+                    ["category"] = NameplateStateLayout.MappingClassification,
+                    ["row"] = MainPixelLayout.NameplateRowName
                 };
             }
 

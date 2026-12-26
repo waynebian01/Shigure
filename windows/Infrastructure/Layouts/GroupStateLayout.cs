@@ -13,7 +13,7 @@ internal static class GroupStateLayout
     public const int HealthRowStartBlue = 160;
     public const int RowStartGreen = 2;
     public const int RowStartBlue = 161;
-    /// <summary>合并队伍行（Row 1）在索引数据格之前的前置格数：1 起始锚点 + 160 生命 RGB24 格。</summary>
+    /// <summary>合并队伍行（Row 2）在索引数据格之前的前置格数：1 起始锚点 + 160 生命 RGB24 格。</summary>
     public const int RowPrefixCells = 1 + HealthCellCount;
     public const int DebuffSlotCount = PlayerDebuffLayout.SlotCount;
     public const string DebuffRemainingDuration = PlayerDebuffLayout.RemainingDuration;

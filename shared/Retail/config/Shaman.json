@@ -2278,63 +2278,51 @@
         "displayType": "冷却"
       }
     },
-    "group": {
-      "start": 0,
-      "row": "group",
-      "职责": {
-        "step": 1,
-        "type": "int"
-      },
-      "诅咒": {
-        "step": 2,
-        "type": "int"
-      },
-      "healthRow": {
-        "health": true,
-        "healthMax": true,
-        "incomingHeals": true,
-        "healAbsorbs": true,
-        "type": "health256ToK"
-      },
-      "num": 2
-    },
     "姓名板目标": {
-      "step": 378,
+      "step": 1,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板焦点": {
-      "step": 379,
+      "step": 2,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领1": {
-      "step": 380,
+      "step": 3,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领2": {
-      "step": 381,
+      "step": 4,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领3": {
-      "step": 382,
+      "step": 5,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领4": {
-      "step": 383,
+      "step": 6,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "姓名板首领5": {
-      "step": 384,
+      "step": 7,
       "type": "int",
-      "category": "姓名板"
+      "category": "姓名板",
+      "row": "nameplates"
     },
     "nameplates": {
-      "start": 378,
+      "start": 1,
+      "row": "nameplates",
       "mappingCount": 7,
       "healthPercent": 1,
       "range": 2,
@@ -2355,6 +2343,26 @@
         }
       ],
       "num": 5
+    },
+    "group": {
+      "start": 0,
+      "row": "group",
+      "职责": {
+        "step": 1,
+        "type": "int"
+      },
+      "诅咒": {
+        "step": 2,
+        "type": "int"
+      },
+      "healthRow": {
+        "health": true,
+        "healthMax": true,
+        "incomingHeals": true,
+        "healAbsorbs": true,
+        "type": "health256ToK"
+      },
+      "num": 2
     }
   },
   "2": {
@@ -3869,6 +3877,58 @@
         "metric": "count",
         "displayType": "施法次数"
       }
+    },
+    "姓名板目标": {
+      "step": 1,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板焦点": {
+      "step": 2,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领1": {
+      "step": 3,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领2": {
+      "step": 4,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领3": {
+      "step": 5,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领4": {
+      "step": 6,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领5": {
+      "step": 7,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "nameplates": {
+      "start": 1,
+      "row": "nameplates",
+      "mappingCount": 7,
+      "healthPercent": 1,
+      "range": 2,
+      "combat": 3,
+      "auraStart": 4,
+      "num": 3
     }
   },
   "3": {
@@ -5808,6 +5868,58 @@
         "metric": "cooldown",
         "displayType": "冷却"
       }
+    },
+    "姓名板目标": {
+      "step": 1,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板焦点": {
+      "step": 2,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领1": {
+      "step": 3,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领2": {
+      "step": 4,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领3": {
+      "step": 5,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领4": {
+      "step": 6,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "姓名板首领5": {
+      "step": 7,
+      "type": "int",
+      "category": "姓名板",
+      "row": "nameplates"
+    },
+    "nameplates": {
+      "start": 1,
+      "row": "nameplates",
+      "mappingCount": 7,
+      "healthPercent": 1,
+      "range": 2,
+      "combat": 3,
+      "auraStart": 4,
+      "num": 3
     },
     "group": {
       "start": 0,

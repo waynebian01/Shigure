@@ -21,6 +21,7 @@ local AURA_ENABLE_MOUSE = blockInternal.AURA_ENABLE_MOUSE
 local AURA_DURATION_STRATA = blockInternal.AURA_DURATION_STRATA
 local AURA_DURATION_LEVEL = blockInternal.AURA_DURATION_LEVEL
 local mainRow = blockInternal.mainRow
+local nameplateRow = blockInternal.nameplateRow
 local EncodeBlockChannels = blockInternal.EncodeBlockChannels
 local EnsureAuraContainerLoaded = blockInternal.EnsureAuraContainerLoaded
 local SetPixelColor = blockInternal.SetPixelColor
@@ -336,7 +337,7 @@ end
 
 function Yonaguni:AddNameplateAuraPixelSlots(container, slotKeyPrefix, includeSpellIDs, index, isPlayer, maxApps, highPrecision)
     local filter = isPlayer == true and "HARMFUL|PLAYER" or "HARMFUL"
-    AddDurationAuraSlotPair(mainRow, container, slotKeyPrefix, filter, includeSpellIDs, index, maxApps, highPrecision)
+    AddDurationAuraSlotPair(nameplateRow, container, slotKeyPrefix, filter, includeSpellIDs, index, maxApps, highPrecision)
 end
 
 -- 姓名板容器池复用及过场后重绑：SetUnit -> SetAuraSlotCandidateFilters -> UpdateAllAuras。
@@ -735,7 +736,7 @@ end
 -- 姓名板容器只绑定敌对单位，因此可以直接启用同一原生图标槽。
 function Yonaguni:AddNameplateGarroteIconSlot(container, index)
     if not self.isRetail then return end
-    AddGarroteIconSlot(mainRow, container, index, "nameplate_garrote_icon")
+    AddGarroteIconSlot(nameplateRow, container, index, "nameplate_garrote_icon")
     local slot = container.yonaguniSpellIdSlots[#container.yonaguniSpellIdSlots]
     container:SetAuraSlotCandidateFilters(slot.key, AuraSlotFilters(slot.includeSpellIDs))
 end

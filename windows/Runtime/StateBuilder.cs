@@ -10,11 +10,13 @@ public sealed class StateBuilder : IRuntimeStateBuilder
     private enum PixelRowKind
     {
         Main,
+        Nameplate,
         Group
     }
 
     private static PixelRowKind ParseRowKind(string? rowName) => rowName switch
     {
+        MainPixelLayout.NameplateRowName => PixelRowKind.Nameplate,
         MainPixelLayout.GroupRowName => PixelRowKind.Group,
         _ => PixelRowKind.Main
     };
@@ -44,7 +46,7 @@ public sealed class StateBuilder : IRuntimeStateBuilder
 
     private sealed record PlateAura(string Key, string ExistsKey, string AppsKey, int Offset, int? AppsOffset, string? Type,
         string? Name, string? NameExistsKey, string? NameAppsKey, string[] Values, string[] Applications, string[] Exists);
-    private sealed record NameplateLayout(int Start, int Count, int? Garrote, int? Threat, int? Cast, int? Countdown, int? Target, PlateAura[] Auras);
+    private sealed record NameplateLayout(int Start, int Count, int? Garrote, int? Threat, int? Cast, int? Countdown, int? Target, PlateAura[] Auras, PixelRowKind Row);
 
     private static NameplateLayout? PlateLayout(JsonObject? config)
     {
@@ -70,7 +72,7 @@ public sealed class StateBuilder : IRuntimeStateBuilder
         return new(JsonHelpers.GetInt(config["start"]) ?? 0, JsonHelpers.GetInt(config["num"]) ?? 0,
             JsonHelpers.GetInt(config["improvedGarroteOffset"]), JsonHelpers.GetInt(config["threatOffset"]),
             JsonHelpers.GetInt(config["castSpellOffset"]), JsonHelpers.GetInt(config["castCountdownOffset"]),
-            JsonHelpers.GetInt(config["targetOffset"]), auras);
+            JsonHelpers.GetInt(config["targetOffset"]), auras, ParseRowKind(JsonHelpers.GetString(config["row"])));
     }
 
     private static FieldLayout[] Fields(JsonObject? config, bool scope = true)
@@ -154,16 +156,20 @@ public sealed class StateBuilder : IRuntimeStateBuilder
     private static Dictionary<string, object?> DecodeFields(FieldLayout[] fields,
         IReadOnlyDictionary<int, int> row, IReadOnlyDictionary<int, int> bars, int offset = 0,
         int dynamicThreshold = int.MaxValue, int dynamicOffset = 0,
-        IReadOnlyDictionary<int, int>? groupRow = null)
+        IReadOnlyDictionary<int, int>? groupRow = null,
+        IReadOnlyDictionary<int, int>? nameplateRow = null)
     {
         var values = new Dictionary<string, object?>(fields.Length, StringComparer.Ordinal);
         foreach (var field in fields)
         {
             var data = field.Bar
                 ? bars
-                : field.Row == PixelRowKind.Group
-                    ? groupRow ?? FrozenDictionary<int, int>.Empty
-                    : row;
+                : field.Row switch
+                {
+                    PixelRowKind.Group => groupRow ?? FrozenDictionary<int, int>.Empty,
+                    PixelRowKind.Nameplate => nameplateRow ?? FrozenDictionary<int, int>.Empty,
+                    _ => row
+                };
             var applyDynamicOffset = !field.Bar && field.Row == PixelRowKind.Main && dynamicOffset > 0;
             int? raw = field.Step is { } step
                 && data.TryGetValue(
@@ -196,7 +202,8 @@ public sealed class StateBuilder : IRuntimeStateBuilder
         IReadOnlyDictionary<int, int> rowData,
         IReadOnlyDictionary<int, int> barData,
         IReadOnlyDictionary<int, GroupMemberHealthRaw>? groupHealthData = null,
-        IReadOnlyDictionary<int, int>? groupRowData = null)
+        IReadOnlyDictionary<int, int>? groupRowData = null,
+        IReadOnlyDictionary<int, int>? nameplateRowData = null)
     {
         using var measurement = RuntimeMetrics.Measure("state");
         var classId = rowData.TryGetValue(2, out var cid) ? cid : 0;
@@ -241,7 +248,7 @@ public sealed class StateBuilder : IRuntimeStateBuilder
             }
         }
         var emptyRow = System.Collections.Frozen.FrozenDictionary<int, int>.Empty;
-        var result = DecodeFields(layout.Fields, rowData, barData, 0, dynamicThreshold, dynamicOffset, groupRowData);
+        var result = DecodeFields(layout.Fields, rowData, barData, 0, dynamicThreshold, dynamicOffset, groupRowData, nameplateRowData);
         if (traitRanks is not null)
         {
             result["$traitRanks"] = traitRanks;
@@ -283,7 +290,11 @@ public sealed class StateBuilder : IRuntimeStateBuilder
         }
         if (layout.Nameplates is { } nameplates)
         {
-            result["nameplates"] = BuildNameplates(nameplates, rowData, dynamicOffset);
+            var nameplateSource = nameplates.Row == PixelRowKind.Nameplate
+                ? (nameplateRowData ?? emptyRow)
+                : rowData;
+            var nameplateDynamicOffset = nameplates.Row == PixelRowKind.Main ? dynamicOffset : 0;
+            result["nameplates"] = BuildNameplates(nameplates, nameplateSource, nameplateDynamicOffset);
         }
 
         return new GameState(result);

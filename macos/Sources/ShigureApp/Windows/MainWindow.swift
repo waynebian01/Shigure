@@ -23,7 +23,7 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .auras: return "光环"
         case .cooldowns: return "冷却"
         case .skills: return "技能"
-        case .equippedItems: return "已装备"
+        case .equippedItems: return "装备"
         case .stats: return "属性"
         case .totems: return "图腾"
         case .talents: return "天赋"

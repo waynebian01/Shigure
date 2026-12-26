@@ -413,7 +413,7 @@ struct EquippedItemsLivePage: View {
                 let val = (state.values[key] ?? nil)?.displayText ?? "-"
                 let itemId = key.hasSuffix("物品ID") ? ((state.values[key] ?? nil)?.int64Value ?? 0) : 0
                 let extra = itemId > 0 ? (model.iconCatalog.itemName(itemId).map { "\($0) (\(itemId))" } ?? val) : val
-                return StatusRow(id: key, category: "已装备", unit: "", name: key, spellId: itemId > 0 ? String(itemId) : "", type: "", value: extra, iconId: itemId, isItem: true)
+                return StatusRow(id: key, category: "装备", unit: "", name: key, spellId: itemId > 0 ? String(itemId) : "", type: "", value: extra, iconId: itemId, isItem: true)
             }
             List {
                 StatusSection(title: "已装备物品（19 槽位）", rows: rows, columns: [.name, .value])

@@ -140,7 +140,7 @@ internal static class ClassStateCatalog
                     || version is null || string.Equals(version, "Forever", StringComparison.OrdinalIgnoreCase))
                 .Where(name => category != CategorySpecial
                     || !string.Equals(version, "Forever", StringComparison.OrdinalIgnoreCase)
-                    || name is "计时器" or "循环计时器" or "战斗计时(秒)" or "倒数" or "主手临时附魔" or "副手临时附魔" or "雄鹰数量" or "雄鹰时间" or "在背后")
+                    || name is "计时器" or "循环计时器" or "战斗计时(秒)" or "倒数" or "主手临时附魔" or "副手临时附魔" or "姿态" or "雄鹰数量" or "雄鹰时间" or "在背后")
                 .Select(name => new StateOption(category, name)).ToList();
     }
 

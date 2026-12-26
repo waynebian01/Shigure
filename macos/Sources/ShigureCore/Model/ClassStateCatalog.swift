@@ -101,7 +101,7 @@ public enum ClassStateCatalog {
 
     private static let foreverOnlySpecials: Set<String> = [
         "计时器", "循环计时器", "战斗计时(秒)", "倒数",
-        "主手临时附魔", "副手临时附魔", "雄鹰数量", "雄鹰时间", "在背后"
+        "主手临时附魔", "副手临时附魔", "姿态", "雄鹰数量", "雄鹰时间", "在背后"
     ]
 
     public static func names(in category: String, version: GameVersion? = nil) -> [String] {

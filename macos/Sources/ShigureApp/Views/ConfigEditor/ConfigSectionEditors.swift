@@ -367,34 +367,32 @@ struct SpellCooldownsEditor: View {
             .padding(.vertical, 8)
             Divider()
 
-            ScrollView(.horizontal, showsIndicators: true) {
-                VStack(spacing: 0) {
-                    TableColumnHeaderBar(horizontalPadding: 16) {
-                        HStack(spacing: 8) {
-                            Text("图标").frame(width: 32)
-                            Text("名称").frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
-                            Text("法术 ID").frame(width: 88, alignment: .leading)
-                            Text("高精度").frame(width: 44)
-                            Text("充能").frame(width: 40)
-                            Text("施法次数").frame(width: 56)
-                            Text("总冷却").frame(width: 46)
-                            Text("强制已学").frame(width: 54)
-                            Text("法术书中").frame(width: 54)
-                            Text("用名称").frame(width: 46)
-                            Text("").frame(width: 28)
-                        }
-                    }
-                    Divider()
+            TableColumnHeaderBar(horizontalPadding: 16) {
+                HStack(spacing: 8) {
+                    Text("图标").frame(width: 32)
+                    Text("名称").frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
+                    Text("法术 ID").frame(width: 88, alignment: .leading)
+                    Text("高精度").frame(width: 44)
+                    Text("充能").frame(width: 40)
+                    Text("施法次数").frame(width: 56)
+                    Text("总冷却").frame(width: 46)
+                    Text("强制已学").frame(width: 54)
+                    Text("法术书中").frame(width: 54)
+                    Text("用名称").frame(width: 46)
+                    Text("").frame(width: 28)
+                }
+            }
+            Divider()
 
-                    if visibleIndices.isEmpty {
-                        ContentUnavailableView(
-                            query.isEmpty ? "暂无技能冷却" : "未找到匹配技能",
-                            systemImage: "timer",
-                            description: Text(query.isEmpty ? "点击下方「添加法术冷却」新增监控项。" : "请调整搜索关键词。")
-                        )
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else {
-                        List {
+            if visibleIndices.isEmpty {
+                ContentUnavailableView(
+                    query.isEmpty ? "暂无技能冷却" : "未找到匹配技能",
+                    systemImage: "timer",
+                    description: Text(query.isEmpty ? "点击下方「添加法术冷却」新增监控项。" : "请调整搜索关键词。")
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List {
                             ForEach(visibleIndices, id: \.self) { index in
                                 if store.spec.spells.indices.contains(index) {
                                     let spell = store.spec.spells[index]
@@ -469,11 +467,8 @@ struct SpellCooldownsEditor: View {
                                 guard query.isEmpty else { return }
                                 store.spec.spells.move(fromOffsets: from, toOffset: to)
                             }
-                        }
-                        .listStyle(.inset(alternatesRowBackgrounds: true))
-                    }
                 }
-                .frame(minWidth: 740)
+                .listStyle(.inset(alternatesRowBackgrounds: true))
             }
 
             Divider()

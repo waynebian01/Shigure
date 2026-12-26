@@ -18,6 +18,9 @@ struct ShigureApp: App {
             MainWindow()
                 .environment(model)
                 .frame(minWidth: Layout.windowMin, minHeight: Layout.windowMinHeight)
+                .onAppear {
+                    AppDelegate.showInDock()
+                }
         }
         .defaultSize(width: 1320, height: 840)
         .commands {
@@ -89,20 +92,41 @@ struct MenuBarLabel: View {
     let model: AppModel
 
     var body: some View {
-        let color = model.snapshot.enabled ? Color.green : Color.primary
-        Image(systemName: model.snapshot.enabled ? "bolt.fill" : "bolt")
-            .foregroundStyle(color)
-            .accessibilityLabel(model.snapshot.enabled ? "Shigure - 已开启" : "Shigure - 已关闭")
+        let isOn = model.isRunning && model.snapshot.enabled
+        Image(systemName: isOn ? "bolt.fill" : "bolt")
+            .symbolRenderingMode(.monochrome)
+            .accessibilityLabel(isOn ? "Shigure - 已开启" : "Shigure - 已关闭")
     }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     @MainActor static var sharedModel: AppModel?
+    private var closeObserver: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        closeObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification,
+            object: nil,
+            queue: .main
+        ) { notification in
+            let closing = notification.object as? NSWindow
+            MainActor.assumeIsolated {
+                guard let closing, closing.canBecomeMain else { return }
+                let hasOtherMainWindow = NSApp.windows.contains { win in
+                    win !== closing && win.canBecomeMain && !(win is NSPanel) && win.isVisible
+                }
+                if !hasOtherMainWindow {
+                    NSApp.setActivationPolicy(.accessory)
+                }
+            }
+        }
         Task { @MainActor in
             AppDelegate.sharedModel?.performStartupSequence()
         }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -115,10 +139,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag {
-            for window in sender.windows where window.canBecomeMain {
+            Self.showInDock()
+            for window in sender.windows where window.canBecomeMain && !(window is NSPanel) {
                 window.makeKeyAndOrderFront(nil)
             }
         }
         return true
+    }
+
+    @MainActor static func showInDock() {
+        if NSApp.activationPolicy() != .regular {
+            NSApp.setActivationPolicy(.regular)
+        }
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    deinit {
+        if let closeObserver {
+            NotificationCenter.default.removeObserver(closeObserver)
+        }
     }
 }

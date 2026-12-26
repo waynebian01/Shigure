@@ -6,8 +6,8 @@ enum AppPage: String, CaseIterable, Identifiable {
     case general, config, modules
     // 实时数据（15 页）
     case status, units, auras, cooldowns, skills, equippedItems, stats, totems, talents, dynamicUnits, party, nameplates, timeline, logic, logs
-    // 参考（3 页）
-    case bosses, dungeonSpells, fields
+    // 参考（2 页）
+    case bosses, dungeonSpells
     // 其他
     case about
 
@@ -35,7 +35,6 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .logs: return "日志"
         case .bosses: return "首领编号"
         case .dungeonSpells: return "副本技能"
-        case .fields: return "常用字段"
         case .about: return "关于"
         }
     }
@@ -62,7 +61,6 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .logs: return "运行、插件同步、模块匹配与施放记录"
         case .bosses: return "副本与首领的三级筛选与扫描编号"
         case .dungeonSpells: return "正式服副本法术图标、ID 与多维筛选"
-        case .fields: return "模块条件可用的 14 大类状态字段参考"
         case .about: return "应用信息、免责声明、许可证与来源"
         }
     }
@@ -90,7 +88,6 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .logs: return "Logs"
         case .bosses: return "BossNumbers"
         case .dungeonSpells: return "book"
-        case .fields: return "CommonFields"
         case .about: return "About"
         }
     }
@@ -117,7 +114,6 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .logs: return "doc.text"
         case .bosses: return "crown"
         case .dungeonSpells: return "book.pages"
-        case .fields: return "list.bullet.rectangle"
         case .about: return "info.circle"
         }
     }
@@ -125,7 +121,7 @@ enum AppPage: String, CaseIterable, Identifiable {
     static let groups: [(title: LocalizedStringResource, pages: [AppPage])] = [
         ("设置", [.general, .config, .modules]),
         ("实时数据", [.status, .units, .auras, .cooldowns, .skills, .equippedItems, .stats, .totems, .talents, .dynamicUnits, .party, .nameplates, .timeline, .logic, .logs]),
-        ("参考", [.bosses, .dungeonSpells, .fields]),
+        ("参考", [.bosses, .dungeonSpells]),
         ("其他", [.about])
     ]
 }
@@ -209,7 +205,6 @@ struct MainWindow: View {
         case .logs: LogPage()
         case .bosses: BossNumbersPage()
         case .dungeonSpells: DungeonSpellsPage()
-        case .fields: CommonFieldsPage()
         case .about: AboutPage()
         }
     }

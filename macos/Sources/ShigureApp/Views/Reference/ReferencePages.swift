@@ -258,78 +258,7 @@ struct DungeonSpellsPage: View {
     }
 }
 
-// MARK: - 3. 常用字段参考页（14 大类 + 姓名板 + 时间轴）
-
-struct CommonFieldsPage: View {
-    @Environment(AppModel.self) private var model
-    @State private var query = ""
-
-    private var cards: [(title: String, names: [String])] {
-        let isForever = model.editingVersion.isForever
-        let q = query.trimmed()
-        var list = ClassStateCatalog.topCategories.compactMap { cat -> (String, [String])? in
-            let names = ClassStateCatalog.names(in: cat, isForever: isForever)
-                .filter { $0 != "锚点" && $0 != "职业" && $0 != "专精" }
-                .filter { q.isEmpty || $0.localizedCaseInsensitiveContains(q) || ClassStateCatalog.displayName(of: cat).localizedCaseInsensitiveContains(q) }
-            return names.isEmpty ? nil : (ClassStateCatalog.displayName(of: cat), names)
-        }
-        let nameplateFields = ["存在", "生命值", "距离", "战斗", "TTD", "仇恨值", "施法技能", "施法(倒计时)", "强化锁喉"]
-            .filter { q.isEmpty || $0.localizedCaseInsensitiveContains(q) }
-        if !nameplateFields.isEmpty {
-            list.append(("姓名板（nameplates.1..40.*）", nameplateFields))
-        }
-        let timelineFields = ["timeline.any.spellID", "timeline.any.remaining", "时间轴1技能ID", "时间轴1剩余时间"]
-            .filter { q.isEmpty || $0.localizedCaseInsensitiveContains(q) }
-        if !isForever && !timelineFields.isEmpty {
-            list.append(("首领时间轴（正式服）", timelineFields))
-        }
-        return list
-    }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                CompactSearchField(placeholder: "筛选字段名或分类", text: $query)
-                    .frame(maxWidth: 300)
-                Spacer()
-                VersionBadge(version: model.editingVersion)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 9)
-            .background(.bar)
-            Divider()
-
-            List {
-                ForEach(cards, id: \.title) { card in
-                    Section {
-                        LazyVGrid(columns: [
-                            GridItem(.adaptive(minimum: 150), alignment: .leading)
-                        ], alignment: .leading, spacing: 6) {
-                            ForEach(card.names, id: \.self) { name in
-                                Text(name)
-                                    .font(.callout)
-                                    .textSelection(.enabled)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.vertical, 3)
-                            }
-                        }
-                    } header: {
-                        HStack {
-                            Text(localizedReferenceText(card.title))
-                            Spacer()
-                            Text("\(card.names.count) 项")
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            }
-            .listStyle(.inset(alternatesRowBackgrounds: true))
-        }
-    }
-}
-
-// MARK: - 4. 关于页
+// MARK: - 3. 关于页
 
 struct AboutPage: View {
     @Environment(AppModel.self) private var model

@@ -340,7 +340,7 @@ Yonaguni.ClassBlocks = {
             { spellId = 1044, name = "自由祝福" },
             { spellId = 19752, name = "神圣干涉" },
             { spellId = 642, name = "圣盾术", useSpellName = true },
-            { spellId = 4987, name = "清洁术" },
+            { spellId = 4987, name = "清洁术", useSpellName = true },
             { spellId = 24275, name = "愤怒之锤", useSpellName = true },
             { spellId = 20473, name = "神圣震击", useSpellName = true },
             { spellId = 20375, name = "命令圣印", useSpellName = true },
@@ -398,7 +398,6 @@ Yonaguni.ClassBlocks = {
             { spellId = 1311015, name = "圣殿骑士壁垒" },
         },
         items = {
-            [6256] = { name = "鱼竿", isEquipped = true },
             [6530] = { name = "夜色虫", isEquipped = false },
             [6532] = { name = "明亮的小珠", isEquipped = false },
         },
@@ -462,6 +461,7 @@ Yonaguni.ClassBlocks = {
             threat = true,
             castSpell = true,
             castCountdown = true,
+            target = false,
         },
     },
 }
@@ -666,5 +666,11 @@ Yonaguni.spellsList = {
     [415072]  = { index = 16, name = "驱邪术", Rank = 5 },
     [10314]   = { index = 16, name = "驱邪术", Rank = 6 },
     [415073]  = { index = 16, name = "驱邪术", Rank = 6 },
+    [19977] = { index = 30, name = "光明祝福", Rank = 1 },
+    [19978] = { index = 30, name = "光明祝福", Rank = 2 },
+    [19979] = { index = 30, name = "光明祝福", Rank = 3 },
+    [25890] = { index = 38, name = "强效光明祝福", Rank = 1 },
+    [25895] = { index = 39, name = "强效拯救祝福", Rank = 1 },
+    [1038] = { index = 68, name = "拯救祝福", Rank = 1 },
 }
 Yonaguni.itemsList = {}

@@ -323,6 +323,24 @@ Yonaguni.ClassBlocks = {
                 channelInterruptible = false,
             },
         },
+        auras = {
+            player = {
+                helpful = {
+                    { name = "节能施法", spellId = 16870, isPlayer = true, },
+                },
+            },
+            target = {
+                harmful = {
+                    { name = "精灵之火", spellIds = { 770, 778, 9749, 9907 }, isPlayer = false, },
+                    { name = "扫击", spellIds = { 1822, 1823, 1824, 9904 }, isPlayer = true, },
+                    { name = "撕扯", spellIds = { 1079, 9492, 9493, 9752, 9894, 9896 }, isPlayer = true, },
+                    { name = "割伤", spellIds = { 414647, 1328617, 1328616, 414644, 1235826, 1235827 }, highPrecision = true, maxApps = true, isPlayer = true, },
+                    { name = "挫志咆哮", spellIds = { 99, 1735, 9490, 9747, 9898 }, isPlayer = false, },
+                    { name = "月火术", spellIds = { 8921, 8924, 8925, 8926, 8927, 8928, 8929, 8933, 8934, 8935 }, isPlayer = true, },
+                    { name = "虫群", spellIds = { 5570, 24974, 24975, 24976, 24977 }, isPlayer = true, },
+                },
+            },
+        },
         spells = {
             { spellId = 22842, name = "狂暴回复" },
             { spellId = 5229, name = "狂怒" },
@@ -394,12 +412,12 @@ Yonaguni.ClassBlocks = {
             { spellId = 1238122, name = "野性冲锋" },
             { spellId = 1322605, name = "变形之力" },
             { spellId = 411128, name = "横扫" },
+            { spellId = 22845, name = "狂暴回复" },
         },
         current = {
             ["槌击"] = true,
         },
         items = {
-            [6256] = { name = "鱼竿", isEquipped = true },
             [6530] = { name = "夜色虫", isEquipped = false },
             [6532] = { name = "明亮的小珠", isEquipped = false },
         },
@@ -451,18 +469,27 @@ Yonaguni.ClassBlocks = {
                 incomingHeals = true,
                 healAbsorbs = true,
                 role = true,
-                dispelMagic = false,
-                dispelCurse = false,
+                dispelMagic = true,
+                dispelCurse = true,
                 dispelDisease = false,
-                dispelPoison = false,
+                dispelPoison = true,
                 dispelBleed = false,
-                class = false,
+                class = true,
+            },
+            aura = {
+                { name = "回春术", spellIds = { 774, 1058, 1430, 2090, 2091, 3627, 8910, 9839, 9840, 9841, 25299 }, },
+                { name = "愈合", spellIds = { 8936, 8938, 8939, 8940, 8941, 8950, 9856, 9857, 9858 }, },
+                { name = "野性成长", spellIds = { 408120, 1238214, 1238215 }, },
             },
         },
         nameplates = {
             threat = true,
             castSpell = true,
             castCountdown = true,
+            target = false,
+            auras = {
+                { name = "挫志咆哮", spellIds = { 99, 1735, 9490, 9747, 9898 }, isPlayer = false, },
+            },
         },
     },
 }
@@ -696,5 +723,6 @@ Yonaguni.spellsList = {
     [17401]   = { index = 43, name = "飓风", Rank = 2 },
     [17402]   = { index = 43, name = "飓风", Rank = 3 },
     [2893]    = { index = 32, name = "驱毒术", Rank = 1 },
+    [1238073] = { index = 54, name = "原始撕咬", Rank = 4 },
 }
 Yonaguni.itemsList = {}

@@ -369,7 +369,6 @@ Yonaguni.ClassBlocks = {
             { spellId = 1329283, name = "刺击", useSpellName = true },
         },
         items = {
-            [6256] = { name = "鱼竿", isEquipped = true },
             [6530] = { name = "夜色虫", isEquipped = false },
             [6532] = { name = "明亮的小珠", isEquipped = false },
         },
@@ -433,6 +432,7 @@ Yonaguni.ClassBlocks = {
             threat = true,
             castSpell = true,
             castCountdown = true,
+            target = false,
         },
     },
 }

@@ -410,9 +410,9 @@ Yonaguni.ClassBlocks = {
             { spellId = 1277462, name = "应急方案", useSpellName = true },
         },
         items = {
-            [6256] = { name = "鱼竿", isEquipped = true },
             [6530] = { name = "夜色虫", isEquipped = false },
             [6532] = { name = "明亮的小珠", isEquipped = false },
+            [19990] = { name = "祝福", isEquipped = true },
         },
         equippedItems = {
             [1]  = { itemId = true, cooldown = true, itemType = true, itemSubType = true, setID = true },
@@ -470,15 +470,16 @@ Yonaguni.ClassBlocks = {
                 class = false,
             },
             debuffs = {
-                { totalDurationTime = true, isPlayer = true, },
-                { totalDurationTime = true, isPlayer = true, },
-                { totalDurationTime = true, isPlayer = true, },
+                { remainingDuration = true, totalDurationTime = true, icon = true, isPlayer = true, },
+                { remainingDuration = true, totalDurationTime = true, icon = true, isPlayer = true, },
+                { remainingDuration = true, totalDurationTime = true, icon = true, isPlayer = true, },
             },
         },
         nameplates = {
             threat = true,
             castSpell = true,
             castCountdown = true,
+            target = false,
         },
     },
 }
@@ -743,5 +744,11 @@ Yonaguni.spellsList = {
     [1277326] = { index = 63, name = "黑暗献祭", Rank = 3 },
     [1277327] = { index = 63, name = "黑暗献祭", Rank = 4 },
     [1277328] = { index = 63, name = "黑暗献祭", Rank = 5 },
+    [401937] = { index = 49, name = "联结治疗", Rank = 1 },
+    [1240770] = { index = 49, name = "联结治疗", Rank = 2 },
+    [1240771] = { index = 49, name = "联结治疗", Rank = 3 },
+    [1240772] = { index = 49, name = "联结治疗", Rank = 4 },
+    [1240773] = { index = 49, name = "联结治疗", Rank = 5 },
+    [1240774] = { index = 49, name = "联结治疗", Rank = 6 },
 }
 Yonaguni.itemsList = {}

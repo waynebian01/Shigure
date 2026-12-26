@@ -26,7 +26,6 @@ internal enum SettingsPage
     Logic,
     Logs,
     BossNumbers,
-    DungeonSpells,
     About
 }
 
@@ -522,7 +521,6 @@ public sealed partial class StatusForm : Form
         _talentList.Invalidate();
         _auraList.Invalidate();
         _spellList.Invalidate();
-        _dungeonSpellList?.Invalidate();
         if (Visible && _lastSnapshot is not null) UpdateSelectedPage(_lastSnapshot);
     }
 
@@ -704,7 +702,6 @@ public sealed partial class StatusForm : Form
         AddNavItem(nav, SettingsPage.Logs, "日志", "Logs", BuildLogPage(), "实时数据");
         AddSidebarGroup(nav, "参考");
         AddNavItem(nav, SettingsPage.BossNumbers, "首领", "BossNumbers", CreateLazyBossNumbersPage(), "参考");
-        AddNavItem(nav, SettingsPage.DungeonSpells, "副本技能", "book", CreateLazyDungeonSpellsPage(), "参考");
         AddSidebarGroup(nav, "其他");
         AddNavItem(nav, SettingsPage.About, "关于", "About", _aboutHost, "其他");
         _aboutHost.Controls.Add(BuildAboutPanel());

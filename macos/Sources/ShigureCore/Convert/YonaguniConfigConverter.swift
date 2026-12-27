@@ -322,25 +322,23 @@ public enum YonaguniConfigConverter {
         let eqPixels = EquippedItemLayout.totalPixelCount(spec.equippedItems)
         mainUsed += eqPixels
         mainUsed += TotemLayout.totalPixelCount(spec.totems)
+        mainUsed += PlayerStatLayout.totalPixelCount(spec.stats, isForever: isForever)
         if let tr = spec.traits, tr.hasAny {
             mainUsed += TraitsLayout.countPixels
             if tr.spent { mainUsed += TraitsLayout.treeCount(isForever: isForever) }
             if !isForever && tr.ranks { mainUsed += TraitsLayout.classCountPixels }
         }
-        // Nameplates
-        var npPixels = 0
-        if let np = spec.nameplates {
-            var perSlot = NameplateStateLayout.fixedFieldCount
-            for a in np.auras { perSlot += 1 + ((a.maxApps ?? 0) > 0 ? 1 : 0) }
-            if supportsGarrote && np.improvedGarrote != false { perSlot += 1 }
-            if np.threat == true { perSlot += 1 }
-            if np.castSpell == true { perSlot += 2 }
-            if np.castCountdown == true { perSlot += 1 }
-            if np.target == true { perSlot += 1 }
-            npPixels = NameplateStateLayout.totalPixelCount(perSlotFieldCount: perSlot)
-            mainUsed += npPixels
-        }
-        // Group row (independent Row 1)
+        // Nameplates (independent Row 1, always enabled)
+        let np = spec.nameplates ?? ClassBlocksStore.NameplateBlocks()
+        var perSlot = NameplateStateLayout.fixedFieldCount
+        for a in np.auras { perSlot += 1 + ((a.maxApps ?? 0) > 0 ? 1 : 0) }
+        if supportsGarrote && np.improvedGarrote != false { perSlot += 1 }
+        if np.threat == true { perSlot += 1 }
+        if np.castSpell == true { perSlot += 2 }
+        if np.castCountdown == true { perSlot += 1 }
+        if np.target == true { perSlot += 1 }
+        let npPixels = NameplateStateLayout.totalPixelCount(perSlotFieldCount: perSlot)
+        // Group row (independent Row 2)
         var groupPixels = 0
         if let g = spec.group {
             var perMember = 0
@@ -420,6 +418,7 @@ public enum YonaguniConfigConverter {
         compileItems(spec, into: &result, index: &index, warnings: &warnings, label: label)
         compileEquippedItems(spec, into: &result, index: &index)
         compileTotems(spec, into: &result, index: &index)
+        compileStats(spec, into: &result, index: &index, isForever: isForever)
         compileTraits(spec, into: &result, index: &index, isForever: isForever)
 
         if !aurasObj.isEmpty { result["auras"] = .object(aurasObj) }
@@ -429,17 +428,43 @@ public enum YonaguniConfigConverter {
             throw ConvertError("\(label): 状态、光环、冷却、天赋、替换技、时间轴和装备需要 \(index - 1) 格，超过单像素行 \(MainPixelLayout.maxCapacity) 格上限。")
         }
 
-        try compileGroup(spec, into: &result, warnings: &warnings, label: label, rejectPixelOverflow: rejectPixelOverflow, isForever: isForever)
-        try compileNameplates(spec, into: &result, regionStart: index, warnings: &warnings, label: label,
+        try compileNameplates(spec, into: &result, warnings: &warnings, label: label,
                               supportsImprovedGarrote: supportsImprovedGarrote, rejectPixelOverflow: rejectPixelOverflow)
+        try compileGroup(spec, into: &result, warnings: &warnings, label: label, rejectPixelOverflow: rejectPixelOverflow, isForever: isForever)
 
         return (result, warnings)
     }
 
     private static func compileStates(_ spec: LuaTable, into result: inout JSONObject, index: inout Int, isForever: Bool) {
         guard let states = spec.table("states") else { return }
-        let nested = ClassStateCatalog.topCategories.contains { states.table($0) != nil }
-        if nested {
+        let hasEnglish = ClassStateCatalog.topCategories.contains { cat in
+            guard let enCat = ClassStateCatalog.luaCategoryKey(cat) else { return false }
+            return states.table(enCat) != nil
+        }
+        let hasLegacyChinese = ClassStateCatalog.topCategories.contains { states.table($0) != nil }
+        if hasEnglish {
+            for category in ClassStateCatalog.topCategories {
+                guard let enCat = ClassStateCatalog.luaCategoryKey(category),
+                      let tbl = states.table(enCat) else { continue }
+                for stateName in ClassStateCatalog.orderedNames(in: category) {
+                    guard let enField = ClassStateCatalog.luaFieldKey(category: category, name: stateName),
+                          tbl.bool(enField) == true else { continue }
+                    let key = ClassStateCatalog.isUnitPrefixCategory(category) ? (category + stateName) : stateName
+                    addStateField(&result, name: key, step: index, skipCommon: true, classification: category)
+                    if isRgbState(category: category, stateName: stateName), case .object(var rgbField) = result[key] {
+                        if !isForever && isHealthRgbState(category: category, stateName: stateName) {
+                            rgbField["type"] = .string(TimeValueEncoding.health256ToThousands)
+                        }
+                        rgbField["pixelFormat"] = .string("rgb24")
+                        rgbField["payloadStep"] = .int(Int64(index + 1))
+                        result[key] = .object(rgbField)
+                        index += 2
+                    } else {
+                        index += 1
+                    }
+                }
+            }
+        } else if hasLegacyChinese {
             for category in ClassStateCatalog.topCategories {
                 guard let list = states.table(category) else { continue }
                 for item in list.ipairs() {
@@ -754,6 +779,21 @@ public enum YonaguniConfigConverter {
         }
     }
 
+    private static func compileStats(_ spec: LuaTable, into result: inout JSONObject, index: inout Int, isForever: Bool) {
+        guard let table = spec.table("stats") else { return }
+        let enabled = ClassBlocksStore.parseStats(table)
+        for def in PlayerStatLayout.supportedStats(isForever: isForever) {
+            guard enabled.contains(def.key) else { continue }
+            let key = PlayerStatLayout.fieldKey(def.key)
+            var f = field(step: index, type: def.valueType, classification: PlayerStatLayout.category)
+            f["displayName"] = .string(def.label)
+            f["pixelFormat"] = .string("rgb24")
+            f["payloadStep"] = .int(Int64(index + 1))
+            index += PlayerStatLayout.pixelsPerStat
+            result[key] = .object(f)
+        }
+    }
+
     private static func compileTraits(_ spec: LuaTable, into result: inout JSONObject, index: inout Int, isForever: Bool) {
         guard let table = spec.table("traits") else { return }
         let traits = TraitsConfig(spent: table.bool("spent") == true, ranks: table.bool("ranks") == true)
@@ -797,6 +837,7 @@ public enum YonaguniConfigConverter {
     ) throws {
         guard let group = spec.table("group") else { return }
         let parsed = ClassBlocksStore.parseGroup(group)
+        guard parsed.groupSwitch else { return }
         var groupJson = JSONObject()
         groupJson["start"] = .int(0)
         groupJson["row"] = .string(MainPixelLayout.groupRowName)
@@ -877,15 +918,16 @@ public enum YonaguniConfigConverter {
     private static func compileNameplates(
         _ spec: LuaTable,
         into result: inout JSONObject,
-        regionStart: Int,
         warnings: inout [String],
         label: String,
         supportsImprovedGarrote: Bool,
         rejectPixelOverflow: Bool
     ) throws {
-        guard let np = spec.table("nameplates") else { return }
+        let np = spec.table("nameplates")
+        let regionStart = 1
         var npJson = JSONObject()
         npJson["start"] = .int(Int64(regionStart))
+        npJson["row"] = .string(MainPixelLayout.nameplateRowName)
         npJson["mappingCount"] = .int(Int64(NameplateStateLayout.mappingFieldCount))
         npJson["healthPercent"] = .int(Int64(NameplateStateLayout.healthPercentOffset))
         npJson["range"] = .int(Int64(NameplateStateLayout.rangeOffset))
@@ -893,7 +935,7 @@ public enum YonaguniConfigConverter {
         npJson["auraStart"] = .int(Int64(NameplateStateLayout.auraStartOffset))
 
         var fieldCount = NameplateStateLayout.fixedFieldCount
-        if let auraTable = np.table("auras") {
+        if let auraTable = np?.table("auras") {
             var arr: [JSONValue] = []
             for item in auraTable.ipairs() {
                 guard case .table(let a) = item else { continue }
@@ -920,40 +962,42 @@ public enum YonaguniConfigConverter {
             npJson["auras"] = .array(arr)
         }
 
-        if supportsImprovedGarrote && np.bool("improvedGarrote") != false {
+        if supportsImprovedGarrote && np?.bool("improvedGarrote") != false {
             fieldCount += 1
             npJson["improvedGarroteOffset"] = .int(Int64(fieldCount))
         }
-        if np.bool("threat") == true {
+        if np?.bool("threat") == true {
             fieldCount += 1
             npJson["threatOffset"] = .int(Int64(fieldCount))
         }
-        if np.bool("castSpell") == true {
+        if np?.bool("castSpell") == true {
             fieldCount += 1
             npJson["castSpellOffset"] = .int(Int64(fieldCount))
             fieldCount += 1
             npJson["castSpellPayloadOffset"] = .int(Int64(fieldCount))
         }
-        if np.bool("castCountdown") == true {
+        if np?.bool("castCountdown") == true {
             fieldCount += 1
             npJson["castCountdownOffset"] = .int(Int64(fieldCount))
         }
-        if np.bool("target") == true {
+        if np?.bool("target") == true {
             fieldCount += 1
             npJson["targetOffset"] = .int(Int64(fieldCount))
         }
         npJson["num"] = .int(Int64(fieldCount))
 
         let totalPixels = NameplateStateLayout.totalPixelCount(perSlotFieldCount: fieldCount)
-        if regionStart + totalPixels - 1 > MainPixelLayout.maxCapacity {
+        if totalPixels > MainPixelLayout.maxCapacity {
             if rejectPixelOverflow {
-                throw ConvertError("\(label): 姓名板需要总计 \(regionStart + totalPixels - 1) 格，超过主像素行 \(MainPixelLayout.maxCapacity) 格上限。")
+                throw ConvertError("\(label): 姓名板需要总计 \(totalPixels) 格，超过单像素行 \(MainPixelLayout.maxCapacity) 格上限。")
             }
             warnings.append("\(label): 姓名板需要 \(totalPixels) 格，超过上限，已停用姓名板")
         } else {
             for (idx, mappingName) in NameplateStateLayout.mappingFieldNames.enumerated() {
-                result[mappingName] = .object(field(step: NameplateStateLayout.mappingPixelIndex(regionStart: regionStart, mappingIndex1Based: idx + 1),
-                                                    type: "int", classification: NameplateStateLayout.mappingClassification))
+                var mf = field(step: NameplateStateLayout.mappingPixelIndex(regionStart: regionStart, mappingIndex1Based: idx + 1),
+                               type: "int", classification: NameplateStateLayout.mappingClassification)
+                mf["row"] = .string(MainPixelLayout.nameplateRowName)
+                result[mappingName] = .object(mf)
             }
             result["nameplates"] = .object(npJson)
         }
@@ -994,10 +1038,13 @@ public enum YonaguniConfigConverter {
 
     private static func isRgbState(category: String, stateName: String) -> Bool {
         if isHealthRgbState(category: category, stateName: stateName) { return true }
+        if stateName == "战斗时间" && category == ClassStateCatalog.categoryState { return true }
         if (stateName == "当前法力值" || stateName == "最大法力值") && category == ClassStateCatalog.categoryResource { return true }
-        if category == ClassStateCatalog.categorySpecial && isWeaponEnchantState(stateName) { return true }
+        if category == ClassStateCatalog.categorySpecial && (isWeaponEnchantState(stateName)
+            || stateName == "计时器" || stateName == "循环计时器" || stateName == "战斗计时(秒)") { return true }
         if category == ClassStateCatalog.categoryResource && isPowerRegenState(stateName) { return true }
-        if (stateName == "地图" || stateName == "首领战") && category == ClassStateCatalog.categoryRegion { return true }
+        if (stateName == "地图" || stateName == "首领战" || stateName == "大秘境时间(秒)" || stateName == "首领战时间(秒)")
+            && category == ClassStateCatalog.categoryRegion { return true }
         if stateName == "NPCID" && category == ClassStateCatalog.categoryTarget { return true }
         if stateName == "施法技能" && [
             ClassStateCatalog.categoryTarget, ClassStateCatalog.categoryFocus,

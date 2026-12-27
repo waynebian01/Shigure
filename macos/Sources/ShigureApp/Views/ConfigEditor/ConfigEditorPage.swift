@@ -214,6 +214,10 @@ struct ConfigEditorContent: View {
                 ItemCooldownsEditor(store: configStore)
             case .equippedItems:
                 EquippedItemsEditor(store: configStore)
+            case .totems:
+                TotemsEditor(store: configStore)
+            case .stats:
+                StatsEditor(store: configStore)
             case .talents:
                 TalentsAndTraitsEditor(store: configStore)
             case .overrides:

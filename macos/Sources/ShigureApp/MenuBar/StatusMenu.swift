@@ -21,8 +21,8 @@ struct StatusMenu: View {
         }
         Divider()
         Button("打开 Shigure 主窗口") {
+            AppDelegate.showInDock()
             openWindow(id: "main")
-            NSApp.activate(ignoringOtherApps: true)
         }
         Divider()
         Button("退出 Shigure") { NSApp.terminate(nil) }

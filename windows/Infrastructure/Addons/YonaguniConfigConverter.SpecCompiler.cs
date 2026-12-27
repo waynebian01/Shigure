@@ -33,6 +33,7 @@ internal static partial class YonaguniConfigConverter
         CompileItems(spec, result, ref index, warnings, label);
         CompileEquippedItems(spec, result, ref index);
         CompileTotems(spec, result, ref index);
+        CompileStats(spec, result, ref index, isForever);
         CompileTraits(spec, result, ref index, isForever);
 
         if (aurasObject.Count > 0)
@@ -50,8 +51,8 @@ internal static partial class YonaguniConfigConverter
             throw new PixelCapacityExceededException(label, "状态、光环、冷却、天赋、替换技、时间轴和装备", index - 1);
         }
 
+        CompileNameplates(spec, result, warnings, label, supportsImprovedGarrote, rejectPixelOverflow);
         CompileGroup(spec, result, warnings, label, rejectPixelOverflow, isForever);
-        CompileNameplates(spec, result, index, warnings, label, supportsImprovedGarrote, rejectPixelOverflow);
 
         return (result, warnings);
     }
@@ -63,8 +64,50 @@ internal static partial class YonaguniConfigConverter
             return;
         }
 
-        var nested = ClassStateCatalog.TopCategories.Any(category => states.GetTable(category) is not null);
-        if (nested)
+        var hasEnglish = ClassStateCatalog.TopCategories.Any(category =>
+            ClassStateCatalog.GetLuaCategoryKey(category) is { } enCat
+            && states.GetTable(enCat) is not null);
+        var hasLegacyChinese = ClassStateCatalog.TopCategories.Any(category => states.GetTable(category) is not null);
+        if (hasEnglish)
+        {
+            foreach (var category in ClassStateCatalog.TopCategories)
+            {
+                if (ClassStateCatalog.GetLuaCategoryKey(category) is not { } enCat
+                    || states.GetTable(enCat) is not { } tbl)
+                {
+                    continue;
+                }
+
+                foreach (var stateName in ClassStateCatalog.GetOrderedNames(category))
+                {
+                    if (ClassStateCatalog.GetLuaFieldKey(category, stateName) is not { } enField
+                        || tbl.GetBool(enField) != true)
+                    {
+                        continue;
+                    }
+
+                    var key = ClassStateCatalog.IsUnitPrefixCategory(category)
+                        ? category + stateName
+                        : stateName;
+                    AddStateField(result, key, index, skipCommon: true, category);
+                    if (IsRgbState(category, stateName) && result[key] is JsonObject rgbField)
+                    {
+                        if (!isForever && IsHealthRgbState(category, stateName))
+                        {
+                            rgbField["type"] = TimeValueEncoding.Health256ToThousands;
+                        }
+                        rgbField["pixelFormat"] = "rgb24";
+                        rgbField["payloadStep"] = index + 1;
+                        index += 2;
+                    }
+                    else
+                    {
+                        index++;
+                    }
+                }
+            }
+        }
+        else if (hasLegacyChinese)
         {
             foreach (var category in ClassStateCatalog.TopCategories)
             {
@@ -119,6 +162,8 @@ internal static partial class YonaguniConfigConverter
                     skipCommon: true,
                     ClassStateCatalog.FindCategory(stateName) ?? ClassStateCatalog.CategoryState);
                 if ((stateName is "目标NPCID" or "地图" or "首领战"
+                        or "大秘境时间(秒)" or "首领战时间(秒)"
+                        or "战斗时间" or "计时器" or "循环计时器" or "战斗计时(秒)"
                         || IsPowerRegenState(stateName) || IsWeaponEnchantState(stateName)) && result[stateName] is JsonObject rgbField)
                 {
                     if (stateName == "目标NPCID") rgbField["category"] = ClassStateCatalog.CategoryTarget;
@@ -437,6 +482,31 @@ internal static partial class YonaguniConfigConverter
         }
     }
 
+    private static void CompileStats(TableValue spec, JsonObject result, ref int index, bool isForever)
+    {
+        if (spec.GetTable("stats") is not { } statsTable)
+        {
+            return;
+        }
+
+        var enabled = PlayerStatLayout.Read(statsTable);
+        foreach (var def in PlayerStatLayout.GetSupportedStats(isForever))
+        {
+            if (!enabled.Contains(def.Key))
+            {
+                continue;
+            }
+
+            var key = PlayerStatLayout.FieldKey(def.Key);
+            var field = Field(index, def.ValueType, PlayerStatLayout.Category);
+            field["displayName"] = def.Label;
+            field["pixelFormat"] = "rgb24";
+            field["payloadStep"] = index + 1;
+            index += PlayerStatLayout.PixelsPerStat;
+            result[key] = field;
+        }
+    }
+
     private static void CompileTraits(TableValue spec, JsonObject result, ref int index, bool isForever)
     {
         if (TraitsLayout.Read(spec.GetTable("traits")) is not { HasAny: true } traits)
@@ -485,7 +555,7 @@ internal static partial class YonaguniConfigConverter
         result["traits"] = traitsJson;
     }
 
-    // group：独立占用队伍像素行（Row 1，含前置 160 格生命 RGB24），成员偏移从 1 起算，start = 0。
+    // group：独立占用队伍像素行（Row 2，含前置 160 格生命 RGB24），成员偏移从 1 起算，start = 0。
     private static void CompileGroup(
         TableValue spec,
         JsonObject result,
@@ -494,7 +564,7 @@ internal static partial class YonaguniConfigConverter
         bool rejectPixelOverflow,
         bool isForever)
     {
-        if (spec.GetTable("group") is not { } group)
+        if (spec.GetTable("group") is not { } group || group.GetBool("groupSwitch") == false)
         {
             return;
         }
@@ -620,24 +690,21 @@ internal static partial class YonaguniConfigConverter
         }
     }
 
-    // 姓名板位于主像素行（Row 0）尾部：先 7 格单位映射，再每槽生命值/距离/战斗及可选字段。
+    // 姓名板强制开启并独立占用第二行（Row 1）：先 7 格单位映射，再每槽生命值/距离/战斗及可选字段，start = 1。
     private static void CompileNameplates(
         TableValue spec,
         JsonObject result,
-        int regionStart,
         List<string> warnings,
         string label,
         bool supportsImprovedGarrote,
         bool rejectPixelOverflow)
     {
-        if (spec.GetTable("nameplates") is not { } nameplates)
-        {
-            return;
-        }
-
+        var nameplates = spec.GetTable("nameplates");
+        const int regionStart = 1;
         var nameplateJson = new JsonObject
         {
             ["start"] = regionStart,
+            ["row"] = MainPixelLayout.NameplateRowName,
             ["mappingCount"] = NameplateStateLayout.MappingFieldCount,
             ["healthPercent"] = NameplateStateLayout.HealthPercentOffset,
             ["range"] = NameplateStateLayout.RangeOffset,
@@ -645,7 +712,7 @@ internal static partial class YonaguniConfigConverter
             ["auraStart"] = NameplateStateLayout.AuraStartOffset
         };
         var fieldCount = NameplateStateLayout.FixedFieldCount;
-        if (nameplates.GetTable("auras") is { } nameplateAuras)
+        if (nameplates?.GetTable("auras") is { } nameplateAuras)
         {
             var auraArray = new JsonArray();
             foreach (var item in nameplateAuras.IPairs())
@@ -690,37 +757,37 @@ internal static partial class YonaguniConfigConverter
             nameplateJson["auras"] = auraArray;
         }
 
-        if (supportsImprovedGarrote && nameplates.GetBool("improvedGarrote") != false)
+        if (supportsImprovedGarrote && nameplates?.GetBool("improvedGarrote") != false)
         {
             nameplateJson["improvedGarroteOffset"] = ++fieldCount;
         }
-        if (nameplates.GetBool("threat") == true)
+        if (nameplates?.GetBool("threat") == true)
         {
             nameplateJson["threatOffset"] = ++fieldCount;
         }
-        if (nameplates.GetBool("castSpell") == true)
+        if (nameplates?.GetBool("castSpell") == true)
         {
             nameplateJson["castSpellOffset"] = ++fieldCount;
             nameplateJson["castSpellPayloadOffset"] = ++fieldCount;
         }
-        if (nameplates.GetBool("castCountdown") == true)
+        if (nameplates?.GetBool("castCountdown") == true)
         {
             nameplateJson["castCountdownOffset"] = ++fieldCount;
         }
-        if (nameplates.GetBool("target") == true)
+        if (nameplates?.GetBool("target") == true)
         {
             nameplateJson["targetOffset"] = ++fieldCount;
         }
         nameplateJson["num"] = fieldCount;
         var totalPixels = NameplateStateLayout.TotalPixelCount(fieldCount);
-        if (regionStart + totalPixels - 1 > MainPixelLayout.MaxCapacity)
+        if (totalPixels > MainPixelLayout.MaxCapacity)
         {
             if (rejectPixelOverflow)
             {
-                throw new PixelCapacityExceededException(label, "姓名板", regionStart + totalPixels - 1);
+                throw new PixelCapacityExceededException(label, "姓名板", totalPixels);
             }
             warnings.Add(
-                $"{label}: 姓名板需要 {totalPixels} 格（映射 {NameplateStateLayout.MappingFieldCount} + {NameplateStateLayout.SlotCount}×{fieldCount}），超过主像素行 {MainPixelLayout.MaxCapacity} 格上限，已停用姓名板");
+                $"{label}: 姓名板需要 {totalPixels} 格（映射 {NameplateStateLayout.MappingFieldCount} + {NameplateStateLayout.SlotCount}×{fieldCount}），超过单像素行 {MainPixelLayout.MaxCapacity} 格上限，已停用姓名板");
         }
         else
         {
@@ -731,7 +798,8 @@ internal static partial class YonaguniConfigConverter
                 {
                     ["step"] = NameplateStateLayout.MappingPixelIndex(regionStart, mappingIndex + 1),
                     ["type"] = "int",
-                    ["category"] = NameplateStateLayout.MappingClassification
+                    ["category"] = NameplateStateLayout.MappingClassification,
+                    ["row"] = MainPixelLayout.NameplateRowName
                 };
             }
 
@@ -909,10 +977,12 @@ internal static partial class YonaguniConfigConverter
 
     private static bool IsRgbState(string category, string stateName)
         => IsHealthRgbState(category, stateName)
+           || (stateName == "战斗时间" && category == ClassStateCatalog.CategoryState)
            || (stateName is "当前法力值" or "最大法力值" && category == ClassStateCatalog.CategoryResource)
-           || (category == ClassStateCatalog.CategorySpecial && IsWeaponEnchantState(stateName))
+           || (category == ClassStateCatalog.CategorySpecial && (IsWeaponEnchantState(stateName)
+               || stateName is "计时器" or "循环计时器" or "战斗计时(秒)"))
            || (category == ClassStateCatalog.CategoryResource && IsPowerRegenState(stateName))
-           || (stateName is "地图" or "首领战" && category == ClassStateCatalog.CategoryRegion)
+           || (stateName is "地图" or "首领战" or "大秘境时间(秒)" or "首领战时间(秒)" && category == ClassStateCatalog.CategoryRegion)
            || (stateName == "NPCID" && category == ClassStateCatalog.CategoryTarget)
            || (stateName == "施法技能" && category is
             ClassStateCatalog.CategoryTarget or ClassStateCatalog.CategoryFocus or

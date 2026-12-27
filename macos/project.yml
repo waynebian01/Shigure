@@ -37,6 +37,9 @@ targets:
       - path: Resources/Icons
         type: folder
         buildPhase: resources
+      - path: ../windows/Assets/UiIcons
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: ShigureCore
     info:

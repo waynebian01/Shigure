@@ -232,6 +232,7 @@ internal sealed partial class ModuleDependencyService
             .ToList(),
         EquippedItems = new(spec.EquippedItems),
         Totems = new(spec.Totems),
+        Stats = PlayerStatLayout.AllStats.Where(def => spec.Stats.Contains(def.Key)).Select(def => def.Key).ToList(),
         Traits = spec.Traits,
         PlayerAuras = spec.PlayerAuras.Select(CaptureAura).ToList(),
         PlayerDebuffs = new(spec.PlayerDebuffs),

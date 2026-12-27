@@ -15,7 +15,8 @@ public sealed record ScreenScanResult(
     IReadOnlyDictionary<int, int> BarData,
     IReadOnlyDictionary<int, GroupMemberHealthRaw> GroupHealthData,
     string? FailureReason,
-    IReadOnlyDictionary<int, int>? GroupRowData = null)
+    IReadOnlyDictionary<int, int>? GroupRowData = null,
+    IReadOnlyDictionary<int, int>? NameplateRowData = null)
 {
     internal nint TargetWindowHandle { get; init; }
 }
@@ -85,6 +86,9 @@ public sealed class PixelScanner : IRuntimeScreenScanner
                 : ScanLeftMarkerRow(point.X, point.Y + markers.LegacyBarY.Value, width);
             IReadOnlyDictionary<int, GroupMemberHealthRaw> groupHealthData = emptyGroupHealth;
             IReadOnlyDictionary<int, int>? groupRowData = null;
+            IReadOnlyDictionary<int, int>? nameplateRowData = markers.NameplateRowY is { } nameplateY
+                ? ScanNameplateRow(point.X, point.Y + nameplateY, width)
+                : null;
             if (markers.GroupRowY is { } groupY)
             {
                 var (decodedGroupRow, decodedHealth) = ScanCombinedGroupRow(point.X, point.Y + groupY, width);
@@ -101,13 +105,14 @@ public sealed class PixelScanner : IRuntimeScreenScanner
                 groupHealthData = ScanGroupHealthRow(point.X, point.Y + legacyHealthY, width);
             }
             var result = rowData.Count == 0
-                ? new ScreenScanResult(null, barData, groupHealthData, "未找到有效的状态像素起始标记", groupRowData)
+                ? new ScreenScanResult(null, barData, groupHealthData, "未找到有效的状态像素起始标记", groupRowData, nameplateRowData)
                 : new ScreenScanResult(
                     rowData,
                     barData,
                     groupHealthData,
                     null,
-                    groupRowData);
+                    groupRowData,
+                    nameplateRowData);
             return result with { TargetWindowHandle = hwnd };
         }
         catch (Exception ex)
@@ -133,22 +138,28 @@ public sealed class PixelScanner : IRuntimeScreenScanner
             return PixelScanDecoder.FindRowMarkers(pixels, 1, rows);
         }
 
-        // 双行锚点总位于窗口顶部；至少扫描 128px 以确保新显示的队伍行立即可见。
+        // 三行锚点总位于窗口顶部；至少扫描 128px 以确保新显示的姓名板/队伍行立即可见。
         var initialHeight = _markerSearchHeight > 0
             ? Math.Min(height, Math.Max(_markerSearchHeight, DefaultMarkerStripHeight))
             : Math.Min(height, DefaultMarkerStripHeight);
         var found = ReadMarkers(initialHeight);
-        var hasModernRow = found.GroupHealthY is not null || found.GroupRowY is not null;
+        var hasModernRow = found.GroupHealthY is not null || found.GroupRowY is not null || found.NameplateRowY is not null;
         if (!hasModernRow && found.LegacyBarY is null && initialHeight < height)
         {
             found = ReadMarkers(height);
         }
 
-        var maxModernY = Math.Max(found.GroupHealthY ?? 0, found.GroupRowY ?? 0);
+        var maxModernY = Math.Max(Math.Max(found.GroupHealthY ?? 0, found.GroupRowY ?? 0), found.NameplateRowY ?? 0);
         _markerSearchHeight = maxModernY > 0
             ? Math.Min(height, Math.Max(maxModernY + 16, DefaultMarkerStripHeight))
             : 0;
         return found;
+    }
+
+    private Dictionary<int, int> ScanNameplateRow(int baseX, int rowScreenY, int width)
+    {
+        var pixels = Capture("nameplateRow", baseX, rowScreenY, width, 1);
+        return PixelScanDecoder.DecodeNameplateRow(pixels);
     }
 
     private (Dictionary<int, int> GroupRowData, Dictionary<int, GroupMemberHealthRaw> GroupHealthData)

@@ -83,6 +83,11 @@ internal sealed partial class ModuleDependencyService
             throw new InvalidDataException($"依赖快照的图腾槽号必须为 1–{TotemLayout.SlotCount}。");
         }
 
+        if (snapshot.Config.Spec.Stats?.Any(key => !PlayerStatLayout.IsValidKey(key)) == true)
+        {
+            throw new InvalidDataException("依赖快照包含未知的属性字段。");
+        }
+
         if ((snapshot.Config.Spec.Group?.Auras ?? [])
             .Any(aura => !GetAuraSpellIds(aura.SpellId, aura.SpellIds).Any()))
         {

@@ -4,6 +4,7 @@ import Foundation
 public final class StateBuilder: @unchecked Sendable {
     private enum PixelRowKind {
         case main
+        case nameplate
         case group
     }
 
@@ -70,6 +71,7 @@ public final class StateBuilder: @unchecked Sendable {
         let countdown: Int?
         let target: Int?
         let auras: [PlateAura]
+        let row: PixelRowKind
     }
 
     private struct DecodeLayout {
@@ -86,6 +88,7 @@ public final class StateBuilder: @unchecked Sendable {
         let spellTypes: [String: String]
         let auraIds: [String: [Int64]]
         let groupAliases: [String: [String]]
+        let groupFieldNames: [String: String]
     }
 
     private struct LayoutKey: Hashable {
@@ -105,6 +108,7 @@ public final class StateBuilder: @unchecked Sendable {
         rowData: [Int: Int],
         barData: [Int: Int] = [:],
         healAbsorbData: [Int: Int] = [:],
+        nameplateRowData: [Int: Int] = [:],
         groupRowData: [Int: Int] = [:],
         groupHealthData: [Int: GroupMemberHealthRaw] = [:]
     ) -> GameState {
@@ -143,7 +147,7 @@ public final class StateBuilder: @unchecked Sendable {
         var state = GameState()
         decodeFields(layout.fields, rowData: rowData, barData: barData, offset: 0,
                      dynamicThreshold: dynamicThreshold, dynamicOffset: dynamicOffset,
-                     groupRowData: groupRowData) { key, value in
+                     groupRowData: groupRowData, nameplateRowData: nameplateRowData) { key, value in
             state.setValue(key, value)
         }
 
@@ -158,10 +162,8 @@ public final class StateBuilder: @unchecked Sendable {
         state.overrideDisplayNames = layout.overrideNames
         state.itemIds = layout.itemIds
 
-        if case .int(let minutes)? = state.values["战斗计时(分)"] ?? nil,
-           case .int(let seconds)? = state.values["战斗计时(秒)"] ?? nil {
-            let total = Int64(minutes) * 60 + Int64(seconds)
-            state.setValue("战斗总时间", .int(Int(min(max(total, Int64(Int.min)), Int64(Int.max)))))
+        if case .int(let seconds)? = state.values["战斗计时(秒)"] ?? nil {
+            state.setValue("战斗总时间", .int(seconds))
         }
 
         if layout.hasSpells {
@@ -185,10 +187,13 @@ public final class StateBuilder: @unchecked Sendable {
                                      groupHealthData: groupHealthData, legacyHealAbsorbData: healAbsorbData,
                                      dynamicOffset: groupDynOffset)
             state.groupFieldAliases = layout.groupAliases
+            state.groupFieldNames = layout.groupFieldNames
         }
 
         if let nameplates = layout.nameplates {
-            state.nameplates = buildNameplates(nameplates, rowData: rowData, dynamicOffset: dynamicOffset)
+            let nameplateSource = nameplates.row == .nameplate ? nameplateRowData : rowData
+            let nameplateDynOffset = nameplates.row == .main ? dynamicOffset : 0
+            state.nameplates = buildNameplates(nameplates, rowData: nameplateSource, dynamicOffset: nameplateDynOffset)
         }
 
         return state
@@ -208,7 +213,11 @@ public final class StateBuilder: @unchecked Sendable {
     }
 
     private static func parseRowKind(_ rowName: String?) -> PixelRowKind {
-        rowName == MainPixelLayout.groupRowName ? .group : .main
+        switch rowName {
+        case MainPixelLayout.nameplateRowName: return .nameplate
+        case MainPixelLayout.groupRowName: return .group
+        default: return .main
+        }
     }
 
     private func createLayout(classId: Int, specId: Int) -> DecodeLayout {
@@ -279,7 +288,8 @@ public final class StateBuilder: @unchecked Sendable {
             overrideNames: overrideNames,
             spellTypes: Self.buildSpellDisplayTypes(spells),
             auraIds: Self.buildAuraDisplayIds(auras),
-            groupAliases: Self.buildGroupFieldAliases(group)
+            groupAliases: Self.buildGroupFieldAliases(group),
+            groupFieldNames: Self.buildGroupFieldNames(group)
         )
     }
 
@@ -344,7 +354,8 @@ public final class StateBuilder: @unchecked Sendable {
             cast: JSONHelpers.getInt(obj["castSpellOffset"]),
             countdown: JSONHelpers.getInt(obj["castCountdownOffset"]),
             target: JSONHelpers.getInt(obj["targetOffset"]),
-            auras: auras
+            auras: auras,
+            row: parseRowKind(JSONHelpers.getString(obj["row"]))
         )
     }
 
@@ -358,10 +369,20 @@ public final class StateBuilder: @unchecked Sendable {
         dynamicThreshold: Int = Int.max,
         dynamicOffset: Int = 0,
         groupRowData: [Int: Int] = [:],
+        nameplateRowData: [Int: Int] = [:],
         write: (String, StateValue?) -> Void
     ) {
         for field in fields {
-            let source: [Int: Int] = field.isBar ? barData : (field.row == .group ? groupRowData : rowData)
+            let source: [Int: Int]
+            if field.isBar {
+                source = barData
+            } else {
+                switch field.row {
+                case .group: source = groupRowData
+                case .nameplate: source = nameplateRowData
+                case .main: source = rowData
+                }
+            }
             let applyDyn = !field.isBar && field.row == .main && dynamicOffset > 0
             let raw: Int?
             if let step = field.step {
@@ -563,6 +584,18 @@ public final class StateBuilder: @unchecked Sendable {
             out[key] = arr.compactMap { JSONHelpers.getLong($0) }
                 .filter { $0 > 0 && $0 != id }
                 .map { SpellFieldKey.auraMember(spellId: $0, metric: metric) }
+        }
+        return out
+    }
+
+    private static func buildGroupFieldNames(_ obj: JSONObject?) -> [String: String] {
+        guard let obj else { return [:] }
+        var out: [String: String] = [:]
+        for (key, node) in obj.entries {
+            guard case .object(let field) = node, field.contains("step"),
+                  let name = JSONHelpers.getString(field["displayName"])?.trimmed(),
+                  !name.isEmpty else { continue }
+            out[key] = name
         }
         return out
     }

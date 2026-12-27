@@ -193,37 +193,48 @@ public sealed partial class ClassConfigEditorControl
             FillColor = UiTheme.Surface
         };
         panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+        panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
 
         ConfigureGrid(_statesGrid, "class-config-states");
-        _statesGrid.EditMode = DataGridViewEditMode.EditProgrammatically;
-        _stateNameColumn.Name = "Name";
-        _stateNameColumn.HeaderText = "状态名";
-        _stateNameColumn.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-        _stateNameColumn.DisplayMember = nameof(ClassStateCatalog.StateOption.Display);
-        _stateNameColumn.ValueMember = nameof(ClassStateCatalog.StateOption.Name);
-        _stateNameColumn.FlatStyle = FlatStyle.Flat;
-        _stateNameColumn.DisplayStyle = DataGridViewComboBoxDisplayStyle.DropDownButton;
-        _statesGrid.Columns.Add(_stateNameColumn);
-        _statesGrid.Columns.Add(CreateDeleteColumn());
-        _statesGrid.CellPainting += (_, e) =>
+        _statesGrid.AllowUserToAddRows = false;
+        _statesGrid.EditMode = DataGridViewEditMode.EditOnEnter;
+        _statesGrid.Columns.Add(CreateSpellCheckColumn("Enabled", "启用", 64));
+        _statesGrid.Columns.Add(new DataGridViewTextBoxColumn
         {
-            if (e.RowIndex >= 0
-                && e.ColumnIndex >= 0
-                && _statesGrid.Columns[e.ColumnIndex].Name == "Name")
+            Name = "Name",
+            HeaderText = "状态名",
+            ReadOnly = true,
+            AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill
+        });
+        _statesGrid.Columns.Add(new DataGridViewTextBoxColumn
+        {
+            Name = "LuaKey",
+            HeaderText = "Lua 键",
+            ReadOnly = true,
+            Width = 200
+        });
+        _statesGrid.CurrentCellDirtyStateChanged += (_, _) =>
+        {
+            if (_statesGrid.IsCurrentCellDirty)
             {
-                UiTheme.PaintDataGridViewComboBoxCell(_statesGrid, e);
+                _statesGrid.CommitEdit(DataGridViewDataErrorContexts.Commit);
             }
         };
-        _statesGrid.CellClick += OnStatesGridCellClick;
-        _statesGrid.KeyDown += OnStatesGridKeyDown;
-        _statesGrid.CellContentClick += HandleDeleteClick;
         _statesGrid.CellValueChanged += (_, _) => MarkDirty();
-        _statesGrid.UserAddedRow += (_, _) => MarkDirty();
         _statesGrid.DataError += (_, e) => e.ThrowException = false;
         _statesGrid.Disposed += (_, _) => CloseStateComboDropDown();
+
+        var hint = new Label
+        {
+            Dock = DockStyle.Fill,
+            Text = "锚点/职业/专精为固定字段；勾选状态将作为英文布尔表写入 Lua。",
+            ForeColor = UiTheme.Muted,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Padding = new Padding(10, 0, 10, 0)
+        };
+
         panel.Controls.Add(_statesGrid, 0, 0);
-        panel.Controls.Add(BuildMoveButtons(_statesGrid, UiTheme.Surface), 0, 1);
+        panel.Controls.Add(hint, 0, 1);
         return panel;
     }
 
@@ -1068,6 +1079,219 @@ public sealed partial class ClassConfigEditorControl
         _currentSpec.Totems = ReadTotemsFromGrid();
     }
 
+    private Control BuildStatsPage()
+    {
+        var page = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            BackColor = UiTheme.Surface,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
+        };
+        page.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        page.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        page.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+
+        var card = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            BackColor = UiTheme.Surface,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
+        };
+        card.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        card.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+        card.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var header = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 3,
+            RowCount = 1,
+            BackColor = Color.Transparent,
+            Margin = Padding.Empty,
+            Padding = new Padding(12, 0, 12, 0)
+        };
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        header.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var title = CreateCardTitle(PlayerStatLayout.Category);
+        title.AutoSize = true;
+        title.Dock = DockStyle.None;
+        title.Anchor = AnchorStyles.Left;
+        header.Controls.Add(title, 0, 0);
+
+        _statsPixelSummary.Dock = DockStyle.Fill;
+        _statsPixelSummary.ForeColor = UiTheme.Muted;
+        _statsPixelSummary.BackColor = Color.Transparent;
+        _statsPixelSummary.TextAlign = ContentAlignment.MiddleLeft;
+        _statsPixelSummary.Padding = new Padding(12, 0, 12, 0);
+        header.Controls.Add(_statsPixelSummary, 1, 0);
+
+        var actions = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Anchor = AnchorStyles.Right,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            BackColor = Color.Transparent,
+            Margin = Padding.Empty,
+            Padding = new Padding(0, 8, 0, 8)
+        };
+        var selectAllButton = UiTheme.CreateButton("全选", UiTheme.ButtonKind.Secondary);
+        var clearAllButton = UiTheme.CreateButton("全部取消", UiTheme.ButtonKind.Secondary);
+        selectAllButton.Margin = new Padding(0, 0, 8, 0);
+        clearAllButton.Margin = Padding.Empty;
+        selectAllButton.Click += (_, _) => SetAllStats(true);
+        clearAllButton.Click += (_, _) => SetAllStats(false);
+        actions.Controls.Add(selectAllButton);
+        actions.Controls.Add(clearAllButton);
+        header.Controls.Add(actions, 2, 0);
+        card.Controls.Add(header, 0, 0);
+
+        ConfigureGrid(_statsGrid, "class-config-stats");
+        _statsGrid.AllowUserToAddRows = false;
+        _statsGrid.AllowUserToDeleteRows = false;
+        _statsGrid.CurrentCellDirtyStateChanged += (_, _) =>
+        {
+            if (_statsGrid.IsCurrentCellDirty)
+            {
+                _statsGrid.CommitEdit(DataGridViewDataErrorContexts.Commit);
+            }
+        };
+        _statsGrid.CellValueChanged += (_, e) =>
+        {
+            if (_suppressUi || e.RowIndex < 0 || e.RowIndex >= _statsGrid.Rows.Count)
+            {
+                return;
+            }
+
+            UpdateStatsPixelSummary();
+            MarkDirty();
+        };
+        _statsGrid.DataError += (_, e) => e.ThrowException = false;
+
+        _statsGrid.Columns.Add(CreateSpellCheckColumn("Enabled", "启用", 72));
+        var nameColumn = CreateSpellTextColumn("Label", "属性", 160, fill: true);
+        nameColumn.ReadOnly = true;
+        _statsGrid.Columns.Add(nameColumn);
+        var keyColumn = CreateSpellTextColumn("StatKey", "字段名", 160);
+        keyColumn.ReadOnly = true;
+        _statsGrid.Columns.Add(keyColumn);
+        var formatColumn = CreateSpellTextColumn("Format", "编码", 140);
+        formatColumn.ReadOnly = true;
+        _statsGrid.Columns.Add(formatColumn);
+
+        card.Controls.Add(_statsGrid, 0, 1);
+        page.Controls.Add(card, 0, 0);
+
+        var hint = CreateFieldCaption(
+            "每项属性占 2 格 RGB24 像素；百分比与攻击速度保留 2 位小数（按百分之一编码）。正式服与无限服自动按版本显示各自支持的属性。");
+        hint.Dock = DockStyle.Fill;
+        hint.Padding = new Padding(4, 8, 4, 2);
+        page.Controls.Add(hint, 0, 1);
+
+        return page;
+    }
+
+    private void FillStatsGrid()
+    {
+        var previousSuppress = _suppressUi;
+        _suppressUi = true;
+        try
+        {
+            _statsGrid.Rows.Clear();
+            var enabledSet = _currentSpec?.Stats;
+            foreach (var def in PlayerStatLayout.GetSupportedStats(IsForever))
+            {
+                var enabled = enabledSet is not null && enabledSet.Contains(def.Key);
+                var formatText = def.ValueType == TimeValueEncoding.Centiseconds
+                    ? (def.IsPercent ? "小数% (2格)" : "小数秒 (2格)")
+                    : "整数 (2格)";
+                var row = UiEditorHelpers.AddRowByColumnNames(_statsGrid,
+                    ("Enabled", enabled),
+                    ("Label", def.Label),
+                    ("StatKey", def.Key),
+                    ("Format", formatText));
+                row.Tag = def.Key;
+            }
+
+            _statsGrid.Enabled = _currentSpec is not null;
+            UpdateStatsPixelSummary();
+        }
+        finally
+        {
+            _suppressUi = previousSuppress;
+        }
+    }
+
+    private void SetAllStats(bool enabled)
+    {
+        if (_currentSpec is null)
+        {
+            return;
+        }
+
+        var previousSuppress = _suppressUi;
+        _suppressUi = true;
+        try
+        {
+            foreach (DataGridViewRow row in _statsGrid.Rows)
+            {
+                row.Cells["Enabled"].Value = enabled;
+            }
+            UpdateStatsPixelSummary();
+        }
+        finally
+        {
+            _suppressUi = previousSuppress;
+        }
+
+        MarkDirty();
+    }
+
+    private HashSet<string> ReadStatsFromGrid()
+    {
+        var result = new HashSet<string>(StringComparer.Ordinal);
+        foreach (DataGridViewRow row in _statsGrid.Rows)
+        {
+            if (row.Tag is string key && PlayerStatLayout.IsValidKey(key) && row.Cells["Enabled"].Value is true)
+            {
+                result.Add(key);
+            }
+        }
+        return result;
+    }
+
+    private int CountEnabledStatRows()
+        => ReadStatsFromGrid().Count;
+
+    private void UpdateStatsPixelSummary()
+    {
+        var enabled = ReadStatsFromGrid();
+        var pixels = PlayerStatLayout.TotalPixelCount(enabled, IsForever);
+        _statsPixelSummary.Text = enabled.Count == 0
+            ? "未启用任何属性"
+            : $"已启用 {enabled.Count} 项属性 · 共占用 {pixels} 格像素";
+    }
+
+    private void WriteBackStats()
+    {
+        if (_currentSpec is null)
+        {
+            return;
+        }
+
+        _currentSpec.Stats = ReadStatsFromGrid();
+    }
+
 
 
     private Control BuildTimelinePage()
@@ -1309,17 +1533,13 @@ public sealed partial class ClassConfigEditorControl
             Margin = new Padding(0)
         };
 
-        _nameplateEnabledBox.Text = "启用";
+        _nameplateEnabledBox.Text = "强制开启";
         _nameplateEnabledBox.ForeColor = UiTheme.Text;
         _nameplateEnabledBox.AutoSize = true;
-        _nameplateEnabledBox.CheckedChanged += (_, _) =>
-        {
-            if (!_suppressUi)
-            {
-                MarkDirty();
-                UpdateNameplateEditorsEnabled();
-            }
-        };
+        _nameplateEnabledBox.Checked = true;
+        _nameplateEnabledBox.Enabled = false;
+        const string nameplateMasterHint = "姓名板固定占用第 2 行（Row 1），主开关强制开启。";
+        _toolTip.SetToolTip(_nameplateEnabledBox, nameplateMasterHint);
         _nameplatePixelSummary.AutoSize = true;
         _nameplatePixelSummary.Dock = DockStyle.Fill;
         _nameplatePixelSummary.ForeColor = UiTheme.Text;
@@ -1341,7 +1561,9 @@ public sealed partial class ClassConfigEditorControl
         };
         const string garroteHint = "0 无锁喉 / 1 强化 / 2 普通\n仅追踪自己施放的锁喉";
         _toolTip.SetToolTip(_nameplateImprovedGarroteBox, garroteHint);
-        fields.Controls.Add(CreateGroupCard("NAMEPLATES", _nameplateEnabledBox));
+        var nameplateMasterCard = CreateGroupCard("NAMEPLATES", _nameplateEnabledBox);
+        _toolTip.SetToolTip(nameplateMasterCard, nameplateMasterHint);
+        fields.Controls.Add(nameplateMasterCard);
         _nameplateImprovedGarroteCard = CreateGroupCard("强化锁喉", _nameplateImprovedGarroteBox);
         _toolTip.SetToolTip(_nameplateImprovedGarroteCard, garroteHint);
         fields.Controls.Add(_nameplateImprovedGarroteCard);
@@ -1475,9 +1697,10 @@ public sealed partial class ClassConfigEditorControl
         _nameplateImprovedGarroteCard.Visible = SupportsNameplateImprovedGarrote;
         _nameplateImprovedGarroteBox.Checked = SupportsNameplateImprovedGarrote
             && _currentSpec?.Nameplates?.ImprovedGarrote != false;
+        _nameplateEnabledBox.Checked = true;
+        _nameplateEnabledBox.Enabled = false;
         if (_currentSpec?.Nameplates is { } nameplates)
         {
-            _nameplateEnabledBox.Checked = true;
             foreach (var aura in nameplates.Auras)
             {
                 var icon = GetAuraIcon(aura.SpellId, aura.SpellIds, aura.Name);
@@ -1493,24 +1716,21 @@ public sealed partial class ClassConfigEditorControl
                 _nameplateAurasGrid.Rows[rowIndex].Cells["MaxApps"].Tag = aura.MaxApps;
             }
         }
-        else
-        {
-            _nameplateEnabledBox.Checked = false;
-        }
 
         UpdateNameplateEditorsEnabled();
     }
 
     private void UpdateNameplateEditorsEnabled()
     {
-        var enabled = _nameplateEnabledBox.Checked;
-        _nameplateAurasGrid.Enabled = enabled;
-        _nameplateAurasGrid.ReadOnly = !enabled;
-        _nameplateImprovedGarroteBox.Enabled = enabled && SupportsNameplateImprovedGarrote;
-        _nameplateThreatBox.Enabled = enabled;
-        _nameplateCastSpellBox.Enabled = enabled;
-        _nameplateCastCountdownBox.Enabled = enabled;
-        _nameplateTargetBox.Enabled = enabled;
+        _nameplateEnabledBox.Checked = true;
+        _nameplateEnabledBox.Enabled = false;
+        _nameplateAurasGrid.Enabled = true;
+        _nameplateAurasGrid.ReadOnly = false;
+        _nameplateImprovedGarroteBox.Enabled = SupportsNameplateImprovedGarrote;
+        _nameplateThreatBox.Enabled = true;
+        _nameplateCastSpellBox.Enabled = true;
+        _nameplateCastCountdownBox.Enabled = true;
+        _nameplateTargetBox.Enabled = true;
         UpdateNameplatePixelSummary();
     }
 
@@ -1537,9 +1757,8 @@ public sealed partial class ClassConfigEditorControl
         if (_nameplateCastCountdownBox.Checked) fields++;
         if (_nameplateTargetBox.Checked) fields++;
         var total = NameplateStateLayout.TotalPixelCount(fields);
-        _nameplatePixelSummary.Text = _nameplateEnabledBox.Checked
-            ? $"主像素（队伍后）\n映射 {NameplateStateLayout.MappingFieldCount} + {NameplateStateLayout.SlotCount} × {fields} = {total} 格\n固定 {NameplateStateLayout.FixedFieldCount} 格/槽：生命值/距离/战斗"
-            : "未启用";
+        _nameplatePixelSummary.Text =
+            $"独立姓名板行（第 2 行 / Row 1 · 强制开启）\n映射 {NameplateStateLayout.MappingFieldCount} + {NameplateStateLayout.SlotCount} × {fields} = {total} / {MainPixelLayout.MaxCapacity} 格\n固定 {NameplateStateLayout.FixedFieldCount} 格/槽：生命值/距离/战斗";
     }
 
 

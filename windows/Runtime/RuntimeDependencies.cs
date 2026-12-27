@@ -22,7 +22,8 @@ internal interface IRuntimeStateBuilder
         IReadOnlyDictionary<int, int> rowData,
         IReadOnlyDictionary<int, int> barData,
         IReadOnlyDictionary<int, GroupMemberHealthRaw>? groupHealthData = null,
-        IReadOnlyDictionary<int, int>? groupRowData = null);
+        IReadOnlyDictionary<int, int>? groupRowData = null,
+        IReadOnlyDictionary<int, int>? nameplateRowData = null);
 }
 
 internal interface IRuntimeLogic

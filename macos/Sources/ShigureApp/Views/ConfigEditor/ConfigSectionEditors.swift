@@ -1,66 +1,86 @@
 import SwiftUI
 import ShigureCore
 
-// MARK: - 1. 状态字段编辑器
+// MARK: - 1. 状态字段编辑器（复选框列表，界面保持中文，Lua 端写入英文布尔表）
 
 struct StatesEditor: View {
     @Bindable var store: ConfigEditorStore
     let category: String
-    @State private var selection: String?
 
-    /// 界面可见列表：无限服下过滤掉底层协议占位的「专精」字段。
-    private var visibleNames: [String] {
-        let raw = store.spec.categorizedStates[category] ?? []
-        return raw.filter { !store.isHiddenStateInUI($0) }
+    private var enabledSet: Set<String> {
+        Set(store.spec.categorizedStates[category] ?? [])
+    }
+
+    private var availableFields: [String] {
+        var result = ClassStateCatalog.names(in: category, version: store.loadedVersion)
+        if category == ClassStateCatalog.categoryState {
+            for fixed in ["锚点", "职业", "专精"] where enabledSet.contains(fixed) || !store.isHiddenStateInUI(fixed) {
+                if !result.contains(fixed) {
+                    result.insert(fixed, at: 0)
+                }
+            }
+        }
+        return result.filter { !store.isHiddenStateInUI($0) }
+    }
+
+    private var enabledVisibleCount: Int {
+        availableFields.filter { enabledSet.contains($0) }.count
     }
 
     private func isFixed(_ name: String) -> Bool {
-        store.visibleFixedStateNames.contains(name)
+        category == ClassStateCatalog.categoryState && store.visibleFixedStateNames.contains(name)
     }
 
     var body: some View {
         VStack(spacing: 0) {
             if store.spec.nestedStates {
-                let names = visibleNames
-                if names.isEmpty {
-                    ContentUnavailableView(
-                        "当前分类暂无状态字段",
-                        systemImage: "waveform.path.ecg",
-                        description: Text("点击下方「添加字段」从目录选择要监控的状态。")
+                HStack(spacing: 10) {
+                    StatusPill(
+                        String(localized: "已启用 \(enabledVisibleCount) / \(availableFields.count) 项"),
+                        tone: enabledVisibleCount > 0 ? .accent : .neutral
                     )
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    List(selection: $selection) {
-                        ForEach(names, id: \.self) { name in
-                            let fixed = isFixed(name)
-                            HStack(spacing: 8) {
+                    Spacer()
+                    Button("全选") { setAll(true) }.controlSize(.small)
+                    Button("全部取消") { setAll(false) }.controlSize(.small)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                Divider()
+
+                TableColumnHeaderBar(horizontalPadding: 16) {
+                    HStack(spacing: 8) {
+                        Text("启用").frame(width: 48)
+                        Text("字段").frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
+                        Text("Lua 键").frame(width: 180, alignment: .leading)
+                    }
+                }
+                Divider()
+
+                List {
+                    ForEach(availableFields, id: \.self) { name in
+                        let fixed = isFixed(name)
+                        HStack(spacing: 8) {
+                            Toggle("", isOn: toggleBinding(name))
+                                .labelsHidden()
+                                .disabled(fixed)
+                                .frame(width: 48)
+                            HStack(spacing: 6) {
                                 Text(name)
+                                    .font(.callout)
                                 if fixed {
                                     StatusPill(String(localized: "固定"), tone: .neutral)
                                 }
-                                if !fixed && !ClassStateCatalog.isInCategory(name: name, category: category, isForever: store.isForever) {
-                                    StatusPill(String(localized: "不在当前版本目录中"), tone: .warning)
-                                }
-                                Spacer()
-                                if !fixed {
-                                    Button(role: .destructive) { remove(name) } label: {
-                                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
-                                    }
-                                    .buttonStyle(.borderless)
-                                    .help("移除此字段")
-                                }
                             }
-                            .padding(.vertical, 2)
-                            .tag(name)
+                            .frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
+                            Text(ClassStateCatalog.luaFieldKey(category: category, name: name) ?? "-")
+                                .font(.caption.monospaced())
+                                .foregroundStyle(.secondary)
+                                .frame(width: 180, alignment: .leading)
                         }
-                        .onMove { from, to in
-                            var list = names
-                            list.move(fromOffsets: from, toOffset: to)
-                            writeVisibleStates(list)
-                        }
+                        .padding(.vertical, 2)
                     }
-                    .listStyle(.inset(alternatesRowBackgrounds: true))
                 }
+                .listStyle(.inset(alternatesRowBackgrounds: true))
             } else {
                 let flat = store.spec.flatStates.filter { !store.isHiddenStateInUI($0) }
                 List {
@@ -72,72 +92,57 @@ struct StatesEditor: View {
             }
 
             Divider()
-            HStack(spacing: 8) {
-                Menu {
-                    ForEach(store.availableStateNames(category: category), id: \.self) { name in
-                        Button(name) { add(name) }
-                    }
-                } label: {
-                    Label("添加字段", systemImage: "plus")
-                }
-                .disabled(store.availableStateNames(category: category).isEmpty)
-
-                ControlGroup {
-                    Button { move(-1) } label: { Image(systemName: "arrow.up") }
-                        .disabled(selection == nil || selection.map(isFixed) == true)
-                        .help("上移选中项")
-                    Button { move(1) } label: { Image(systemName: "arrow.down") }
-                        .disabled(selection == nil || selection.map(isFixed) == true)
-                        .help("下移选中项")
-                }
-                .frame(width: 68)
-
-                Spacer()
+            HStack {
                 Text(store.isForever
-                     ? "锚点/职业为固定字段；拖动行可排序"
-                     : "锚点/职业/专精为固定字段；拖动行可排序")
+                     ? "锚点/职业为固定字段；勾选状态将作为英文布尔表写入 Lua。"
+                     : "锚点/职业/专精为固定字段；勾选状态将作为英文布尔表写入 Lua。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                Spacer()
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
         }
-        .onChange(of: category) { _, _ in selection = nil }
     }
 
-    private func writeVisibleStates(_ visible: [String]) {
-        if category == ClassStateCatalog.categoryState {
-            // 始终把协议固定头部（锚点 / 职业 / 专精）锁定在前三位，保证像素协议偏移不被打乱。
-            let existing = store.spec.categorizedStates[category] ?? []
-            let preservedPrefix = ["锚点", "职业", "专精"].filter { existing.contains($0) }
-            let editable = visible.filter { !ConfigEditorStore.fixedStateNames.contains($0) }
-            store.spec.categorizedStates[category] = preservedPrefix + editable
-        } else {
-            store.spec.categorizedStates[category] = visible
+    private func toggleBinding(_ name: String) -> Binding<Bool> {
+        Binding(
+            get: { enabledSet.contains(name) },
+            set: { isOn in
+                guard !isFixed(name) else { return }
+                var next = enabledSet
+                if isOn {
+                    next.insert(name)
+                } else {
+                    next.remove(name)
+                }
+                writeCanonicalStates(next)
+            }
+        )
+    }
+
+    private func setAll(_ enabled: Bool) {
+        var next = enabledSet
+        for name in availableFields where !isFixed(name) {
+            if enabled {
+                next.insert(name)
+            } else {
+                next.remove(name)
+            }
         }
+        writeCanonicalStates(next)
     }
 
-    private func add(_ name: String) {
-        var list = visibleNames
-        if !list.contains(name) { list.append(name) }
-        writeVisibleStates(list)
-    }
-
-    private func remove(_ name: String) {
-        let list = visibleNames.filter { $0 != name }
-        writeVisibleStates(list)
-        if selection == name { selection = nil }
-    }
-
-    private func move(_ delta: Int) {
-        guard let selection, !isFixed(selection) else { return }
-        var list = visibleNames
-        guard let i = list.firstIndex(of: selection) else { return }
-        let j = i + delta
-        guard list.indices.contains(j), !isFixed(list[j]) else { return }
-        list.swapAt(i, j)
-        writeVisibleStates(list)
+    private func writeCanonicalStates(_ enabled: Set<String>) {
+        var ordered = ClassStateCatalog.orderedNames(in: category).filter { enabled.contains($0) }
+        if category == ClassStateCatalog.categoryState {
+            let existing = store.spec.categorizedStates[category] ?? []
+            let preservedPrefix = ["锚点", "职业", "专精"].filter { existing.contains($0) || enabled.contains($0) }
+            let rest = ordered.filter { !ConfigEditorStore.fixedStateNames.contains($0) }
+            ordered = preservedPrefix + rest
+        }
+        store.spec.categorizedStates[category] = ordered
     }
 }
 
@@ -362,106 +367,108 @@ struct SpellCooldownsEditor: View {
             .padding(.vertical, 8)
             Divider()
 
-            ScrollView(.horizontal, showsIndicators: true) {
-                VStack(spacing: 0) {
-                    TableColumnHeaderBar(horizontalPadding: 16) {
-                        HStack(spacing: 8) {
-                            Text("图标").frame(width: 32)
-                            Text("名称").frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
-                            Text("法术 ID").frame(width: 88, alignment: .leading)
-                            Text("高精度").frame(width: 44)
-                            Text("充能").frame(width: 40)
-                            Text("施法次数").frame(width: 56)
-                            Text("总冷却").frame(width: 46)
-                            Text("强制已学").frame(width: 54)
-                            Text("法术书中").frame(width: 54)
-                            Text("用名称").frame(width: 46)
-                            Text("").frame(width: 28)
-                        }
-                    }
-                    Divider()
+            TableColumnHeaderBar(horizontalPadding: 16) {
+                HStack(spacing: 8) {
+                    Text("图标").frame(width: 32)
+                    Text("名称").frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
+                    Text("法术 ID").frame(width: 88, alignment: .leading)
+                    Text("高精度").frame(width: 44)
+                    Text("充能").frame(width: 40)
+                    Text("施法次数").frame(width: 56)
+                    Text("总冷却").frame(width: 46)
+                    Text("强制已学").frame(width: 54)
+                    Text("法术书中").frame(width: 54)
+                    Text("用名称").frame(width: 46)
+                    Text("").frame(width: 28)
+                }
+            }
+            Divider()
 
-                    if visibleIndices.isEmpty {
-                        ContentUnavailableView(
-                            query.isEmpty ? "暂无技能冷却" : "未找到匹配技能",
-                            systemImage: "timer",
-                            description: Text(query.isEmpty ? "点击下方「添加法术冷却」新增监控项。" : "请调整搜索关键词。")
-                        )
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else {
-                        List {
+            if visibleIndices.isEmpty {
+                ContentUnavailableView(
+                    query.isEmpty ? "暂无技能冷却" : "未找到匹配技能",
+                    systemImage: "timer",
+                    description: Text(query.isEmpty ? "点击下方「添加法术冷却」新增监控项。" : "请调整搜索关键词。")
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List {
                             ForEach(visibleIndices, id: \.self) { index in
-                                let spell = store.spec.spells[index]
-                                HStack(spacing: 8) {
-                                    SpellIconView(spellId: spell.spellId, name: spell.name)
-                                    TextField("名称", text: Binding(
-                                        get: { store.spec.spells[index].name },
-                                        set: { store.spec.spells[index].name = $0 }
-                                    ))
-                                    .textFieldStyle(.roundedBorder)
-                                    .frame(minWidth: 140, maxWidth: .infinity)
+                                if store.spec.spells.indices.contains(index) {
+                                    let spell = store.spec.spells[index]
+                                    HStack(spacing: 8) {
+                                        SpellIconView(spellId: spell.spellId, name: spell.name)
+                                        TextField("名称", text: Binding(
+                                            get: { store.spec.spells.indices.contains(index) ? store.spec.spells[index].name : "" },
+                                            set: { guard store.spec.spells.indices.contains(index) else { return }; store.spec.spells[index].name = $0 }
+                                        ))
+                                        .textFieldStyle(.roundedBorder)
+                                        .frame(minWidth: 140, maxWidth: .infinity)
 
-                                    TextField("spellId", text: Binding(
-                                        get: { store.spec.spells[index].spellId == 0 ? "" : String(store.spec.spells[index].spellId) },
-                                        set: { store.spec.spells[index].spellId = Int64($0.trimmed()) ?? 0 }
-                                    ))
-                                    .textFieldStyle(.roundedBorder)
-                                    .frame(width: 88)
+                                        TextField("spellId", text: Binding(
+                                            get: {
+                                                guard store.spec.spells.indices.contains(index) else { return "" }
+                                                let id = store.spec.spells[index].spellId
+                                                return id == 0 ? "" : String(id)
+                                            },
+                                            set: { guard store.spec.spells.indices.contains(index) else { return }; store.spec.spells[index].spellId = Int64($0.trimmed()) ?? 0 }
+                                        ))
+                                        .textFieldStyle(.roundedBorder)
+                                        .frame(width: 88)
 
-                                    Toggle("", isOn: Binding(
-                                        get: { store.spec.spells[index].highPrecision },
-                                        set: { store.spec.spells[index].highPrecision = $0 }
-                                    )).labelsHidden().frame(width: 44)
+                                        Toggle("", isOn: Binding(
+                                            get: { store.spec.spells.indices.contains(index) ? store.spec.spells[index].highPrecision : false },
+                                            set: { guard store.spec.spells.indices.contains(index) else { return }; store.spec.spells[index].highPrecision = $0 }
+                                        )).labelsHidden().frame(width: 44)
 
-                                    Toggle("", isOn: Binding(
-                                        get: { store.spec.spells[index].charge },
-                                        set: { store.spec.spells[index].charge = $0 }
-                                    )).labelsHidden().frame(width: 40)
+                                        Toggle("", isOn: Binding(
+                                            get: { store.spec.spells.indices.contains(index) ? store.spec.spells[index].charge : false },
+                                            set: { guard store.spec.spells.indices.contains(index) else { return }; store.spec.spells[index].charge = $0 }
+                                        )).labelsHidden().frame(width: 40)
 
-                                    Toggle("", isOn: Binding(
-                                        get: { (store.spec.spells[index].castCount ?? 0) > 0 },
-                                        set: { store.spec.spells[index].castCount = $0 ? 1 : nil }
-                                    )).labelsHidden().frame(width: 56)
+                                        Toggle("", isOn: Binding(
+                                            get: { store.spec.spells.indices.contains(index) ? (store.spec.spells[index].castCount ?? 0) > 0 : false },
+                                            set: { guard store.spec.spells.indices.contains(index) else { return }; store.spec.spells[index].castCount = $0 ? 1 : nil }
+                                        )).labelsHidden().frame(width: 56)
 
-                                    Toggle("", isOn: Binding(
-                                        get: { store.spec.spells[index].showDuration },
-                                        set: { store.spec.spells[index].showDuration = $0 }
-                                    )).labelsHidden().frame(width: 46)
+                                        Toggle("", isOn: Binding(
+                                            get: { store.spec.spells.indices.contains(index) ? store.spec.spells[index].showDuration : false },
+                                            set: { guard store.spec.spells.indices.contains(index) else { return }; store.spec.spells[index].showDuration = $0 }
+                                        )).labelsHidden().frame(width: 46)
 
-                                    Toggle("", isOn: Binding(
-                                        get: { store.spec.spells[index].forcedKnown },
-                                        set: { store.spec.spells[index].forcedKnown = $0 }
-                                    )).labelsHidden().frame(width: 54)
+                                        Toggle("", isOn: Binding(
+                                            get: { store.spec.spells.indices.contains(index) ? store.spec.spells[index].forcedKnown : false },
+                                            set: { guard store.spec.spells.indices.contains(index) else { return }; store.spec.spells[index].forcedKnown = $0 }
+                                        )).labelsHidden().frame(width: 54)
 
-                                    Toggle("", isOn: Binding(
-                                        get: { store.spec.spells[index].inSpellBook },
-                                        set: { store.spec.spells[index].inSpellBook = $0 }
-                                    )).labelsHidden().frame(width: 54)
+                                        Toggle("", isOn: Binding(
+                                            get: { store.spec.spells.indices.contains(index) ? store.spec.spells[index].inSpellBook : false },
+                                            set: { guard store.spec.spells.indices.contains(index) else { return }; store.spec.spells[index].inSpellBook = $0 }
+                                        )).labelsHidden().frame(width: 54)
 
-                                    Toggle("", isOn: Binding(
-                                        get: { store.spec.spells[index].useSpellName },
-                                        set: { store.spec.spells[index].useSpellName = $0 }
-                                    )).labelsHidden().frame(width: 46)
+                                        Toggle("", isOn: Binding(
+                                            get: { store.spec.spells.indices.contains(index) ? store.spec.spells[index].useSpellName : false },
+                                            set: { guard store.spec.spells.indices.contains(index) else { return }; store.spec.spells[index].useSpellName = $0 }
+                                        )).labelsHidden().frame(width: 46)
 
-                                    Button(role: .destructive) {
-                                        store.spec.spells.remove(at: index)
-                                    } label: {
-                                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                                        Button(role: .destructive) {
+                                            guard store.spec.spells.indices.contains(index) else { return }
+                                            store.spec.spells.remove(at: index)
+                                        } label: {
+                                            Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                                        }
+                                        .buttonStyle(.borderless)
+                                        .frame(width: 28)
                                     }
-                                    .buttonStyle(.borderless)
-                                    .frame(width: 28)
+                                    .padding(.vertical, 2)
                                 }
-                                .padding(.vertical, 2)
                             }
                             .onMove { from, to in
                                 guard query.isEmpty else { return }
                                 store.spec.spells.move(fromOffsets: from, toOffset: to)
                             }
-                        }
-                        .listStyle(.inset(alternatesRowBackgrounds: true))
-                    }
                 }
-                .frame(minWidth: 740)
+                .listStyle(.inset(alternatesRowBackgrounds: true))
             }
 
             Divider()
@@ -536,46 +543,49 @@ struct ItemCooldownsEditor: View {
             } else {
                 List {
                     ForEach(visibleIndices, id: \.self) { index in
-                        let item = store.spec.items[index]
-                        HStack(spacing: 8) {
-                            SpellIconView(spellId: item.itemId, name: item.name, isItem: true)
-                            TextField("itemId", text: Binding(
-                                get: { store.spec.items[index].itemId.map(String.init) ?? "" },
-                                set: { store.spec.items[index].itemId = Int64($0.trimmed()) }
-                            ))
-                            .textFieldStyle(.roundedBorder)
-                            .frame(width: 100)
+                        if store.spec.items.indices.contains(index) {
+                            let item = store.spec.items[index]
+                            HStack(spacing: 8) {
+                                SpellIconView(spellId: item.itemId, name: item.name, isItem: true)
+                                TextField("itemId", text: Binding(
+                                    get: { store.spec.items.indices.contains(index) ? (store.spec.items[index].itemId.map(String.init) ?? "") : "" },
+                                    set: { guard store.spec.items.indices.contains(index) else { return }; store.spec.items[index].itemId = Int64($0.trimmed()) }
+                                ))
+                                .textFieldStyle(.roundedBorder)
+                                .frame(width: 100)
 
-                            TextField("名称", text: Binding(
-                                get: { store.spec.items[index].name },
-                                set: { store.spec.items[index].name = $0 }
-                            ))
-                            .textFieldStyle(.roundedBorder)
-                            .frame(minWidth: 160, maxWidth: .infinity)
+                                TextField("名称", text: Binding(
+                                    get: { store.spec.items.indices.contains(index) ? store.spec.items[index].name : "" },
+                                    set: { guard store.spec.items.indices.contains(index) else { return }; store.spec.items[index].name = $0 }
+                                ))
+                                .textFieldStyle(.roundedBorder)
+                                .frame(minWidth: 160, maxWidth: .infinity)
 
-                            Toggle("", isOn: Binding(
-                                get: { store.spec.items[index].highPrecision },
-                                set: { store.spec.items[index].highPrecision = $0 }
-                            ))
-                            .labelsHidden()
-                            .frame(width: 54)
+                                Toggle("", isOn: Binding(
+                                    get: { store.spec.items.indices.contains(index) ? store.spec.items[index].highPrecision : false },
+                                    set: { guard store.spec.items.indices.contains(index) else { return }; store.spec.items[index].highPrecision = $0 }
+                                ))
+                                .labelsHidden()
+                                .frame(width: 54)
 
-                            Toggle("", isOn: Binding(
-                                get: { store.spec.items[index].isEquipped },
-                                set: { store.spec.items[index].isEquipped = $0 }
-                            ))
-                            .labelsHidden()
-                            .frame(width: 72)
+                                Toggle("", isOn: Binding(
+                                    get: { store.spec.items.indices.contains(index) ? store.spec.items[index].isEquipped : false },
+                                    set: { guard store.spec.items.indices.contains(index) else { return }; store.spec.items[index].isEquipped = $0 }
+                                ))
+                                .labelsHidden()
+                                .frame(width: 72)
 
-                            Button(role: .destructive) {
-                                store.spec.items.remove(at: index)
-                            } label: {
-                                Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                                Button(role: .destructive) {
+                                    guard store.spec.items.indices.contains(index) else { return }
+                                    store.spec.items.remove(at: index)
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                                }
+                                .buttonStyle(.borderless)
+                                .frame(width: 28)
                             }
-                            .buttonStyle(.borderless)
-                            .frame(width: 28)
+                            .padding(.vertical, 2)
                         }
-                        .padding(.vertical, 2)
                     }
                     .onMove { from, to in
                         guard query.isEmpty else { return }
@@ -706,6 +716,194 @@ struct EquippedItemsEditor: View {
                 entry[keyPath: keyPath] = val
                 entry = EquippedItemLayout.normalize(slot: slotId, entry: entry)
                 if entry.isEmpty { store.spec.equippedItems.removeValue(forKey: slotId) } else { store.spec.equippedItems[slotId] = entry }
+            }
+        )
+    }
+}
+
+// MARK: - 5.1 图腾编辑器（6 槽位 × 3 指标 + 像素统计 + 全选/清空）
+
+struct TotemsEditor: View {
+    @Bindable var store: ConfigEditorStore
+
+    private var totalPixels: Int {
+        TotemLayout.totalPixelCount(store.spec.totems)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                StatusPill(
+                    String(localized: "已启用 \(store.spec.totems.count) 槽 · 共占 \(totalPixels) 格"),
+                    tone: totalPixels > 0 ? .accent : .neutral
+                )
+                Spacer()
+                Button("全选") { setAll(true) }.controlSize(.small)
+                Button("全部取消") { setAll(false) }.controlSize(.small)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            Divider()
+
+            TableColumnHeaderBar(horizontalPadding: 16) {
+                HStack(spacing: 8) {
+                    Text("槽位").frame(width: 48, alignment: .leading)
+                    Text("名称").frame(minWidth: 100, maxWidth: .infinity, alignment: .leading)
+                    Text("存在(1格)").frame(width: 80)
+                    Text("法术ID(2格)").frame(width: 88)
+                    Text("剩余时间(1格)").frame(width: 92)
+                }
+            }
+            Divider()
+
+            List {
+                ForEach(1...TotemLayout.slotCount, id: \.self) { slot in
+                    HStack(spacing: 8) {
+                        Text("\(slot)")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .frame(width: 48, alignment: .leading)
+                        Text(TotemLayout.slotLabel(slot))
+                            .font(.callout)
+                            .frame(minWidth: 100, maxWidth: .infinity, alignment: .leading)
+                        Toggle("", isOn: toggleBinding(slot, keyPath: \.haveTotem)).labelsHidden().frame(width: 80)
+                        Toggle("", isOn: toggleBinding(slot, keyPath: \.spellID)).labelsHidden().frame(width: 88)
+                        Toggle("", isOn: toggleBinding(slot, keyPath: \.duration)).labelsHidden().frame(width: 92)
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+            .listStyle(.inset(alternatesRowBackgrounds: true))
+
+            Divider()
+            Text("法术ID 占 2 格 RGB24；存在 / 剩余时间各占 1 格；仅萨满 / 猎人等拥有图腾槽位的职业有效。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+        }
+    }
+
+    private func setAll(_ enabled: Bool) {
+        if !enabled {
+            store.spec.totems = [:]
+            return
+        }
+        var next: [Int: TotemSlot] = [:]
+        for slot in 1...TotemLayout.slotCount {
+            next[slot] = TotemSlot(haveTotem: true, spellID: true, duration: true)
+        }
+        store.spec.totems = next
+    }
+
+    private func toggleBinding(_ slot: Int, keyPath: WritableKeyPath<TotemSlot, Bool>) -> Binding<Bool> {
+        Binding(
+            get: { store.spec.totems[slot]?[keyPath: keyPath] ?? false },
+            set: { val in
+                var entry = store.spec.totems[slot] ?? TotemSlot()
+                entry[keyPath: keyPath] = val
+                if entry.isEmpty { store.spec.totems.removeValue(forKey: slot) } else { store.spec.totems[slot] = entry }
+            }
+        )
+    }
+}
+
+// MARK: - 5.2 属性编辑器（按版本过滤支持的角色属性 + 像素统计 + 全选/清空）
+
+struct StatsEditor: View {
+    @Bindable var store: ConfigEditorStore
+
+    private var supportedStats: [PlayerStatLayout.StatDefinition] {
+        PlayerStatLayout.supportedStats(isForever: store.isForever)
+    }
+
+    private var enabledCount: Int {
+        supportedStats.filter { store.spec.stats.contains($0.key) }.count
+    }
+
+    private var totalPixels: Int {
+        PlayerStatLayout.totalPixelCount(store.spec.stats, isForever: store.isForever)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                StatusPill(
+                    String(localized: "已启用 \(enabledCount) 项 · 共占 \(totalPixels) 格"),
+                    tone: totalPixels > 0 ? .accent : .neutral
+                )
+                Spacer()
+                Button("全选") { setAll(true) }.controlSize(.small)
+                Button("全部取消") { setAll(false) }.controlSize(.small)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            Divider()
+
+            TableColumnHeaderBar(horizontalPadding: 16) {
+                HStack(spacing: 8) {
+                    Text("启用").frame(width: 48)
+                    Text("属性").frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
+                    Text("字段名").frame(width: 150, alignment: .leading)
+                    Text("类型").frame(width: 80, alignment: .leading)
+                    Text("像素").frame(width: 56, alignment: .trailing)
+                }
+            }
+            Divider()
+
+            List {
+                ForEach(supportedStats, id: \.key) { def in
+                    HStack(spacing: 8) {
+                        Toggle("", isOn: toggleBinding(def.key)).labelsHidden().frame(width: 48)
+                        Text(def.label)
+                            .font(.callout)
+                            .frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
+                        Text(PlayerStatLayout.fieldKey(def.key))
+                            .font(.caption.monospaced())
+                            .foregroundStyle(.secondary)
+                            .frame(width: 150, alignment: .leading)
+                        Text(def.isPercent ? "百分比" : (def.unitSuffix ?? (def.valueType == "centiseconds" ? "小数" : "整数")))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .frame(width: 80, alignment: .leading)
+                        Text("\(PlayerStatLayout.pixelsPerStat) 格")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .frame(width: 56, alignment: .trailing)
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+            .listStyle(.inset(alternatesRowBackgrounds: true))
+
+            Divider()
+            Text("每项属性占 \(PlayerStatLayout.pixelsPerStat) 格 RGB24；自动根据当前编辑版本显示正式服或永久服支持的属性列表。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+        }
+    }
+
+    private func setAll(_ enabled: Bool) {
+        if enabled {
+            for def in supportedStats {
+                store.spec.stats.insert(def.key)
+            }
+        } else {
+            for def in supportedStats {
+                store.spec.stats.remove(def.key)
+            }
+        }
+    }
+
+    private func toggleBinding(_ key: String) -> Binding<Bool> {
+        Binding(
+            get: { store.spec.stats.contains(key) },
+            set: { val in
+                if val { store.spec.stats.insert(key) } else { store.spec.stats.remove(key) }
             }
         )
     }
@@ -1062,13 +1260,25 @@ struct GroupEditor: View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
                 Toggle("启用 40 人队伍扫描（Row 1 独立队伍行）", isOn: Binding(
-                    get: { store.spec.group != nil },
-                    set: { store.spec.group = $0 ? ClassBlocksStore.GroupBlocks() : nil }
+                    get: { store.spec.group?.groupSwitch ?? false },
+                    set: { on in
+                        if var g = store.spec.group {
+                            g.groupSwitch = on
+                            store.spec.group = g
+                        } else if on {
+                            store.spec.group = ClassBlocksStore.GroupBlocks(groupSwitch: true)
+                        }
+                    }
                 ))
                 .toggleStyle(.switch)
                 Spacer()
                 if let group = store.spec.group {
-                    StatusPill(String(localized: "字段 \(group.state.count) · 光环 \(group.auras.count)"), tone: .accent)
+                    StatusPill(
+                        group.groupSwitch
+                            ? String(localized: "字段 \(group.state.count) · 光环 \(group.auras.count)")
+                            : String(localized: "已关闭"),
+                        tone: group.groupSwitch ? .accent : .neutral
+                    )
                 }
             }
             .padding(.horizontal, 14)
@@ -1257,51 +1467,67 @@ struct NameplatesEditor: View {
     }
 
     var body: some View {
+        let np = store.spec.nameplates ?? ClassBlocksStore.NameplateBlocks()
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                Toggle("启用姓名板扫描（40 敌对姓名板 + TTD）", isOn: Binding(
-                    get: { store.spec.nameplates != nil },
-                    set: { store.spec.nameplates = $0 ? ClassBlocksStore.NameplateBlocks() : nil }
-                ))
-                .toggleStyle(.switch)
+                Toggle("姓名板扫描（第 2 行 / Row 1 · 强制开启）", isOn: .constant(true))
+                    .toggleStyle(.switch)
+                    .disabled(true)
                 Spacer()
-                if let np = store.spec.nameplates {
-                    StatusPill(String(localized: "光环 \(np.auras.count) 项"), tone: .accent)
-                }
+                StatusPill(String(localized: "光环 \(np.auras.count) 项"), tone: .accent)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
 
-            if let np = store.spec.nameplates {
-                Divider()
-                FlowLayout(horizontalSpacing: 16, verticalSpacing: 8) {
-                    Toggle("仇恨值", isOn: Binding(get: { np.threat == true }, set: { store.spec.nameplates?.threat = $0 ? true : nil }))
-                    Toggle("施法技能", isOn: Binding(get: { np.castSpell == true }, set: { store.spec.nameplates?.castSpell = $0 ? true : nil }))
-                    Toggle("施法倒计时", isOn: Binding(get: { np.castCountdown == true }, set: { store.spec.nameplates?.castCountdown = $0 ? true : nil }))
-                    Toggle("目标", isOn: Binding(get: { np.target == true }, set: { store.spec.nameplates?.target = $0 ? true : nil }))
-                    if supportsImprovedGarrote || np.improvedGarrote == true {
-                        Toggle("强化锁喉", isOn: Binding(get: { np.improvedGarrote == true }, set: { store.spec.nameplates?.improvedGarrote = $0 ? true : nil }))
-                    }
+            Divider()
+            FlowLayout(horizontalSpacing: 16, verticalSpacing: 8) {
+                Toggle("仇恨值", isOn: Binding(get: { np.threat == true }, set: {
+                    var next = store.spec.nameplates ?? ClassBlocksStore.NameplateBlocks()
+                    next.threat = $0 ? true : nil
+                    store.spec.nameplates = next
+                }))
+                Toggle("施法技能", isOn: Binding(get: { np.castSpell == true }, set: {
+                    var next = store.spec.nameplates ?? ClassBlocksStore.NameplateBlocks()
+                    next.castSpell = $0 ? true : nil
+                    store.spec.nameplates = next
+                }))
+                Toggle("施法倒计时", isOn: Binding(get: { np.castCountdown == true }, set: {
+                    var next = store.spec.nameplates ?? ClassBlocksStore.NameplateBlocks()
+                    next.castCountdown = $0 ? true : nil
+                    store.spec.nameplates = next
+                }))
+                Toggle("目标", isOn: Binding(get: { np.target == true }, set: {
+                    var next = store.spec.nameplates ?? ClassBlocksStore.NameplateBlocks()
+                    next.target = $0 ? true : nil
+                    store.spec.nameplates = next
+                }))
+                if supportsImprovedGarrote || np.improvedGarrote == true {
+                    Toggle("强化锁喉", isOn: Binding(get: { np.improvedGarrote != false }, set: {
+                        var next = store.spec.nameplates ?? ClassBlocksStore.NameplateBlocks()
+                        next.improvedGarrote = $0
+                        store.spec.nameplates = next
+                    }))
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .background(Color(nsColor: .controlBackgroundColor).opacity(0.4))
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(Color(nsColor: .controlBackgroundColor).opacity(0.4))
 
-                Divider()
-                TableColumnHeaderBar(horizontalPadding: 16) {
-                    HStack(spacing: 8) {
-                        Text("图标").frame(width: 32)
-                        Text("姓名板光环名称").frame(width: 140, alignment: .leading)
-                        Text("spellId").frame(width: 90, alignment: .leading)
-                        Text("spellIds（逗号分隔）").frame(minWidth: 110, maxWidth: .infinity, alignment: .leading)
-                        Text("显示层数").frame(width: 56)
-                        Text("高精度").frame(width: 46)
-                        Text("").frame(width: 28)
-                    }
+            Divider()
+            TableColumnHeaderBar(horizontalPadding: 16) {
+                HStack(spacing: 8) {
+                    Text("图标").frame(width: 32)
+                    Text("姓名板光环名称").frame(width: 140, alignment: .leading)
+                    Text("spellId").frame(width: 90, alignment: .leading)
+                    Text("spellIds（逗号分隔）").frame(minWidth: 110, maxWidth: .infinity, alignment: .leading)
+                    Text("显示层数").frame(width: 56)
+                    Text("高精度").frame(width: 46)
+                    Text("").frame(width: 28)
                 }
-                Divider()
+            }
+            Divider()
 
-                if np.auras.isEmpty {
+            if np.auras.isEmpty {
                     ContentUnavailableView(
                         "暂无姓名板光环",
                         systemImage: "rectangle.stack.person.crop",
@@ -1363,23 +1589,19 @@ struct NameplatesEditor: View {
                     .listStyle(.inset(alternatesRowBackgrounds: true))
                 }
 
-                Divider()
-                HStack {
-                    Button { store.spec.nameplates?.auras.append(ClassBlocksStore.AuraEntry()) } label: {
-                        Label("添加姓名板光环", systemImage: "plus")
-                    }
-                    Spacer()
+            Divider()
+            HStack {
+                Button {
+                    var next = store.spec.nameplates ?? ClassBlocksStore.NameplateBlocks()
+                    next.auras.append(ClassBlocksStore.AuraEntry())
+                    store.spec.nameplates = next
+                } label: {
+                    Label("添加姓名板光环", systemImage: "plus")
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-            } else {
-                ContentUnavailableView(
-                    "未启用姓名板扫描",
-                    systemImage: "rectangle.stack.person.crop",
-                    description: Text("打开上方开关以启用 40 敌对姓名板距离、血量、TTD 与光环监控。")
-                )
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Spacer()
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
         }
     }
 }

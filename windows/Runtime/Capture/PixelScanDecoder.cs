@@ -12,11 +12,15 @@ internal static class PixelScanDecoder
         int? GroupRowY,
         int? LegacyBarY,
         int? GroupRowStartY = null,
-        int? GroupRowEndY = null);
+        int? GroupRowEndY = null,
+        int? NameplateRowY = null,
+        int? NameplateRowStartY = null,
+        int? NameplateRowEndY = null);
 
     private enum IndexedRowKind
     {
         Main,
+        Nameplate,
         Group
     }
 
@@ -29,7 +33,13 @@ internal static class PixelScanDecoder
         => DecodeIndexedRow(pixels, IndexedRowKind.Main, out _);
 
     /// <summary>
-    /// 解码合并队伍行（Row 1）：起始锚点 (0, 2, 161) + 40 队员 × 4 RGB24 生命格 + 队伍状态/光环索引格 + 纯红终止格。
+    /// 解码姓名板行（Row 1）：起始锚点 (0, 2, 162) + 7 格单位映射 + 40 姓名板槽位索引格 + 纯红终止格。
+    /// </summary>
+    public static Dictionary<int, int> DecodeNameplateRow(ReadOnlySpan<int> pixels)
+        => DecodeIndexedRow(pixels, IndexedRowKind.Nameplate, out _);
+
+    /// <summary>
+    /// 解码合并队伍行（Row 2）：起始锚点 (0, 2, 161) + 40 队员 × 4 RGB24 生命格 + 队伍状态/光环索引格 + 纯红终止格。
     /// </summary>
     public static (Dictionary<int, int> GroupRowData, Dictionary<int, GroupMemberHealthRaw> GroupHealthData)
         DecodeCombinedGroupRow(ReadOnlySpan<int> pixels)
@@ -75,7 +85,12 @@ internal static class PixelScanDecoder
     {
         var rowData = new Dictionary<int, int>();
         groupHealth = kind == IndexedRowKind.Group ? new Dictionary<int, GroupMemberHealthRaw>() : null;
-        var prefixCells = kind == IndexedRowKind.Group ? GroupStateLayout.RowPrefixCells : 0;
+        var prefixCells = kind switch
+        {
+            IndexedRowKind.Group => GroupStateLayout.RowPrefixCells,
+            IndexedRowKind.Nameplate => NameplateStateLayout.RowPrefixCells,
+            _ => 0
+        };
         var startX = -1;
         var searchLimit = Math.Min(TopRowStartSearchWidth, pixels.Length);
         for (var x = 0; x < searchLimit; x++)
@@ -110,18 +125,60 @@ internal static class PixelScanDecoder
                 startX + 1,
                 startX + (int)((firstIndexedNumerator + 2L * groupDivisor - 1) / (2L * groupDivisor)));
         }
+        else if (kind == IndexedRowKind.Nameplate)
+        {
+            if (rowWidth > 0 && calibratedCapacity > 0)
+            {
+                var divisor = calibratedCapacity + 1 + prefixCells;
+                var firstIndexedNumerator = 2L * prefixCells * rowWidth - divisor;
+                scanStartX = Math.Max(
+                    startX + 1,
+                    startX + (int)((firstIndexedNumerator + 2L * divisor - 1) / (2L * divisor)));
+            }
+            else
+            {
+                while (scanStartX < pixels.Length && IsNameplateRowStartMarker(Color.FromArgb(pixels[scanStartX])))
+                {
+                    scanStartX++;
+                }
+            }
+        }
 
+        // 记录同一 step 的连续像素段，取段中点以抗光环字形左右边缘露底色。
+        var runStep = 0;
+        var runStartX = 0;
+        var runEndX = 0;
         var maxStep = 0;
+
+        void CommitRun(ReadOnlySpan<int> span)
+        {
+            if (runStep < 1)
+            {
+                return;
+            }
+
+            var midX = (runStartX + runEndX) / 2;
+            if (TryDecodeTopRowBlock(Color.FromArgb(span[midX]), out var midStep, out var midValue)
+                && midStep == runStep)
+            {
+                rowData[runStep] = midValue;
+            }
+            maxStep = Math.Max(maxStep, runStep);
+            runStep = 0;
+        }
+
         for (var x = scanStartX; x < pixels.Length;)
         {
             var color = Color.FromArgb(pixels[x]);
             if (IsTopRowEndMarker(color))
             {
+                CommitRun(pixels);
                 break;
             }
 
             if (TryDecodeRgbSpellMarker(color, out var rgbStep, out var capacity))
             {
+                CommitRun(pixels);
                 // UI 缩放后色条不一定铺满捕获窗口，必须从实际终止格校准宽度。
                 if (rowWidth == 0 || calibratedCapacity != capacity)
                 {
@@ -157,7 +214,7 @@ internal static class PixelScanDecoder
                 continue;
             }
 
-            if (TryDecodeTopRowBlock(color, out var step, out var value))
+            if (TryDecodeTopRowBlock(color, out var step, out _))
             {
                 // 未改图的减益图标顶部像素经顶点色衰减后会落到更小的索引号；校验物理格位防止污染其他状态格。
                 var validStep = rowWidth > 0 && calibratedCapacity > 0
@@ -165,18 +222,33 @@ internal static class PixelScanDecoder
                     : step >= maxStep;
                 if (validStep)
                 {
-                    rowData[step] = value;
-                    maxStep = Math.Max(maxStep, step);
-                    if (step == TopRowBlockCount)
+                    if (step == runStep)
                     {
+                        runEndX = x;
+                    }
+                    else
+                    {
+                        CommitRun(pixels);
+                        runStep = step;
+                        runStartX = x;
+                        runEndX = x;
+                    }
+
+                    if (step == TopRowBlockCount && x + 1 >= pixels.Length)
+                    {
+                        CommitRun(pixels);
                         break;
                     }
+                    x++;
+                    continue;
                 }
             }
 
+            CommitRun(pixels);
             x++;
         }
 
+        CommitRun(pixels);
         return rowData;
     }
 
@@ -399,6 +471,7 @@ internal static class PixelScanDecoder
         }
 
         int? groupHealthStart = null, groupHealthEnd = null;
+        int? nameplateRowStart = null, nameplateRowEnd = null;
         int? groupRowStart = null, groupRowEnd = null;
         int? legacyBarY = null;
 
@@ -420,6 +493,11 @@ internal static class PixelScanDecoder
                 groupHealthStart ??= y;
                 groupHealthEnd = y;
             }
+            else if (IsNameplateRowStartMarker(color))
+            {
+                nameplateRowStart ??= y;
+                nameplateRowEnd = y;
+            }
             else if (IsGroupRowStartMarker(color))
             {
                 groupRowStart ??= y;
@@ -435,7 +513,10 @@ internal static class PixelScanDecoder
             Midpoint(groupRowStart, groupRowEnd),
             legacyBarY,
             groupRowStart,
-            groupRowEnd);
+            groupRowEnd,
+            Midpoint(nameplateRowStart, nameplateRowEnd),
+            nameplateRowStart,
+            nameplateRowEnd);
     }
 
     public static Dictionary<int, int> DecodeMarkerRow(ReadOnlySpan<int> rowPixels)
@@ -627,6 +708,7 @@ internal static class PixelScanDecoder
         => kind switch
         {
             IndexedRowKind.Main => TryDecodeTopRowBlock(color, out var step, out _) && step == 1,
+            IndexedRowKind.Nameplate => IsNameplateRowStartMarker(color),
             IndexedRowKind.Group => IsGroupRowStartMarker(color),
             _ => false
         };
@@ -635,6 +717,11 @@ internal static class PixelScanDecoder
         => color.R == 0
            && color.G == GroupStateLayout.HealthRowStartGreen
            && color.B == GroupStateLayout.HealthRowStartBlue;
+
+    private static bool IsNameplateRowStartMarker(Color color)
+        => color.R == 0
+           && color.G == NameplateStateLayout.RowStartGreen
+           && color.B == NameplateStateLayout.RowStartBlue;
 
     private static bool IsGroupRowStartMarker(Color color)
         => color.R == 0

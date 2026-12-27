@@ -181,6 +181,7 @@ internal static partial class ClassBlocksStore
             || spec.GetTable("items") is not null
             || spec.GetTable("equippedItems") is not null
             || spec.GetTable("totems") is not null
+            || spec.GetTable("stats") is not null
             || spec.GetTable("traits") is not null
             || spec.GetTable("group") is not null
             || spec.GetTable("nameplates") is not null;
@@ -192,9 +193,36 @@ internal static partial class ClassBlocksStore
 
         if (spec.GetTable("states") is { } states)
         {
-            var nested = ClassStateCatalog.TopCategories.Any(category => states.GetTable(category) is not null);
+            var hasEnglish = ClassStateCatalog.TopCategories.Any(category =>
+                ClassStateCatalog.GetLuaCategoryKey(category) is { } enCat
+                && states.GetTable(enCat) is not null);
+            var hasLegacyChinese = ClassStateCatalog.TopCategories.Any(category => states.GetTable(category) is not null);
+            var nested = hasEnglish || hasLegacyChinese;
             result.NestedStates = nested;
-            if (nested)
+            if (hasEnglish)
+            {
+                foreach (var category in ClassStateCatalog.TopCategories)
+                {
+                    if (ClassStateCatalog.GetLuaCategoryKey(category) is not { } enCat
+                        || states.GetTable(enCat) is not { } tbl)
+                    {
+                        continue;
+                    }
+
+                    var target = result.CategorizedStates[category];
+                    foreach (var name in ClassStateCatalog.GetOrderedNames(category))
+                    {
+                        if (ClassStateCatalog.GetLuaFieldKey(category, name) is { } enField
+                            && tbl.GetBool(enField) == true)
+                        {
+                            target.Add(name);
+                        }
+                    }
+                }
+
+                RelocateStateFields(result);
+            }
+            else if (hasLegacyChinese)
             {
                 foreach (var category in ClassStateCatalog.TopCategories)
                 {
@@ -325,11 +353,15 @@ internal static partial class ClassBlocksStore
 
         result.EquippedItems = EquippedItemLayout.Read(spec.GetTable("equippedItems"));
         result.Totems = TotemLayout.Read(spec.GetTable("totems"));
+        result.Stats = PlayerStatLayout.Read(spec.GetTable("stats"));
         result.Traits = TraitsLayout.Read(spec.GetTable("traits"));
 
         if (spec.GetTable("group") is { } group)
         {
-            var groupBlocks = new GroupBlocks();
+            var groupBlocks = new GroupBlocks
+            {
+                GroupSwitch = group.GetBool("groupSwitch") ?? true
+            };
             groupBlocks.State.AddRange(GroupStateLayout.Read(group));
             groupBlocks.Debuffs = GroupStateLayout.ReadDebuffs(group);
 
@@ -383,6 +415,10 @@ internal static partial class ClassBlocksStore
             };
             AppendAuraList(nameplates.GetTable("auras"), blocks.Auras);
             result.Nameplates = blocks;
+        }
+        else
+        {
+            result.Nameplates = new NameplateBlocks();
         }
 
         return result;

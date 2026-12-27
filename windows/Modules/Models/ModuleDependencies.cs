@@ -44,6 +44,7 @@ public sealed class ModuleSpecSnapshot
     public List<ModuleItemSnapshot> Items { get; set; } = new();
     public Dictionary<int, EquippedItemSlot> EquippedItems { get; set; } = new();
     public Dictionary<int, TotemSlot> Totems { get; set; } = new();
+    public List<string> Stats { get; set; } = new();
     public TraitsConfig? Traits { get; set; }
     public List<ModuleAuraSnapshot> PlayerAuras { get; set; } = new();
     public Dictionary<int, PlayerDebuffSlot> PlayerDebuffs { get; set; } = new();
@@ -75,6 +76,7 @@ public sealed class ModuleSpecSnapshot
         Items = (Items ?? []).Where(entry => entry is not null).Select(entry => entry.Clone()).ToList(),
         EquippedItems = new(EquippedItems ?? []),
         Totems = new(Totems ?? []),
+        Stats = [.. (Stats ?? []).Where(entry => !string.IsNullOrWhiteSpace(entry))],
         Traits = Traits,
         PlayerAuras = CloneEntries(PlayerAuras),
         PlayerDebuffs = new(PlayerDebuffs ?? []),

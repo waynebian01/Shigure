@@ -99,13 +99,16 @@ public enum ClassBlocksStore {
     }
 
     public struct GroupBlocks: Sendable, Equatable {
+        public var groupSwitch: Bool = true
         public var state: [String] = GroupStateLayout.requiredFields
         public var auras: [GroupAuraEntry] = []
         public var debuffs: [Int: GroupDebuffSlot] = [:]
 
-        public init(state: [String] = GroupStateLayout.requiredFields,
+        public init(groupSwitch: Bool = true,
+                    state: [String] = GroupStateLayout.requiredFields,
                     auras: [GroupAuraEntry] = [],
                     debuffs: [Int: GroupDebuffSlot] = [:]) {
+            self.groupSwitch = groupSwitch
             self.state = state
             self.auras = auras
             self.debuffs = debuffs
@@ -155,9 +158,10 @@ public enum ClassBlocksStore {
         public var items: [ItemEntry] = []
         public var equippedItems: [Int: EquippedItemSlot] = [:]
         public var totems: [Int: TotemSlot] = [:]
+        public var stats: Set<String> = []
         public var traits: TraitsConfig?
         public var group: GroupBlocks?
-        public var nameplates: NameplateBlocks?
+        public var nameplates: NameplateBlocks? = NameplateBlocks()
 
         public init() {}
 
@@ -333,13 +337,32 @@ public enum ClassBlocksStore {
         let isModern = spec.table("states") != nil || spec.table("auras") != nil || spec.table("spells") != nil
             || spec.table("items") != nil || spec.table("group") != nil || spec.table("nameplates") != nil
             || spec.table("talents") != nil || spec.table("override") != nil || spec.table("equippedItems") != nil
-            || spec.table("totems") != nil || spec.table("traits") != nil
+            || spec.table("totems") != nil || spec.table("stats") != nil || spec.table("traits") != nil
         if !isModern { return (result, false) }
 
         if let states = spec.table("states") {
-            let nested = stateCategories.contains { states.table($0) != nil }
+            let hasEnglish = ClassStateCatalog.topCategories.contains { cat in
+                guard let enCat = ClassStateCatalog.luaCategoryKey(cat) else { return false }
+                return states.table(enCat) != nil
+            }
+            let hasLegacyChinese = stateCategories.contains { states.table($0) != nil }
+            let nested = hasEnglish || hasLegacyChinese
             result.nestedStates = nested
-            if nested {
+            if hasEnglish {
+                for category in stateCategories {
+                    guard let enCat = ClassStateCatalog.luaCategoryKey(category),
+                          let tbl = states.table(enCat) else { continue }
+                    var target: [String] = []
+                    for name in ClassStateCatalog.orderedNames(in: category) {
+                        guard let enField = ClassStateCatalog.luaFieldKey(category: category, name: name) else { continue }
+                        if tbl.bool(enField) == true {
+                            target.append(name)
+                        }
+                    }
+                    result.categorizedStates[category] = target
+                }
+                ClassStateCatalog.relocateRegionFields(&result.categorizedStates)
+            } else if hasLegacyChinese {
                 for category in stateCategories {
                     guard let list = states.table(category) else { continue }
                     var target = result.categorizedStates[category] ?? []
@@ -443,6 +466,10 @@ public enum ClassBlocksStore {
             result.totems = parseTotems(tt)
         }
 
+        if let st = spec.table("stats") {
+            result.stats = parseStats(st)
+        }
+
         if let tr = spec.table("traits") {
             let cfg = TraitsConfig(spent: tr.bool("spent") == true, ranks: tr.bool("ranks") == true)
             if cfg.hasAny { result.traits = cfg }
@@ -461,6 +488,8 @@ public enum ClassBlocksStore {
                 target: np.bool("target"),
                 auras: parseAuraList(np.table("auras"))
             )
+        } else {
+            result.nameplates = NameplateBlocks()
         }
 
         return (result, true)
@@ -506,6 +535,16 @@ public enum ClassBlocksStore {
             if !slot.isEmpty { slots[rank] = slot }
         }
         return slots
+    }
+
+    static func parseStats(_ table: LuaTable) -> Set<String> {
+        var enabled = Set<String>()
+        for def in PlayerStatLayout.allStats {
+            if table.bool(def.key) == true {
+                enabled.insert(def.key)
+            }
+        }
+        return enabled
     }
 
     static func parseOverrides(_ table: LuaTable) throws -> [OverrideEntry] {
@@ -579,10 +618,18 @@ public enum ClassBlocksStore {
     }
 
     static func parseGroup(_ group: LuaTable) -> GroupBlocks {
+        let groupSwitch = group.bool("groupSwitch") ?? true
         var fields: [String] = []
         if let stateTable = group.table("state") {
-            for v in stateTable.ipairs() {
-                if case .string(let s) = v { fields.append(s) }
+            let legacyArray = stateTable.ipairs().compactMap { v -> String? in
+                if case .string(let s) = v { return s }; return nil
+            }
+            if !legacyArray.isEmpty {
+                fields = legacyArray
+            } else {
+                for f in GroupStateLayout.legacyFields where stateTable.bool(f) == true {
+                    fields.append(f)
+                }
             }
         } else {
             for f in GroupStateLayout.legacyFields where (group.number(f) ?? -1) >= 0 {
@@ -642,7 +689,7 @@ public enum ClassBlocksStore {
             }
         }
 
-        return GroupBlocks(state: normalizedState, auras: auras, debuffs: debuffs)
+        return GroupBlocks(groupSwitch: groupSwitch, state: normalizedState, auras: auras, debuffs: debuffs)
     }
 
     private static func readEnabledCount(_ table: LuaTable, key: String) -> Int? {
@@ -758,9 +805,10 @@ public enum ClassBlocksStore {
             writeItems(&sb, spec.items)
             writeEquippedItems(&sb, spec.equippedItems)
             writeTotems(&sb, spec.totems)
+            writeStats(&sb, spec.stats)
             writeTraits(&sb, spec.traits)
             if let group = spec.group { writeGroup(&sb, group) }
-            if let np = spec.nameplates { writeNameplates(&sb, np) }
+            writeNameplates(&sb, spec.nameplates ?? NameplateBlocks())
             sb += "    },\n"
         }
         sb += "}"
@@ -771,10 +819,15 @@ public enum ClassBlocksStore {
         sb += "        states = {\n"
         if spec.nestedStates {
             for category in stateCategories {
-                let list = spec.categorizedStates[category] ?? []
-                if list.isEmpty { continue }
-                let items = list.map { "\"\(escape($0))\"" }.joined(separator: ", ")
-                sb += "            [\"\(escape(category))\"] = { \(items) },\n"
+                guard let enCat = ClassStateCatalog.luaCategoryKey(category) else { continue }
+                let enabledSet = Set(spec.categorizedStates[category] ?? [])
+                sb += "            \(enCat) = {\n"
+                for name in ClassStateCatalog.orderedNames(in: category) {
+                    guard let enField = ClassStateCatalog.luaFieldKey(category: category, name: name) else { continue }
+                    let isOn = enabledSet.contains(name)
+                    sb += "                \(enField) = \(isOn ? "true" : "false"),\n"
+                }
+                sb += "            },\n"
             }
         } else {
             for s in spec.flatStates {
@@ -970,6 +1023,16 @@ public enum ClassBlocksStore {
         sb += "        },\n"
     }
 
+    private static func writeStats(_ sb: inout String, _ enabled: Set<String>) {
+        let ordered = PlayerStatLayout.allStats.filter { enabled.contains($0.key) }
+        guard !ordered.isEmpty else { return }
+        sb += "        stats = {\n"
+        for def in ordered {
+            sb += "            \(def.key) = true,\n"
+        }
+        sb += "        },\n"
+    }
+
     private static func writeTraits(_ sb: inout String, _ traits: TraitsConfig?) {
         guard let traits, traits.hasAny else { return }
         var flags: [String] = []
@@ -980,8 +1043,13 @@ public enum ClassBlocksStore {
 
     private static func writeGroup(_ sb: inout String, _ group: GroupBlocks) {
         sb += "        group = {\n"
-        let stateFields = GroupStateLayout.ensureCurrentRequired(group.state)
-        sb += "            state = { \(stateFields.map { "\"\(escape($0))\"" }.joined(separator: ", ")) },\n"
+        sb += "            groupSwitch = \(group.groupSwitch ? "true" : "false"),\n"
+        let enabledSet = Set(GroupStateLayout.ensureCurrentRequired(group.state))
+        sb += "            state = {\n"
+        for field in GroupStateLayout.supportedFields {
+            sb += "                \(field) = \(enabledSet.contains(field) ? "true" : "false"),\n"
+        }
+        sb += "            },\n"
         if !group.auras.isEmpty {
             sb += "            aura = {\n"
             for (idx, a) in group.auras.enumerated() {

@@ -1,7 +1,8 @@
 import Foundation
 
-/// 顶部双行色块协议的容量与索引编码契约（与 Yonaguni/core/block.lua 保持一致）。
+/// 顶部三行色块协议的容量与索引编码契约（与 Yonaguni/core/block.lua 保持一致）。
 public enum MainPixelLayout {
+    public static let nameplateRowName = "nameplates"
     public static let groupRowName = "group"
     public static let schemeSpan = 255
     public static let capacityTiers = [255, 510, 765, 1020, 1275, 1530]
@@ -252,10 +253,13 @@ public enum GroupStateLayout {
     }
 }
 
-/// 姓名板像素布局常量（7 映射格 + 40 槽 × [生命值/距离/战斗/光环/可选字段]）。
+/// 姓名板像素布局常量（Row 1 独立行：起始锚点 0,2,162 + 7 映射格 + 40 槽 × [生命值/距离/战斗/光环/可选字段]）。
 public enum NameplateStateLayout {
     public static let slotCount = 40
     public static let mappingFieldCount = 7
+    public static let rowStartGreen = 2
+    public static let rowStartBlue = 162
+    public static let rowPrefixCells = 1
     public static let healthPercentOffset = 1
     public static let rangeOffset = 2
     public static let combatOffset = 3
@@ -685,6 +689,8 @@ public enum TotemLayout {
         return out
     }
 
+    public static func isField(_ key: String?) -> Bool { parseField(key) != nil }
+
     public static func parseField(_ key: String?) -> (slot: Int, metric: String)? {
         let text = SpellFieldKey.stripRoot(key ?? "")
         guard text.hasPrefix(prefix) else { return nil }
@@ -694,5 +700,72 @@ public enum TotemLayout {
         let metric = String(rest[rest.index(after: dot)...])
         guard [haveTotem, spellId, duration].contains(metric) else { return nil }
         return (slot, metric)
+    }
+}
+
+public enum PlayerStatLayout {
+    public static let category = "属性"
+    public static let prefix = "属性."
+    public static let pixelsPerStat = 2
+
+    public struct StatDefinition: Sendable, Equatable {
+        public let key: String
+        public let label: String
+        public let valueType: String
+        public let retailSupported: Bool
+        public let foreverSupported: Bool
+        public let isPercent: Bool
+        public let unitSuffix: String?
+    }
+
+    public static let allStats: [StatDefinition] = [
+        .init(key: "stamina", label: "耐力", valueType: "int", retailSupported: true, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "strength", label: "力量", valueType: "int", retailSupported: true, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "agility", label: "敏捷", valueType: "int", retailSupported: true, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "intellect", label: "智力", valueType: "int", retailSupported: true, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "spirit", label: "精神", valueType: "int", retailSupported: false, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "attackPower", label: "攻击强度", valueType: "int", retailSupported: false, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "spellDamage", label: "法术伤害", valueType: "int", retailSupported: false, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "spellHealing", label: "法术治疗", valueType: "int", retailSupported: false, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "crit", label: "暴击", valueType: "centiseconds", retailSupported: true, foreverSupported: true, isPercent: true, unitSuffix: nil),
+        .init(key: "mastery", label: "精通", valueType: "centiseconds", retailSupported: true, foreverSupported: false, isPercent: true, unitSuffix: nil),
+        .init(key: "haste", label: "急速", valueType: "centiseconds", retailSupported: true, foreverSupported: true, isPercent: true, unitSuffix: nil),
+        .init(key: "versatility", label: "全能", valueType: "centiseconds", retailSupported: true, foreverSupported: false, isPercent: true, unitSuffix: nil),
+        .init(key: "defense", label: "防御", valueType: "int", retailSupported: false, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "dodge", label: "躲闪", valueType: "centiseconds", retailSupported: false, foreverSupported: true, isPercent: true, unitSuffix: nil),
+        .init(key: "armor", label: "护甲", valueType: "int", retailSupported: false, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "weaponDamageMin", label: "武器最低伤害", valueType: "int", retailSupported: false, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "weaponDamageMax", label: "武器最高伤害", valueType: "int", retailSupported: false, foreverSupported: true, isPercent: false, unitSuffix: nil),
+        .init(key: "attackSpeed", label: "攻击速度", valueType: "centiseconds", retailSupported: false, foreverSupported: true, isPercent: false, unitSuffix: "秒"),
+    ]
+
+    private static let byKey: [String: StatDefinition] = Dictionary(uniqueKeysWithValues: allStats.map { ($0.key, $0) })
+
+    public static func supportedStats(isForever: Bool) -> [StatDefinition] {
+        allStats.filter { isForever ? $0.foreverSupported : $0.retailSupported }
+    }
+
+    public static func fieldKey(_ key: String) -> String { "\(prefix)\(key)" }
+
+    public static func totalPixelCount(_ enabled: Set<String>, isForever: Bool) -> Int {
+        supportedStats(isForever: isForever).filter { enabled.contains($0.key) }.count * pixelsPerStat
+    }
+
+    public static func isField(_ fieldName: String?) -> Bool { parseField(fieldName) != nil }
+
+    public static func parseField(_ fieldName: String?) -> StatDefinition? {
+        let text = SpellFieldKey.stripRoot(fieldName ?? "")
+        guard text.hasPrefix(prefix) else { return nil }
+        return byKey[String(text.dropFirst(prefix.count))]
+    }
+
+    public static func formatValue(_ definition: StatDefinition, value: StateValue?) -> String {
+        if definition.valueType == TimeValueEncoding.centiseconds {
+            let text = TimeValueEncoding.format(value, centiseconds: true)
+            if definition.isPercent { return "\(text)%" }
+            if let suffix = definition.unitSuffix, !suffix.isEmpty { return "\(text)\(suffix)" }
+            return text
+        }
+        return value?.displayText ?? "-"
     }
 }

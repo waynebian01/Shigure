@@ -49,6 +49,7 @@ final class ScreenCaptureKitScanner: ScreenScanner, @unchecked Sendable {
             return ScreenScanResult(rowData: decoded.rowData.isEmpty ? nil : decoded.rowData,
                                     barData: decoded.barData,
                                     healAbsorbData: decoded.healAbsorbData,
+                                    nameplateRowData: decoded.nameplateRowData,
                                     groupRowData: decoded.groupRowData,
                                     groupHealthData: decoded.groupHealthData,
                                     target: target,

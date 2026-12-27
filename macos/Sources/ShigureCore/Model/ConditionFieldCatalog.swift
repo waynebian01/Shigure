@@ -142,6 +142,12 @@ public struct ConditionFieldCatalog: Sendable {
                                    category: .state, classification: TotemLayout.category))
                 continue
             }
+            if let statDef = PlayerStatLayout.parseField(key) {
+                add(ConditionField(name: key, displayName: Self.readDisplayName(field) ?? statDef.label,
+                                   type: .int,
+                                   category: .state, classification: PlayerStatLayout.category))
+                continue
+            }
             if key.hasPrefix("talent.") || TraitsLayout.isField(key) {
                 let display = Self.readDisplayName(field) ?? key
                 add(ConditionField(name: key, displayName: spellId.map { "\(display) / \($0)" } ?? display,
@@ -162,7 +168,7 @@ public struct ConditionFieldCatalog: Sendable {
         }
 
         // 战斗总时间派生字段
-        if seen.contains("战斗计时(分)") && seen.contains("战斗计时(秒)") {
+        if seen.contains("战斗计时(秒)") {
             add(ConditionField(name: BuiltinConditionFields.totalCombatTimeSeconds, displayName: BuiltinConditionFields.totalCombatTimeSeconds,
                                type: .int, category: .state, classification: ClassStateCatalog.categorySpecial))
         }

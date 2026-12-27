@@ -29,6 +29,7 @@ public struct GameState: Sendable, Equatable {
     public var overrideDisplayNames: [String: String]
     /// 队伍光环规范键 → 别名键列表。
     public var groupFieldAliases: [String: [String]]
+    public var groupFieldNames: [String: String]
 
     // 模块运行时动态字段
     public var dynamicUnits: [String: String?]? = nil
@@ -53,6 +54,7 @@ public struct GameState: Sendable, Equatable {
         itemIds = [:]
         overrideDisplayNames = [:]
         groupFieldAliases = [:]
+        groupFieldNames = [:]
     }
 
     public mutating func setValue(_ key: String, _ value: StateValue?) {

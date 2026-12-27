@@ -38,7 +38,7 @@ local DISPEL_DURATION_FIELDS = blockInternal.DISPEL_DURATION_FIELDS
 local MakeDispelDurationSlotInitializer = blockInternal.MakeDispelDurationSlotInitializer
 
 --[[============================================================================
-    队伍生命值 RGB 格（合并在 Row 1 YonaguniGroupBar 前段第 1..160 格）
+    队伍生命值 RGB 格（合并在 Row 2 YonaguniGroupBar 前段第 1..160 格）
     布局：
       第 0 格：起始锚点 (0, 2, 161)
       第 1..160 格：40 队员 × 4 RGB24 字段（health, healthMax, incomingHeals, healAbsorbs）

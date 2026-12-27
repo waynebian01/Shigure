@@ -268,7 +268,12 @@ public sealed class AppRuntime
         }
 
         _latestTargetWindowHandle = scan.TargetWindowHandle;
-        _state = _stateBuilder.Build(scan.RowData, scan.BarData, scan.GroupHealthData, scan.GroupRowData);
+        _state = _stateBuilder.Build(
+            scan.RowData,
+            scan.BarData,
+            scan.GroupHealthData,
+            scan.GroupRowData,
+            scan.NameplateRowData);
         _nameplateTtdTracker.Apply(_state, DateTimeOffset.UnixEpoch + MonotonicNow);
         _classId = _state.GetInt("职业");
         _specId = _state.GetInt("专精");

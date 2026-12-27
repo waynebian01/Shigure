@@ -22,6 +22,7 @@ public sealed partial class ClassConfigEditorControl
             FillItemsGrid();
             FillEquippedItemsGrid();
             FillTotemsGrid();
+            FillStatsGrid();
             FillGroupEditors();
             FillNameplateEditors();
         }
@@ -41,19 +42,38 @@ public sealed partial class ClassConfigEditorControl
         }
 
         var category = _selectedStateCategory;
-        BindStateNameColumn(ClassStateCatalog.GetAllOptions(category, _resolveDataVersion()));
         var storageCategory = ClassStateCatalog.GetStorageCategory(category);
-        IEnumerable<string> names = _currentSpec.NestedStates
-            ? _currentSpec.CategorizedStates.GetValueOrDefault(storageCategory) ?? []
-            : _currentSpec.FlatStates;
-        names = names.Where(name =>
-            ClassStateCatalog.IsInCategory(name, category)
-            && !IsHiddenStateName(name));
+        var enabledSet = (_currentSpec.NestedStates
+                ? _currentSpec.CategorizedStates.GetValueOrDefault(storageCategory) ?? []
+                : _currentSpec.FlatStates)
+            .ToHashSet(StringComparer.Ordinal);
+        var isForever = string.Equals(_resolveDataVersion(), "Forever", StringComparison.OrdinalIgnoreCase);
 
-        foreach (var name in names)
+        foreach (var name in ClassStateCatalog.GetOrderedNames(category, _resolveDataVersion()))
         {
-            EnsureStateOptionAvailable(category, name);
-            UiEditorHelpers.AddRowByColumnNames(_statesGrid, ("Name", name), ("Delete", "×"));
+            if (isForever && string.Equals(name, "专精", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (IsHiddenStateName(name))
+            {
+                continue;
+            }
+
+            var isFixed = string.Equals(category, ClassStateCatalog.CategoryState, StringComparison.Ordinal)
+                && name is "锚点" or "职业" or "专精";
+            var enabled = enabledSet.Contains(name);
+            var luaKey = ClassStateCatalog.GetLuaFieldKey(category, name) ?? string.Empty;
+            var row = UiEditorHelpers.AddRowByColumnNames(
+                _statesGrid,
+                ("Enabled", enabled),
+                ("Name", name),
+                ("LuaKey", luaKey));
+            if (isFixed)
+            {
+                row.Cells["Enabled"].ReadOnly = true;
+            }
         }
     }
 
@@ -63,6 +83,7 @@ public sealed partial class ClassConfigEditorControl
         _itemsSearchBox.Clear();
         FillEquippedItemsGrid();
         FillTotemsGrid();
+        FillStatsGrid();
         if (_currentSpec is null)
         {
             return;
@@ -754,7 +775,7 @@ public sealed partial class ClassConfigEditorControl
         _groupAurasGrid.Rows.Clear();
         if (_currentSpec?.Group is { } group)
         {
-            _groupEnabledBox.Checked = true;
+            _groupEnabledBox.Checked = group.GroupSwitch;
             _groupHasHealthBox.Checked = true;
             _groupHasRoleBox.Checked = true;
             foreach (var (field, box) in _groupDispelBoxes)
@@ -851,9 +872,9 @@ public sealed partial class ClassConfigEditorControl
                 }
             }
         }
-        _groupPixelSummary.Text = $"自动分配（生命4项独立行）{Environment.NewLine}"
-            + $"主行每人 {fields} 格{Environment.NewLine}"
-            + $"{GroupStateLayout.SlotCount} 人共 {GroupStateLayout.SlotCount * fields} 格";
+        _groupPixelSummary.Text = $"独立队伍行（第 3 行 / Row 2）{Environment.NewLine}"
+            + $"160 生命格 + 每人 {fields} 格{Environment.NewLine}"
+            + $"{GroupStateLayout.SlotCount} 人共 {GroupStateLayout.SlotCount * fields} / {MainPixelLayout.MaxCapacity} 格";
     }
 
     private List<ClassBlocksStore.AuraEntry> GetCurrentAuraList()

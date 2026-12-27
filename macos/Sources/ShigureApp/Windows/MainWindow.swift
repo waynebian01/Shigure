@@ -4,10 +4,10 @@ import ShigureCore
 enum AppPage: String, CaseIterable, Identifiable {
     // 设置（配置已整合职业宏，与 Windows 版一致）
     case general, config, modules
-    // 实时数据（13 页）
-    case status, units, auras, cooldowns, skills, equippedItems, talents, dynamicUnits, party, nameplates, timeline, logic, logs
-    // 参考（3 页）
-    case bosses, dungeonSpells, fields
+    // 实时数据（15 页）
+    case status, units, auras, cooldowns, skills, equippedItems, stats, totems, talents, dynamicUnits, party, nameplates, timeline, logic, logs
+    // 参考（1 页）
+    case bosses
     // 其他
     case about
 
@@ -23,7 +23,9 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .auras: return "光环"
         case .cooldowns: return "冷却"
         case .skills: return "技能"
-        case .equippedItems: return "已装备"
+        case .equippedItems: return "装备"
+        case .stats: return "属性"
+        case .totems: return "图腾"
         case .talents: return "天赋"
         case .dynamicUnits: return "动态单位"
         case .party: return "队伍"
@@ -32,8 +34,6 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .logic: return "逻辑"
         case .logs: return "日志"
         case .bosses: return "首领编号"
-        case .dungeonSpells: return "副本技能"
-        case .fields: return "常用字段"
         case .about: return "关于"
         }
     }
@@ -49,6 +49,8 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .cooldowns: return "法术冷却、充能与专精物品冷却"
         case .skills: return "替换技与技能列队实时状态"
         case .equippedItems: return "19 槽位已装备物品 ID、冷却与类型"
+        case .stats: return "玩家当前角色属性（耐力、力量、敏捷、智力、暴击、急速等）"
+        case .totems: return "玩家图腾槽位（1–6）存在状态、法术 ID 与剩余时间"
         case .talents: return "英雄天赋、专精天赋与无限服天赋点"
         case .dynamicUnits: return "模块实时计算出的动态单位、数量、平均血量与公式值"
         case .party: return "40 人队伍实时生命值、治疗吸收、五类驱散与光环"
@@ -57,9 +59,33 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .logic: return "运行时命中规则、次逻辑调用路径与推荐目标"
         case .logs: return "运行、插件同步、模块匹配与施放记录"
         case .bosses: return "副本与首领的三级筛选与扫描编号"
-        case .dungeonSpells: return "正式服副本法术图标、ID 与多维筛选"
-        case .fields: return "模块条件可用的 14 大类状态字段参考"
         case .about: return "应用信息、免责声明、许可证与来源"
+        }
+    }
+
+    /// 与 Windows `StatusForm.cs` 侧边栏完全对齐的 SVG 图标名称（`windows/Assets/UiIcons/*.svg`）。
+    var svgIcon: String {
+        switch self {
+        case .general: return "General"
+        case .config: return "Config"
+        case .modules: return "Modules"
+        case .status: return "Status"
+        case .units: return "person-gear"
+        case .auras: return "capslock"
+        case .cooldowns: return "book"
+        case .skills: return "Macros"
+        case .equippedItems: return "EquippedItems"
+        case .stats: return "person-gear"
+        case .totems: return "Totems"
+        case .talents: return "Talents"
+        case .dynamicUnits: return "person-gear"
+        case .party: return "Party"
+        case .nameplates: return "Nameplates"
+        case .timeline: return "Timeline"
+        case .logic: return "Logic"
+        case .logs: return "Logs"
+        case .bosses: return "BossNumbers"
+        case .about: return "About"
         }
     }
 
@@ -74,6 +100,8 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .cooldowns: return "timer"
         case .skills: return "wand.and.stars"
         case .equippedItems: return "shield.lefthalf.filled"
+        case .stats: return "chart.bar.doc.horizontal"
+        case .totems: return "flame"
         case .talents: return "star.circle"
         case .dynamicUnits: return "function"
         case .party: return "person.3"
@@ -82,16 +110,14 @@ enum AppPage: String, CaseIterable, Identifiable {
         case .logic: return "brain"
         case .logs: return "doc.text"
         case .bosses: return "crown"
-        case .dungeonSpells: return "book.pages"
-        case .fields: return "list.bullet.rectangle"
         case .about: return "info.circle"
         }
     }
 
     static let groups: [(title: LocalizedStringResource, pages: [AppPage])] = [
         ("设置", [.general, .config, .modules]),
-        ("实时数据", [.status, .units, .auras, .cooldowns, .skills, .equippedItems, .talents, .dynamicUnits, .party, .nameplates, .timeline, .logic, .logs]),
-        ("参考", [.bosses, .dungeonSpells, .fields]),
+        ("实时数据", [.status, .units, .auras, .cooldowns, .skills, .equippedItems, .stats, .totems, .talents, .dynamicUnits, .party, .nameplates, .timeline, .logic, .logs]),
+        ("参考", [.bosses]),
         ("其他", [.about])
     ]
 }
@@ -107,8 +133,12 @@ struct MainWindow: View {
                 ForEach(AppPage.groups, id: \.pages.first) { group in
                     Section {
                         ForEach(group.pages) { page in
-                            Label { Text(page.title) } icon: { Image(systemName: page.symbol) }
-                                .tag(page)
+                            Label {
+                                Text(page.title)
+                            } icon: {
+                                UiIcon(name: page.svgIcon, size: 15)
+                            }
+                            .tag(page)
                         }
                     } header: {
                         Text(group.title)
@@ -132,8 +162,17 @@ struct MainWindow: View {
             .navigationTitle(Text(model.selectedPage.title))
             .navigationSubtitle(Text(model.selectedPage.subtitle))
             .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    RuntimeVersionPicker()
+                }
+                if #available(macOS 26.0, *) {
+                    ToolbarItem(placement: .primaryAction) {
+                        Color.clear.frame(width: 20, height: 1)
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                }
                 ToolbarItemGroup(placement: .primaryAction) {
-                    RuntimeToolbar()
+                    RuntimeControlButtons()
                 }
             }
         }
@@ -160,6 +199,8 @@ struct MainWindow: View {
         case .cooldowns: CooldownsLivePage()
         case .skills: SkillsLivePage()
         case .equippedItems: EquippedItemsLivePage()
+        case .stats: StatsLivePage()
+        case .totems: TotemsLivePage()
         case .talents: TalentsLivePage()
         case .dynamicUnits: DynamicUnitsLivePage()
         case .party: PartyPage()
@@ -168,15 +209,13 @@ struct MainWindow: View {
         case .logic: LogicPage()
         case .logs: LogPage()
         case .bosses: BossNumbersPage()
-        case .dungeonSpells: DungeonSpellsPage()
-        case .fields: CommonFieldsPage()
         case .about: AboutPage()
         }
     }
 }
 
-/// 工具栏：紧凑编辑版本分段器 + 开关逻辑 + 启停运行（避免与标题栏重叠截断）。
-struct RuntimeToolbar: View {
+/// 工具栏左侧：紧凑编辑版本分段器。
+struct RuntimeVersionPicker: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -189,9 +228,15 @@ struct RuntimeToolbar: View {
         .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
-        .padding(.horizontal, 6)
         .help("切换编辑目标版本（自动跟随运行中 / 正式服 / 无限服）")
+    }
+}
 
+/// 工具栏右侧：开关逻辑 + 启停运行按钮。
+struct RuntimeControlButtons: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
         let enabled = model.snapshot.enabled
         Button {
             model.toggleEnabled()

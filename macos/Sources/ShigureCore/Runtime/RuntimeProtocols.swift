@@ -63,7 +63,7 @@ public struct GameTarget: Sendable, Equatable, Hashable {
     }
 }
 
-/// 一次像素扫描的结果（支持双行 1530 格 + RGB24 + 合并队伍行 + 历史计数条回退）。
+/// 一次像素扫描的结果（支持三行 1530 格 + RGB24 + 姓名板行 + 合并队伍行 + 历史计数条回退）。
 public struct ScreenScanResult: Sendable, Equatable {
     /// 主行（Row 0）step (1..1530) → 值字节或 RGB24 整数；找不到起始标记时为 nil。
     public var rowData: [Int: Int]?
@@ -71,7 +71,9 @@ public struct ScreenScanResult: Sendable, Equatable {
     public var barData: [Int: Int]
     /// 历史治疗吸收网格单位 (1..30) → 百分比。
     public var healAbsorbData: [Int: Int]
-    /// 合并队伍行（Row 1）索引字段区 step (1..1530) → 值字节或 RGB24 整数。
+    /// 姓名板行（Row 1）索引字段区 step (1..1530) → 值字节或 RGB24 整数。
+    public var nameplateRowData: [Int: Int]
+    /// 合并队伍行（Row 2）索引字段区 step (1..1530) → 值字节或 RGB24 整数。
     public var groupRowData: [Int: Int]
     /// 合并队伍行前 160 格（或独立队伍生命行）解码出的 40 名队员原始生命值。
     public var groupHealthData: [Int: GroupMemberHealthRaw]
@@ -82,6 +84,7 @@ public struct ScreenScanResult: Sendable, Equatable {
         rowData: [Int: Int]?,
         barData: [Int: Int] = [:],
         healAbsorbData: [Int: Int] = [:],
+        nameplateRowData: [Int: Int] = [:],
         groupRowData: [Int: Int] = [:],
         groupHealthData: [Int: GroupMemberHealthRaw] = [:],
         target: GameTarget? = nil,
@@ -90,6 +93,7 @@ public struct ScreenScanResult: Sendable, Equatable {
         self.rowData = rowData
         self.barData = barData
         self.healAbsorbData = healAbsorbData
+        self.nameplateRowData = nameplateRowData
         self.groupRowData = groupRowData
         self.groupHealthData = groupHealthData
         self.target = target

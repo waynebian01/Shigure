@@ -295,22 +295,29 @@ internal static partial class ClassBlocksStore
         OverrideSpellLayout.Validate(spec.Overrides);
         CurrentSpellLayout.Validate(spec.Current);
 
-        // states
+        // states（Lua 端使用英文键布尔表，列出所有可用字段）
         sb.Append(indent).AppendLine("states = {");
         if (spec.NestedStates)
         {
             foreach (var category in ClassStateCatalog.TopCategories)
             {
-                var list = spec.CategorizedStates.GetValueOrDefault(category);
-                if (list is null || list.Count == 0)
+                if (ClassStateCatalog.GetLuaCategoryKey(category) is not { } enCat)
                 {
                     continue;
                 }
 
-                sb.Append(indent).Append("    [\"").Append(Escape(category)).AppendLine("\"] = {");
-                foreach (var name in list)
+                var enabledSet = spec.CategorizedStates.GetValueOrDefault(category)?.ToHashSet(StringComparer.Ordinal)
+                    ?? [];
+                sb.Append(indent).Append("    ").Append(enCat).AppendLine(" = {");
+                foreach (var name in ClassStateCatalog.GetOrderedNames(category))
                 {
-                    sb.Append(indent).Append("        \"").Append(Escape(name)).AppendLine("\",");
+                    if (ClassStateCatalog.GetLuaFieldKey(category, name) is not { } enField)
+                    {
+                        continue;
+                    }
+
+                    sb.Append(indent).Append("        ").Append(enField).Append(" = ")
+                        .Append(enabledSet.Contains(name) ? "true" : "false").AppendLine(",");
                 }
 
                 sb.Append(indent).AppendLine("    },");
@@ -451,6 +458,9 @@ internal static partial class ClassBlocksStore
         // totems
         TotemLayout.WriteLua(sb, spec.Totems, indent);
 
+        // stats
+        PlayerStatLayout.WriteLua(sb, spec.Stats, indent);
+
         // traits
         TraitsLayout.WriteLua(sb, spec.Traits, indent);
 
@@ -458,12 +468,16 @@ internal static partial class ClassBlocksStore
         if (spec.Group is { } group)
         {
             sb.Append(indent).AppendLine("group = {");
-            sb.Append(indent).Append("    state = {");
-            foreach (var field in GroupStateLayout.EnsureRequired(group.State))
+            sb.Append(indent).Append("    groupSwitch = ")
+                .Append(group.GroupSwitch ? "true" : "false").AppendLine(",");
+            var enabledSet = GroupStateLayout.EnsureRequired(group.State).ToHashSet(StringComparer.Ordinal);
+            sb.Append(indent).AppendLine("    state = {");
+            foreach (var field in GroupStateLayout.SupportedFields)
             {
-                sb.Append(" \"").Append(Escape(field)).Append("\",");
+                sb.Append(indent).Append("        ").Append(field).Append(" = ")
+                    .Append(enabledSet.Contains(field) ? "true" : "false").AppendLine(",");
             }
-            sb.AppendLine(" },");
+            sb.Append(indent).AppendLine("    },");
 
             if (group.Auras.Count > 0)
             {
@@ -492,47 +506,45 @@ internal static partial class ClassBlocksStore
             sb.Append(indent).AppendLine("},");
         }
 
-        if (spec.Nameplates is { } nameplates)
+        var nameplates = spec.Nameplates ?? new NameplateBlocks();
+        sb.Append(indent).AppendLine("nameplates = {");
+        if (nameplates.ImprovedGarrote is { } improvedGarrote)
         {
-            sb.Append(indent).AppendLine("nameplates = {");
-            if (nameplates.ImprovedGarrote is { } improvedGarrote)
-            {
-                sb.Append(indent).Append("    improvedGarrote = ")
-                    .Append(improvedGarrote ? "true" : "false").AppendLine(",");
-            }
-            if (nameplates.Threat is { } threat)
-            {
-                sb.Append(indent).Append("    threat = ")
-                    .Append(threat ? "true" : "false").AppendLine(",");
-            }
-            if (nameplates.CastSpell is { } castSpell)
-            {
-                sb.Append(indent).Append("    castSpell = ")
-                    .Append(castSpell ? "true" : "false").AppendLine(",");
-            }
-            if (nameplates.CastCountdown is { } castCountdown)
-            {
-                sb.Append(indent).Append("    castCountdown = ")
-                    .Append(castCountdown ? "true" : "false").AppendLine(",");
-            }
-            if (nameplates.Target is { } target)
-            {
-                sb.Append(indent).Append("    target = ")
-                    .Append(target ? "true" : "false").AppendLine(",");
-            }
-            if (nameplates.Auras.Count > 0)
-            {
-                sb.Append(indent).AppendLine("    auras = {");
-                foreach (var aura in nameplates.Auras)
-                {
-                    WriteAuraEntry(sb, aura, indent + "        ");
-                }
-
-                sb.Append(indent).AppendLine("    },");
-            }
-
-            sb.Append(indent).AppendLine("},");
+            sb.Append(indent).Append("    improvedGarrote = ")
+                .Append(improvedGarrote ? "true" : "false").AppendLine(",");
         }
+        if (nameplates.Threat is { } threat)
+        {
+            sb.Append(indent).Append("    threat = ")
+                .Append(threat ? "true" : "false").AppendLine(",");
+        }
+        if (nameplates.CastSpell is { } castSpell)
+        {
+            sb.Append(indent).Append("    castSpell = ")
+                .Append(castSpell ? "true" : "false").AppendLine(",");
+        }
+        if (nameplates.CastCountdown is { } castCountdown)
+        {
+            sb.Append(indent).Append("    castCountdown = ")
+                .Append(castCountdown ? "true" : "false").AppendLine(",");
+        }
+        if (nameplates.Target is { } target)
+        {
+            sb.Append(indent).Append("    target = ")
+                .Append(target ? "true" : "false").AppendLine(",");
+        }
+        if (nameplates.Auras.Count > 0)
+        {
+            sb.Append(indent).AppendLine("    auras = {");
+            foreach (var aura in nameplates.Auras)
+            {
+                WriteAuraEntry(sb, aura, indent + "        ");
+            }
+
+            sb.Append(indent).AppendLine("    },");
+        }
+
+        sb.Append(indent).AppendLine("},");
     }
 
     internal static void ValidateTalents(IEnumerable<TalentEntry> entries)

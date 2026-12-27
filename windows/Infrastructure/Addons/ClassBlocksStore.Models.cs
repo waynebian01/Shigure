@@ -65,6 +65,7 @@ internal static partial class ClassBlocksStore
         public List<ItemEntry> Items { get; } = new();
         public Dictionary<int, EquippedItemSlot> EquippedItems { get; set; } = new();
         public Dictionary<int, TotemSlot> Totems { get; set; } = new();
+        public HashSet<string> Stats { get; set; } = new(StringComparer.Ordinal);
         public TraitsConfig? Traits { get; set; }
         public List<AuraEntry> TargetHarmfulAuras { get; } = new();
         public List<AuraEntry> TargetHelpfulAuras { get; } = new();
@@ -81,7 +82,7 @@ internal static partial class ClassBlocksStore
         public List<string> Current { get; } = new();
         public bool? Timeline { get; set; }
         public GroupBlocks? Group { get; set; }
-        public NameplateBlocks? Nameplates { get; set; }
+        public NameplateBlocks? Nameplates { get; set; } = new();
     }
 
     public sealed class AuraEntry
@@ -130,6 +131,7 @@ internal static partial class ClassBlocksStore
 
     public sealed class GroupBlocks
     {
+        public bool GroupSwitch { get; set; } = true;
         public List<string> State { get; } = new();
         public List<GroupAuraEntry> Auras { get; } = new();
         public Dictionary<int, GroupDebuffSlot> Debuffs { get; set; } = new();

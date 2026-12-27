@@ -217,10 +217,6 @@ end
 local stateBlockGetters = {
     ["区域"] = {
         ["大秘境层数"] = function() return state.mythicPlusLevel or 0 end,
-        ["大秘境时间(分)"] = function() return state.mythicPlusMinutes or 0 end,
-        ["大秘境时间(秒)"] = function() return state.mythicPlusSeconds or 0 end,
-        ["首领战时间(分)"] = function() return state.encounterMinutes or 0 end,
-        ["首领战时间(秒)"] = function() return state.encounterSeconds or 0 end,
         ["首领战难度"] = function() return (state.encounterDifficultyID or 0) / 255 end,
         ["副本难度"] = function() return (state.instanceDifficultyID or 0) / 255 end,
         ["地下城"] = function() return (state.dungeonIndex or 0) / 255 end,
@@ -234,7 +230,6 @@ local stateBlockGetters = {
         ["聊天输入"] = function() return state.isChatOpen and 1 / 255 or 0 end,
         ["饮水"] = function() return state.drinkStatus and 1 / 255 or 0 end,
         ["上马读条"] = function() return state.mountCasting and 1 / 255 or 0 end,
-        ["战斗时间"] = function() return state.combatTime or 0 end,
         ["移动"] = function() return state.moving or 0 end,
         ["生命值"] = function() return GetHealthChannel(state) end,
         ["一键辅助"] = function() return state.assistantSpell or 0 end,
@@ -329,11 +324,7 @@ local stateBlockGetters = {
             local _, time = self:GetEaglePixels()
             return time
         end,
-        ["计时器"] = function() return state.timer or 0 end,
-        ["循环计时器"] = function() return state.loopTimer or 0 end,
         ["倒数"] = function() return state.playerCountdown or 0 end,
-        ["战斗计时(秒)"] = function() return state.combatTimerSec or 0 end,
-        ["战斗计时(分)"] = function() return state.combatTimerMin or 0 end,
         ["酒池"] = function() return state.staggerPercent or 0 end,
         ["收割者战刃"] = function() return state.reaverGlaive or 0 end,
         ["英勇打击"] = function() return state.heroicStrike or 0 end,
@@ -497,6 +488,29 @@ function Yonaguni:UpdateStateBlock(category, name)
             end
             return
         end
+    end
+    if category == "状态" and name == "战斗时间" then
+        local index = self.blocks and self.blocks.state and self.blocks.state[name]
+        if index then self:CreateNumberTexture(index, state.combatTime or 0) end
+        return
+    end
+    if category == "特殊" and (name == "计时器" or name == "循环计时器" or name == "战斗计时(秒)") then
+        local index = self.blocks and self.blocks.state and self.blocks.state[name]
+        if index then
+            local value = name == "计时器" and state.timer
+                or name == "循环计时器" and state.loopTimer
+                or state.combatTimerSec
+            self:CreateNumberTexture(index, value or 0)
+        end
+        return
+    end
+    if category == "区域" and (name == "大秘境时间(秒)" or name == "首领战时间(秒)") then
+        local index = self.blocks and self.blocks.state and self.blocks.state[name]
+        if index then
+            local value = name == "大秘境时间(秒)" and state.mythicPlusSeconds or state.encounterSeconds
+            self:CreateNumberTexture(index, value or 0)
+        end
+        return
     end
     if category == "特殊" and (name == "主手临时附魔" or name == "副手临时附魔") then
         local index = self.blocks and self.blocks.state and self.blocks.state[name]

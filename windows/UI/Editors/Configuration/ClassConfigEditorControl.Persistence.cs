@@ -16,6 +16,7 @@ public sealed partial class ClassConfigEditorControl
         _itemsGrid.EndEdit();
         _equippedItemsGrid.EndEdit();
         _totemsGrid.EndEdit();
+        _statsGrid.EndEdit();
         _spellsGrid.EndEdit();
         _aurasGrid.EndEdit();
         NormalizeFixedStateNames(_currentSpec);
@@ -26,6 +27,7 @@ public sealed partial class ClassConfigEditorControl
         WriteBackItems();
         WriteBackEquippedItems();
         WriteBackTotems();
+        WriteBackStats();
         WriteBackGroup();
         WriteBackNameplates();
     }
@@ -403,7 +405,7 @@ public sealed partial class ClassConfigEditorControl
             list = _currentSpec.FlatStates;
         }
 
-        var editedNames = new List<string>();
+        var enabledNames = new HashSet<string>(StringComparer.Ordinal);
         foreach (DataGridViewRow row in _statesGrid.Rows)
         {
             if (row.IsNewRow)
@@ -412,27 +414,51 @@ public sealed partial class ClassConfigEditorControl
             }
 
             var name = row.Cells["Name"].Value?.ToString()?.Trim();
-            if (!string.IsNullOrWhiteSpace(name))
+            var isChecked = row.Cells["Enabled"].Value is true;
+            if (!string.IsNullOrWhiteSpace(name) && isChecked)
             {
-                editedNames.Add(name);
+                enabledNames.Add(name);
             }
         }
 
-        var insertIndex = list.FindIndex(name =>
-            ClassStateCatalog.IsInCategory(name, category)
-            && !IsHiddenStateName(name));
-        if (insertIndex < 0)
+        // 保留当前分类下已有的固定隐藏字段（如锚点/职业/无限服专精）以及固定顺序
+        foreach (var existing in list)
         {
-            var anchorIndex = string.Equals(category, ClassStateCatalog.CategoryState, StringComparison.Ordinal)
-                ? list.FindLastIndex(IsHiddenStateName)
-                : -1;
-            insertIndex = anchorIndex >= 0 ? anchorIndex + 1 : list.Count;
+            if (IsHiddenStateName(existing)
+                || (string.Equals(category, ClassStateCatalog.CategoryState, StringComparison.Ordinal)
+                    && existing is "锚点" or "职业" or "专精"))
+            {
+                enabledNames.Add(existing);
+            }
         }
 
-        list.RemoveAll(name =>
-            ClassStateCatalog.IsInCategory(name, category)
-            && !IsHiddenStateName(name));
-        list.InsertRange(Math.Min(insertIndex, list.Count), editedNames);
+        var ordered = ClassStateCatalog.GetOrderedNames(category)
+            .Where(enabledNames.Contains)
+            .ToList();
+
+        if (_currentSpec.NestedStates)
+        {
+            list.Clear();
+            list.AddRange(ordered);
+        }
+        else
+        {
+            var insertIndex = list.FindIndex(name =>
+                ClassStateCatalog.IsInCategory(name, category)
+                && !IsHiddenStateName(name));
+            if (insertIndex < 0)
+            {
+                var anchorIndex = string.Equals(category, ClassStateCatalog.CategoryState, StringComparison.Ordinal)
+                    ? list.FindLastIndex(IsHiddenStateName)
+                    : -1;
+                insertIndex = anchorIndex >= 0 ? anchorIndex + 1 : list.Count;
+            }
+
+            list.RemoveAll(name =>
+                ClassStateCatalog.IsInCategory(name, category)
+                && !IsHiddenStateName(name));
+            list.InsertRange(Math.Min(insertIndex, list.Count), ordered);
+        }
     }
 
     private void WriteBackAuras(string bucketKey)
@@ -586,11 +612,14 @@ public sealed partial class ClassConfigEditorControl
 
         if (!_groupEnabledBox.Checked)
         {
-            _currentSpec.Group = null;
+            if (_currentSpec.Group is { } existingGroup)
+            {
+                existingGroup.GroupSwitch = false;
+            }
             return;
         }
 
-        var group = new ClassBlocksStore.GroupBlocks();
+        var group = new ClassBlocksStore.GroupBlocks { GroupSwitch = true };
         var enabledFields = new Dictionary<string, bool>
         {
             ["health"] = true,
@@ -653,13 +682,7 @@ public sealed partial class ClassConfigEditorControl
             return;
         }
 
-        if (!_nameplateEnabledBox.Checked)
-        {
-            _currentSpec.Nameplates = null;
-            return;
-        }
-
-        // 保留其他专精的原配置，奇袭按独立卡片写回类型开关。
+        // 保留其他专精的原配置，奇袭按独立卡片写回类型开关；姓名板主开关强制开启。
         var nameplates = new ClassBlocksStore.NameplateBlocks
         {
             ImprovedGarrote = SupportsNameplateImprovedGarrote
@@ -732,6 +755,7 @@ public sealed partial class ClassConfigEditorControl
             _itemsGrid.EndEdit();
             _equippedItemsGrid.EndEdit();
             _totemsGrid.EndEdit();
+            _statsGrid.EndEdit();
             if (!TryCommitTalents() || !TryCommitOverrides() || !TryCommitCurrent()) return;
             if (!TryValidateSpellsList(out var validationError))
             {

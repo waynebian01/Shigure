@@ -227,6 +227,8 @@ struct StatusPage: View {
             && !key.hasPrefix(OverrideSpellLayout.prefix)
             && !key.hasPrefix(CurrentSpellLayout.prefix)
             && !EquippedItemLayout.isField(key)
+            && !TotemLayout.isField(key)
+            && !PlayerStatLayout.isField(key)
             && !PlayerDebuffLayout.isField(key)
             && !TraitsLayout.isField(key) {
             let cat = (key == BuiltinConditionFields.volumeRecognition || key == "音量识别错误")
@@ -411,7 +413,7 @@ struct EquippedItemsLivePage: View {
                 let val = (state.values[key] ?? nil)?.displayText ?? "-"
                 let itemId = key.hasSuffix("物品ID") ? ((state.values[key] ?? nil)?.int64Value ?? 0) : 0
                 let extra = itemId > 0 ? (model.iconCatalog.itemName(itemId).map { "\($0) (\(itemId))" } ?? val) : val
-                return StatusRow(id: key, category: "已装备", unit: "", name: key, spellId: itemId > 0 ? String(itemId) : "", type: "", value: extra, iconId: itemId, isItem: true)
+                return StatusRow(id: key, category: "装备", unit: "", name: key, spellId: itemId > 0 ? String(itemId) : "", type: "", value: extra, iconId: itemId, isItem: true)
             }
             List {
                 StatusSection(title: "已装备物品（19 槽位）", rows: rows, columns: [.name, .value])
@@ -419,6 +421,111 @@ struct EquippedItemsLivePage: View {
             .listStyle(.inset(alternatesRowBackgrounds: true))
         } else {
             LiveEmptyPlaceholder(title: "等待已装备物品数据", symbol: "shield.lefthalf.filled")
+        }
+    }
+}
+
+// MARK: - 6.1 角色属性页
+
+struct StatsLivePage: View {
+    @Environment(AppModel.self) private var model
+
+    @ViewBuilder
+    var body: some View {
+        if let state = model.snapshot.state {
+            let isForever = model.snapshot.runningVersion.isForever
+            let rows: [StatusRow] = PlayerStatLayout.supportedStats(isForever: isForever).compactMap { def in
+                let key = PlayerStatLayout.fieldKey(def.key)
+                guard state.values.keys.contains(key) else { return nil }
+                let value = state.values[key] ?? nil
+                return StatusRow(
+                    id: "stat:\(def.key)",
+                    category: PlayerStatLayout.category,
+                    unit: "",
+                    name: def.label,
+                    spellId: "",
+                    type: "",
+                    value: PlayerStatLayout.formatValue(def, value: value),
+                    iconId: 0,
+                    isItem: false
+                )
+            }
+            if rows.isEmpty {
+                ContentUnavailableView {
+                    Label("无属性数据", systemImage: "chart.bar.doc.horizontal")
+                } description: {
+                    Text("请在「配置 → 属性」中启用需要监控的角色属性并保存。")
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List {
+                    StatusSection(title: "角色属性", rows: rows, columns: [.name, .value])
+                }
+                .listStyle(.inset(alternatesRowBackgrounds: true))
+            }
+        } else {
+            LiveEmptyPlaceholder(title: "等待角色属性数据", symbol: "chart.bar.doc.horizontal")
+        }
+    }
+}
+
+// MARK: - 6.2 图腾页
+
+struct TotemsLivePage: View {
+    @Environment(AppModel.self) private var model
+
+    @ViewBuilder
+    var body: some View {
+        if let state = model.snapshot.state {
+            let rows: [StatusRow] = (1...TotemLayout.slotCount).compactMap { slot in
+                let haveKey = TotemLayout.fieldKey(slot: slot, metric: TotemLayout.haveTotem)
+                let spellKey = TotemLayout.fieldKey(slot: slot, metric: TotemLayout.spellId)
+                let durKey = TotemLayout.fieldKey(slot: slot, metric: TotemLayout.duration)
+                let hasHave = state.values.keys.contains(haveKey)
+                let hasSpell = state.values.keys.contains(spellKey)
+                let hasDur = state.values.keys.contains(durKey)
+                guard hasHave || hasSpell || hasDur else { return nil }
+
+                let haveText = hasHave ? ((state.values[haveKey] ?? nil)?.displayText ?? "-") : "-"
+                let sidVal = hasSpell ? (state.values[spellKey] ?? nil) : nil
+                let sid = sidVal?.int64Value ?? 0
+                let spellText: String
+                if !hasSpell {
+                    spellText = "-"
+                } else if sid > 0, let name = model.iconCatalog.spellName(sid) {
+                    spellText = "\(name) (\(sid))"
+                } else {
+                    spellText = sidVal?.displayText ?? "-"
+                }
+                let durText = hasDur ? ((state.values[durKey] ?? nil)?.displayText ?? "-") : "-"
+
+                return StatusRow(
+                    id: "totem:\(slot)",
+                    category: TotemLayout.category,
+                    unit: "",
+                    name: TotemLayout.slotLabel(slot),
+                    spellId: sid > 0 ? String(sid) : "",
+                    type: haveText,
+                    value: "\(haveText) · \(spellText) · \(durText)",
+                    iconId: sid,
+                    isItem: false
+                )
+            }
+            if rows.isEmpty {
+                ContentUnavailableView {
+                    Label("无图腾数据", systemImage: "flame")
+                } description: {
+                    Text("请在「配置 → 图腾」中启用需要监控的图腾槽位并保存。")
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List {
+                    StatusSection(title: "图腾槽位（1–6）· 存在 / 法术 / 剩余时间", rows: rows, columns: [.name, .value])
+                }
+                .listStyle(.inset(alternatesRowBackgrounds: true))
+            }
+        } else {
+            LiveEmptyPlaceholder(title: "等待图腾数据", symbol: "flame")
         }
     }
 }
@@ -485,35 +592,119 @@ struct DynamicUnitsLivePage: View {
 struct PartyPage: View {
     @Environment(AppModel.self) private var model
 
-    struct Row: Identifiable { let id: Int; let unit: String; let summary: String }
+    struct Row: Identifiable {
+        let id: Int
+        let unit: String
+        let health: String
+        let role: String
+        let className: String
+        let extra: String
+    }
 
     var body: some View {
         Table(rows) {
-            TableColumn("单位", value: \.unit).width(min: 68, ideal: 96, max: 140)
-            TableColumn("摘要", value: \.summary)
+            TableColumn("单位", value: \.unit).width(min: 64, ideal: 76, max: 110)
+            TableColumn("生命值", value: \.health).width(min: 110, ideal: 150, max: 200)
+            TableColumn("职责", value: \.role).width(min: 52, ideal: 68, max: 96)
+            TableColumn("职业", value: \.className).width(min: 56, ideal: 76, max: 110)
+            TableColumn("驱散 / 减益 / 光环", value: \.extra)
         }
     }
 
     private var rows: [Row] {
-        guard let state = model.snapshot.state else { return [Row(id: 0, unit: String(localized: "队伍"), summary: String(localized: "无队伍数据"))] }
-        let count = max(state.getInt("队伍人数"), state.group.keys.compactMap(Int.init).filter { (state.group[String($0)]?["职责"] ?? nil)?.intValue ?? 0 != 0 }.max() ?? 0)
-        guard count > 0 else { return [Row(id: 0, unit: String(localized: "队伍"), summary: String(localized: "无队伍数据"))] }
+        guard let state = model.snapshot.state else {
+            return [Row(id: 0, unit: String(localized: "队伍"), health: "-", role: "-", className: "-", extra: String(localized: "无队伍数据"))]
+        }
+        let count = max(
+            state.getInt("队伍人数"),
+            state.group.keys.compactMap(Int.init).filter {
+                (state.group[String($0)]?["职责"] ?? nil)?.intValue ?? 0 != 0
+            }.max() ?? 0
+        )
+        guard count > 0 else {
+            return [Row(id: 0, unit: String(localized: "队伍"), health: "-", role: "-", className: "-", extra: String(localized: "无队伍数据"))]
+        }
         return (1...min(count, GroupStateLayout.slotCount)).map { i in
-            guard let member = state.group[String(i)] else { return Row(id: i, unit: "Unit \(i)", summary: "-") }
-            let summary = member.keys.sorted().compactMap { key -> String? in
-                guard let val = member[key] ?? nil else { return nil }
-                if key == "生命值" || key == "职责" || !val.isZero {
-                    let name: String
-                    if let parsed = SpellFieldKey.parseAuraMember(key) {
-                        name = "\(model.iconCatalog.spellName(parsed.spellId) ?? String(parsed.spellId)) \(parsed.metric == SpellFieldKey.auraApplications ? String(localized: "层数") : "")".trimmed()
-                    } else {
-                        name = key
-                    }
-                    return "\(localizedReferenceText(name)): \(val.displayText)"
+            guard let member = state.group[String(i)] else {
+                return Row(id: i, unit: "Unit \(i)", health: "-", role: "-", className: "-", extra: "-")
+            }
+            let hpPct = (member["生命值"] ?? nil)?.displayText ?? "-"
+            let hpCur = (member["当前生命值"] ?? nil)?.displayText
+            let hpMax = (member["最大生命值"] ?? nil)?.displayText
+            let healthText: String
+            if let hpCur, let hpMax, hpMax != "0" {
+                healthText = "\(hpPct)% (\(hpCur)/\(hpMax))"
+            } else {
+                healthText = hpPct == "-" ? "-" : "\(hpPct)%"
+            }
+
+            let roleVal = (member["职责"] ?? nil)?.intValue
+            let roleText: String
+            switch roleVal {
+            case 1: roleText = "坦克"
+            case 2: roleText = "治疗"
+            case 3: roleText = "输出"
+            case nil, 0: roleText = "-"
+            default: roleText = String(roleVal!)
+            }
+
+            let classVal = (member["职业"] ?? nil)?.intValue
+            let classText = (classVal.flatMap { $0 > 0 ? ClassNames.className($0) : nil }) ?? (classVal.map { $0 > 0 ? String($0) : "-" } ?? "-")
+
+            var parts: [String] = []
+            // 治疗预估 / 吸收（仅非 0 显示）
+            for key in ["治疗预估", "治疗吸收"] {
+                if let val = member[key] ?? nil, !val.isZero {
+                    parts.append("\(key): \(val.displayText)")
                 }
-                return nil
-            }.joined(separator: "  ")
-            return Row(id: i, unit: "Unit \(i)", summary: summary.isEmpty ? "-" : summary)
+            }
+            // 驱散
+            for key in ["魔法", "诅咒", "疾病", "中毒", "流血"] {
+                if let val = member[key] ?? nil, !val.isZero {
+                    parts.append("\(key): \(val.displayText)")
+                }
+            }
+            // 减益槽
+            for key in member.keys.sorted() where key.hasPrefix("减益") || key.hasPrefix("playerDebuff") {
+                if let val = member[key] ?? nil, !val.isZero {
+                    parts.append("\(key): \(val.displayText)")
+                }
+            }
+            // 光环：过滤掉所有多等级别名键与 .exists 键，每个光环只显示一个规范名称
+            let aliasKeys = Set(state.groupFieldAliases.values.flatMap { $0 })
+            var seenAuraNames = Set<String>()
+            var auraEntries: [(label: String, value: String)] = []
+            for key in member.keys.sorted() {
+                guard !aliasKeys.contains(key),
+                      let parsed = SpellFieldKey.parseAuraMember(key),
+                      parsed.metric != SpellFieldKey.auraExists,
+                      let val = member[key] ?? nil,
+                      !val.isZero else { continue }
+                let label: String
+                if let configuredName = state.groupFieldNames[key], !configuredName.isEmpty {
+                    label = configuredName
+                } else {
+                    let spellName = model.iconCatalog.spellName(parsed.spellId) ?? String(parsed.spellId)
+                    label = parsed.metric == SpellFieldKey.auraApplications
+                        ? "\(spellName) \(String(localized: "层数"))"
+                        : spellName
+                }
+                if seenAuraNames.insert(label).inserted {
+                    auraEntries.append((label, val.displayText))
+                }
+            }
+            for entry in auraEntries {
+                parts.append("\(entry.label): \(entry.value)")
+            }
+
+            return Row(
+                id: i,
+                unit: "Unit \(i)",
+                health: healthText,
+                role: roleText,
+                className: classText,
+                extra: parts.isEmpty ? "-" : parts.joined(separator: "  ")
+            )
         }
     }
 }

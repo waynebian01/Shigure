@@ -1,7 +1,6 @@
 local addon, ns = ...
 
 local GetSpellCooldown = C_Spell.GetSpellCooldown
-local IsSpellUsable = C_Spell.IsSpellUsable
 local GetSpellChargeDuration = C_Spell.GetSpellChargeDuration
 local GetSpellCooldownDuration = C_Spell.GetSpellCooldownDuration
 local IsCurrentSpell = C_Spell.IsCurrentSpell
@@ -20,8 +19,6 @@ local spells = {}
 local insertSpellTimer, insertSpellIndex = nil, nil
 
 local ColorValue255 = CreateColor(0, 0, 1, 1)
-local CooldownValue = CreateColor(0, 0, 0, 1)
-local UnusableCooldown = CreateColor(0, 0, 1, 1)
 
 local overrideSpells = {
     [432459] = 1289728, -- 神圣壁垒
@@ -159,12 +156,6 @@ function Yonaguni:UpdateSpellCooldown()
                 local _, _, b = value:GetRGB()
                 ---@diagnostic disable-next-line: undefined-field
                 if cdInfo.isOnGCD then b = 0 end
-                local isUsable, insufficientPower = IsSpellUsable(spellIdentifier)
-                CooldownValue:SetRGBA(0, 0, b, 1)
-                -- 两个返回值都为 false 时标记不可用；能量不足仍保留原冷却。
-                local powerValue = EvaluateColorFromBoolean(insufficientPower, CooldownValue, UnusableCooldown)
-                local usableValue = EvaluateColorFromBoolean(isUsable, CooldownValue, powerValue)
-                _, _, b = usableValue:GetRGB()
                 self:CreateTexture(index, b)
             else
                 self:CreateTexture(index, 1)

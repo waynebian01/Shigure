@@ -13,6 +13,7 @@ local IsMounted = IsMounted
 local GetRuneCount = GetRuneCount
 local GetPowerRegenForPowerType = GetPowerRegenForPowerType
 local isSec = issecretvalue
+local IS_PLAYER_WARRIOR = UnitClassBase("player") == "WARRIOR"
 local pcall = pcall
 local type = type
 local pairs = pairs
@@ -345,7 +346,7 @@ function Yonaguni:UpdatePlayerPower(powerType)
         state.power[powerType] = b
     else
         local power
-        if self.isForever and powerType == "COMBO_POINTS" and GetComboPoints then
+        if self.isForever and not IS_PLAYER_WARRIOR and powerType == "COMBO_POINTS" and GetComboPoints then
             local unit = UnitHasVehicleUI and UnitHasVehicleUI("player") and "vehicle" or "player"
             power = GetComboPoints(unit, "target")
         else

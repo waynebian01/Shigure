@@ -1207,6 +1207,84 @@ struct CurrentQueueEditor: View {
     }
 }
 
+// MARK: - 8b. 技能可用编辑器（IsSpellUsable）
+
+struct UsableSpellsEditor: View {
+    @Bindable var store: ConfigEditorStore
+    @State private var newUsableText = ""
+    @State private var newInsufficientPower = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                TextField("输入技能 ID 或名称（如 7384 或 压制）", text: $newUsableText)
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit(addUsable)
+                Toggle("insufficientPower", isOn: $newInsufficientPower)
+                    .toggleStyle(.checkbox)
+                Button("添加", action: addUsable)
+                    .buttonStyle(.borderedProminent)
+                    .disabled(newUsableText.trimmed().isEmpty)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            Divider()
+
+            if store.spec.usable.isEmpty {
+                ContentUnavailableView(
+                    "暂无技能可用监控",
+                    systemImage: "checkmark.circle",
+                    description: Text("输入技能 ID 或名称，游戏内 IsSpellUsable 可用时为 1；勾选 insufficientPower 时能量不足也视为 1。")
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List {
+                    ForEach(Array(store.spec.usable.enumerated()), id: \.offset) { index, item in
+                        HStack(spacing: 10) {
+                            SpellIconView(spellId: Int64(item.identifier), name: item.identifier)
+                            Text(item.identifier).font(.callout)
+                            Spacer()
+                            Toggle("insufficientPower", isOn: Binding(
+                                get: { store.spec.usable[index].insufficientPower },
+                                set: { store.spec.usable[index].insufficientPower = $0 }
+                            ))
+                            .toggleStyle(.checkbox)
+                            Button(role: .destructive) {
+                                store.spec.usable.remove(at: index)
+                            } label: {
+                                Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                            }
+                            .buttonStyle(.borderless)
+                        }
+                        .padding(.vertical, 2)
+                    }
+                }
+                .listStyle(.inset(alternatesRowBackgrounds: true))
+            }
+
+            Divider()
+            HStack {
+                Text("共 \(store.spec.usable.count) 项 · 可用为 1，否则为 0")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+        }
+    }
+
+    private func addUsable() {
+        let v = newUsableText.trimmed()
+        guard !v.isEmpty else { return }
+        if !store.spec.usable.contains(where: { $0.identifier == v }) {
+            store.spec.usable.append(UsableSpellLayout.Entry(identifier: v, insufficientPower: newInsufficientPower))
+        }
+        newUsableText = ""
+        newInsufficientPower = false
+    }
+}
+
 // MARK: - 9. 首领时间轴编辑器（正式服专用独立视图）
 
 struct TimelineEditor: View {

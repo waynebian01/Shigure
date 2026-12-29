@@ -164,6 +164,10 @@ public struct ConditionFieldCatalog: Sendable {
                 add(ConditionField(name: key, displayName: key, type: .bool, category: .state, classification: CurrentSpellLayout.category))
                 continue
             }
+            if key.hasPrefix(UsableSpellLayout.prefix) {
+                add(ConditionField(name: key, displayName: key, type: .bool, category: .state, classification: UsableSpellLayout.category))
+                continue
+            }
             add(ConditionField(name: key, displayName: key, type: Self.readType(field), category: .state, classification: classification, itemId: itemId))
         }
 

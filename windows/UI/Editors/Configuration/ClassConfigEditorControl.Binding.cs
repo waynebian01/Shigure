@@ -18,6 +18,7 @@ public sealed partial class ClassConfigEditorControl
             FillTalentsGrid();
             FillOverridesGrid();
             FillCurrentGrid();
+            FillUsableGrid();
             FillTimelineEditors();
             FillItemsGrid();
             FillEquippedItemsGrid();
@@ -510,6 +511,45 @@ public sealed partial class ClassConfigEditorControl
         {
             _statusLabel.Text = ex.Message;
             UiContentDialog.Show(ex.Message, "技能列队", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return false;
+        }
+    }
+
+    private void FillUsableGrid()
+    {
+        _usableGrid.Rows.Clear();
+        if (_currentSpec is null) return;
+        foreach (var entry in UsableSpellLayout.Validate(_currentSpec.Usable))
+        {
+            UiEditorHelpers.AddRowByColumnNames(
+                _usableGrid,
+                ("Identifier", entry.Identifier),
+                ("InsufficientPower", entry.InsufficientPower),
+                ("Delete", "×"));
+        }
+    }
+
+    private bool TryCommitUsable()
+    {
+        if (_currentSpec is null || _currentDocument?.IsModernFormat != true) return true;
+        _usableGrid.EndEdit();
+        try
+        {
+            var values = _usableGrid.Rows.Cast<DataGridViewRow>()
+                .Where(row => !row.IsNewRow)
+                .Select(row => new UsableSpellLayout.Entry(
+                    row.Cells["Identifier"].Value?.ToString()?.Trim() ?? "",
+                    row.Cells["InsufficientPower"].Value is true))
+                .Where(entry => entry.Identifier.Length > 0);
+            var entries = UsableSpellLayout.Validate(values);
+            _currentSpec.Usable.Clear();
+            _currentSpec.Usable.AddRange(entries);
+            return true;
+        }
+        catch (InvalidDataException ex)
+        {
+            _statusLabel.Text = ex.Message;
+            UiContentDialog.Show(ex.Message, "技能可用", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
     }

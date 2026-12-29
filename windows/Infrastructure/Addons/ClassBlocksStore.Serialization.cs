@@ -294,6 +294,7 @@ internal static partial class ClassBlocksStore
         ValidateTalents(spec.Talents);
         OverrideSpellLayout.Validate(spec.Overrides);
         CurrentSpellLayout.Validate(spec.Current);
+        UsableSpellLayout.Validate(spec.Usable);
 
         // states（Lua 端使用英文键布尔表，列出所有可用字段）
         sb.Append(indent).AppendLine("states = {");
@@ -425,6 +426,19 @@ internal static partial class ClassBlocksStore
             sb.Append(indent).AppendLine("current = {");
             foreach (var entry in CurrentSpellLayout.Validate(spec.Current))
                 sb.Append(indent).Append("    [").Append(CurrentSpellLayout.IsId(entry) ? entry : "\"" + Escape(entry) + "\"").AppendLine("] = true,");
+            sb.Append(indent).AppendLine("},");
+        }
+
+        if (spec.Usable.Count > 0)
+        {
+            sb.Append(indent).AppendLine("usable = {");
+            foreach (var entry in UsableSpellLayout.Validate(spec.Usable))
+            {
+                sb.Append(indent).Append("    [")
+                    .Append(UsableSpellLayout.IsId(entry.Identifier) ? entry.Identifier : "\"" + Escape(entry.Identifier) + "\"")
+                    .Append(entry.InsufficientPower ? "] = { insufficientPower = true }," : "] = true,")
+                    .AppendLine();
+            }
             sb.Append(indent).AppendLine("},");
         }
 

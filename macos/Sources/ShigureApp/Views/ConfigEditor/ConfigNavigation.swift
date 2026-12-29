@@ -16,6 +16,7 @@ enum ConfigTreeNodeId: Hashable {
     case talents
     case overrides
     case currentQueue
+    case usableSpells
     case timeline
     case group
     case nameplates
@@ -59,6 +60,7 @@ enum ConfigTreeNodeId: Hashable {
         case .talents: return [String(localized: "天赋")]
         case .overrides: return [String(localized: "替换技")]
         case .currentQueue: return [String(localized: "技能列队")]
+        case .usableSpells: return [String(localized: "技能可用")]
         case .timeline: return [String(localized: "时间轴")]
         case .group: return [String(localized: "队伍")]
         case .nameplates: return [String(localized: "姓名板")]
@@ -331,6 +333,7 @@ struct ConfigTreeSidebar: View {
                 treeLeafRow(title: String(localized: "天赋"), svgIcon: "Talents", node: .talents, badge: talentsBadge)
                 treeLeafRow(title: String(localized: "替换技"), svgIcon: "Macros", node: .overrides, badge: countBadge(configStore.spec.overrides.count))
                 treeLeafRow(title: String(localized: "技能列队"), svgIcon: "CommonFields", node: .currentQueue, badge: countBadge(configStore.spec.current.count))
+                treeLeafRow(title: String(localized: "技能可用"), svgIcon: "Macros", node: .usableSpells, badge: countBadge(configStore.spec.usable.count))
                 if !configStore.isForever {
                     treeLeafRow(
                         title: String(localized: "时间轴"),

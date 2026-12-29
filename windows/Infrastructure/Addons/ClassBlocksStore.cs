@@ -177,6 +177,8 @@ internal static partial class ClassBlocksStore
             || spec.GetTable("spells") is not null
             || spec.GetTable("talents") is not null
             || spec.GetTable("override") is not null
+            || spec.GetTable("current") is not null
+            || spec.GetTable("usable") is not null
             || spec.GetBool("timeline") is not null
             || spec.GetTable("items") is not null
             || spec.GetTable("equippedItems") is not null
@@ -344,6 +346,7 @@ internal static partial class ClassBlocksStore
 
         result.Overrides.AddRange(OverrideSpellLayout.Read(spec.GetTable("override")));
         result.Current.AddRange(CurrentSpellLayout.ReadSpec(spec));
+        result.Usable.AddRange(UsableSpellLayout.ReadSpec(spec));
         result.Timeline = spec.GetBool("timeline");
 
         if (spec.GetTable("items") is { } items)

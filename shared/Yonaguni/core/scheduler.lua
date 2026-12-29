@@ -234,6 +234,7 @@ function Yonaguni:OnUpdate(elapsed)
         RunUpdateSafely(self, "RefreshTalents")
         RunUpdateSafely(self, "RefreshOverrideSpells")
         RunUpdateSafely(self, "RefreshCurrentSpells")
+        RunUpdateSafely(self, "RefreshUsableSpells")
         RunUpdateSafely(self, "RefreshCreatureTypePixel")
         if not needs or needs.playerLevel then
             RunUpdateSafely(self, "UpdateStateBlock", "状态", "等级")

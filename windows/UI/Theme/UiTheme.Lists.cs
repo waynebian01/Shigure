@@ -259,6 +259,7 @@ internal static partial class UiTheme
                 or ClassStateCatalog.CategoryBoss4
                 or ClassStateCatalog.CategoryBoss5 => CategoryBoss,
             "列队技能" or CurrentSpellLayout.Category => Info,
+            UsableSpellLayout.Category => Success,
             OverrideSpellLayout.Category => Warning,
             _ => Muted
         };

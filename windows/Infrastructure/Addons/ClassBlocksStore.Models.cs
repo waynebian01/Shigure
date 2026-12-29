@@ -80,6 +80,7 @@ internal static partial class ClassBlocksStore
         public List<TalentEntry> Talents { get; } = new();
         public List<OverrideEntry> Overrides { get; } = new();
         public List<string> Current { get; } = new();
+        public List<UsableSpellLayout.Entry> Usable { get; } = new();
         public bool? Timeline { get; set; }
         public GroupBlocks? Group { get; set; }
         public NameplateBlocks? Nameplates { get; set; } = new();

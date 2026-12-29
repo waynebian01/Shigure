@@ -226,6 +226,7 @@ struct StatusPage: View {
             && !EncounterTimelineStateLayout.isField(key)
             && !key.hasPrefix(OverrideSpellLayout.prefix)
             && !key.hasPrefix(CurrentSpellLayout.prefix)
+            && !key.hasPrefix(UsableSpellLayout.prefix)
             && !EquippedItemLayout.isField(key)
             && !TotemLayout.isField(key)
             && !PlayerStatLayout.isField(key)
@@ -389,9 +390,17 @@ struct SkillsLivePage: View {
                 let name = sid > 0 ? (model.iconCatalog.spellName(sid) ?? raw) : raw
                 return StatusRow(id: key, category: "技能列队", unit: "", name: name, spellId: sid > 0 ? raw : "", type: "", value: (state.values[key] ?? nil)?.displayText ?? "-", iconId: sid, isItem: false)
             }
+            let usableRows: [StatusRow] = state.valueOrder.compactMap { key in
+                guard key.hasPrefix(UsableSpellLayout.prefix) else { return nil }
+                let raw = String(key.dropFirst(UsableSpellLayout.prefix.count))
+                let sid = Int64(raw) ?? 0
+                let name = sid > 0 ? (model.iconCatalog.spellName(sid) ?? raw) : raw
+                return StatusRow(id: key, category: "技能可用", unit: "", name: name, spellId: sid > 0 ? raw : "", type: "", value: (state.values[key] ?? nil)?.displayText ?? "-", iconId: sid, isItem: false)
+            }
             List {
                 StatusSection(title: "替换技", rows: overrideRows, columns: [.name, .spellId, .value])
                 StatusSection(title: "技能列队（IsCurrentSpell）", rows: currentRows, columns: [.name, .spellId, .value])
+                StatusSection(title: "技能可用（IsSpellUsable）", rows: usableRows, columns: [.name, .spellId, .value])
             }
             .listStyle(.inset(alternatesRowBackgrounds: true))
         } else {

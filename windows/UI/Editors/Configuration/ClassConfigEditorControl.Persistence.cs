@@ -756,7 +756,7 @@ public sealed partial class ClassConfigEditorControl
             _equippedItemsGrid.EndEdit();
             _totemsGrid.EndEdit();
             _statsGrid.EndEdit();
-            if (!TryCommitTalents() || !TryCommitOverrides() || !TryCommitCurrent()) return;
+            if (!TryCommitTalents() || !TryCommitOverrides() || !TryCommitCurrent() || !TryCommitUsable()) return;
             if (!TryValidateSpellsList(out var validationError))
             {
                 UiContentDialog.Show(validationError, "技能列表", MessageBoxButtons.OK, MessageBoxIcon.Warning);

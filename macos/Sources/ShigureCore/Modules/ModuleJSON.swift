@@ -549,6 +549,10 @@ public enum ModuleJSON {
                                           targetIds: targets)
         }
         spec.current = (s.array("Current") ?? []).compactMap { JSONHelpers.getString($0) }
+        spec.usable = (s.array("Usable") ?? []).compactMap { node -> UsableSpellLayout.Entry? in
+            guard case .object(let u) = node, let id = JSONHelpers.getString(u["Identifier"]), !id.isEmpty else { return nil }
+            return UsableSpellLayout.Entry(identifier: id, insufficientPower: u["InsufficientPower"]?.boolValue ?? false)
+        }
         if let g = s.object("Group") {
             let state = (g.array("State") ?? []).compactMap { JSONHelpers.getString($0) }
             let auras = (g.array("Auras") ?? []).compactMap { node -> ModuleGroupAuraSnapshot? in
@@ -713,6 +717,14 @@ public enum ModuleJSON {
             return .object(oo)
         })
         o["Current"] = .array(s.current.map { .string($0) })
+        if !s.usable.isEmpty {
+            o["Usable"] = .array(s.usable.map { entry in
+                var uo = JSONObject()
+                uo["Identifier"] = .string(entry.identifier)
+                uo["InsufficientPower"] = .bool(entry.insufficientPower)
+                return .object(uo)
+            })
+        }
         if let g = s.group {
             var go = JSONObject()
             go["State"] = .array(g.state.map { .string($0) })

@@ -237,6 +237,10 @@ public final class ModuleDependencyService: Sendable {
         for cur in snap.current where !local.current.contains(cur) {
             local.current.append(cur); added += 1
         }
+        // Usable spells
+        for entry in snap.usable where !local.usable.contains(where: { $0.identifier == entry.identifier }) {
+            local.usable.append(entry); added += 1
+        }
         // Timeline
         if local.timeline == nil, let tl = snap.timeline { local.timeline = tl; updated += 1 }
         // Items
@@ -417,6 +421,7 @@ public final class ModuleDependencyService: Sendable {
         s.talents = spec.talents.map { ModuleTalentSnapshot(spellId: $0.spellId, name: $0.name) }
         s.overrides = spec.overrides.map { ModuleOverrideSnapshot(name: $0.name, originalId: $0.originalId, targetIds: $0.targetIds) }
         s.current = spec.current
+        s.usable = spec.usable
         if let g = spec.group {
             s.group = ModuleGroupSnapshot(
                 state: g.state,

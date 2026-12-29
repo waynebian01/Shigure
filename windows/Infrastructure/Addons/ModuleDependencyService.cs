@@ -269,6 +269,11 @@ internal sealed partial class ModuleDependencyService
             TargetIds = (long?[])entry.TargetIds.Clone()
         }).ToList(),
         Current = new List<string>(spec.Current),
+        Usable = spec.Usable.Select(entry => new ModuleUsableSpellSnapshot
+        {
+            Identifier = entry.Identifier,
+            InsufficientPower = entry.InsufficientPower
+        }).ToList(),
         Group = spec.Group is null ? null : new ModuleGroupSnapshot
         {
             State = new List<string>(spec.Group.State),

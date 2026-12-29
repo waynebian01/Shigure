@@ -56,6 +56,7 @@ public sealed partial class ClassConfigEditorControl : UserControl
     private Label _traitsCaptionLabel = null!;
     private readonly DataGridView _overridesGrid = new UiThemedDataGridView();
     private readonly DataGridView _currentGrid = new UiThemedDataGridView();
+    private readonly DataGridView _usableGrid = new UiThemedDataGridView();
     private readonly UiToggleSwitch _timelineEnabledBox = new();
     private readonly Label _timelineHint = new();
     private readonly TextBox _spellsSearchBox = new UiThemedTextBox();
@@ -672,11 +673,12 @@ public sealed partial class ClassConfigEditorControl : UserControl
     private const int PageTalents = 7;
     private const int PageOverrides = 8;
     private const int PageCurrentQueue = 9;
-    private const int PageTimeline = 10;
-    private const int PageGroup = 11;
-    private const int PageNameplates = 12;
-    private const int PageSpellsList = 13;
-    private const int PageItemsList = 14;
+    private const int PageUsableSpells = 10;
+    private const int PageTimeline = 11;
+    private const int PageGroup = 12;
+    private const int PageNameplates = 13;
+    private const int PageSpellsList = 14;
+    private const int PageItemsList = 15;
 
     private static IReadOnlyList<ConfigTreeNode> BuildConfigTreeNodes()
     {
@@ -706,6 +708,7 @@ public sealed partial class ClassConfigEditorControl : UserControl
             new ConfigTreeNode($"page:{PageTalents}", "天赋", tooltip: "天赋像素监控"),
             new ConfigTreeNode($"page:{PageOverrides}", "替换技", tooltip: "技能替换映射"),
             new ConfigTreeNode($"page:{PageCurrentQueue}", "技能列队", tooltip: "技能列队状态监控"),
+            new ConfigTreeNode($"page:{PageUsableSpells}", "技能可用", tooltip: "技能可用状态监控（IsSpellUsable）"),
             new ConfigTreeNode($"page:{PageTimeline}", "时间轴", tooltip: "正式服时间轴开关"),
             new ConfigTreeNode($"page:{PageGroup}", "队伍", tooltip: "队伍状态与光环监控"),
             new ConfigTreeNode($"page:{PageNameplates}", "姓名板", tooltip: "姓名板状态与光环监控"),
@@ -753,6 +756,7 @@ public sealed partial class ClassConfigEditorControl : UserControl
             WrapInDarkSectionCard(BuildTalentsPage()),
             WrapInDarkSectionCard(BuildOverridesPage()),
             WrapInDarkSectionCard(BuildCurrentQueuePage()),
+            WrapInDarkSectionCard(BuildUsableSpellsPage()),
             WrapInDarkSectionCard(BuildTimelinePage()),
             WrapInDarkSectionCard(BuildGroupPage()),
             WrapInDarkSectionCard(BuildNameplatesPage()),
@@ -816,6 +820,9 @@ public sealed partial class ClassConfigEditorControl : UserControl
                 break;
             case PageCurrentQueue:
                 _currentGrid.EndEdit();
+                break;
+            case PageUsableSpells:
+                _usableGrid.EndEdit();
                 break;
             case PageGroup:
                 _groupAurasGrid.EndEdit();
@@ -943,6 +950,7 @@ public sealed partial class ClassConfigEditorControl : UserControl
                 PageTalents => "天赋",
                 PageOverrides => "替换技",
                 PageCurrentQueue => "技能列队",
+                PageUsableSpells => "技能可用",
                 PageTimeline => "时间轴",
                 PageGroup => "队伍",
                 PageNameplates => "姓名板",
@@ -1114,6 +1122,14 @@ public sealed partial class ClassConfigEditorControl : UserControl
             if (currentQueueCount > 0)
             {
                 badges[$"page:{PageCurrentQueue}"] = (currentQueueCount.ToString(CultureInfo.InvariantCulture), false);
+            }
+
+            var usableSpellsCount = _editorTabIndex == PageUsableSpells
+                ? CountNonEmptyGridRows(_usableGrid, "Identifier")
+                : spec.Usable.Count;
+            if (usableSpellsCount > 0)
+            {
+                badges[$"page:{PageUsableSpells}"] = (usableSpellsCount.ToString(CultureInfo.InvariantCulture), false);
             }
 
             if (!IsForever && (_editorTabIndex == PageTimeline ? _timelineEnabledBox.Checked : spec.Timeline == true))
@@ -1585,7 +1601,7 @@ public sealed partial class ClassConfigEditorControl : UserControl
 
         if (_dirty && _currentSpecId is not null && _currentSpecId != spec.Id)
         {
-            if (!TryCommitTalents() || !TryCommitOverrides() || !TryCommitCurrent())
+            if (!TryCommitTalents() || !TryCommitOverrides() || !TryCommitCurrent() || !TryCommitUsable())
             {
                 _suppressUi = true;
                 try { SelectClassInList(_currentClassId); }
@@ -1675,6 +1691,7 @@ public sealed partial class ClassConfigEditorControl : UserControl
         }
         _overridesGrid.Rows.Clear();
         _currentGrid.Rows.Clear();
+        _usableGrid.Rows.Clear();
         _spellsSearchBox.Clear();
         _itemsGrid.Rows.Clear();
         _itemsSearchBox.Clear();

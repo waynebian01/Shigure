@@ -29,6 +29,7 @@ internal static partial class YonaguniConfigConverter
         CompileTalents(spec, result, ref index, label);
         CompileOverrides(spec, result, ref index);
         CompileCurrentSpells(spec, result, ref index, label);
+        CompileUsableSpells(spec, result, ref index, label);
         CompileEncounterTimeline(spec, result, ref index, supportsEncounterTimeline);
         CompileItems(spec, result, ref index, warnings, label);
         CompileEquippedItems(spec, result, ref index);
@@ -377,6 +378,16 @@ internal static partial class YonaguniConfigConverter
             var key = CurrentSpellLayout.Prefix + identifier;
             if (result.ContainsKey(key)) throw new InvalidDataException($"{label}: 技能列队字段“{key}”与已有状态重复。");
             result[key] = Field(index++, "bool", CurrentSpellLayout.Category);
+        }
+    }
+
+    private static void CompileUsableSpells(TableValue spec, JsonObject result, ref int index, string label)
+    {
+        foreach (var entry in UsableSpellLayout.ReadSpec(spec))
+        {
+            var key = UsableSpellLayout.Prefix + entry.Identifier;
+            if (result.ContainsKey(key)) throw new InvalidDataException($"{label}: 技能可用字段“{key}”与已有状态重复。");
+            result[key] = Field(index++, "bool", UsableSpellLayout.Category);
         }
     }
 

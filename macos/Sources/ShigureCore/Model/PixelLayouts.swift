@@ -200,8 +200,8 @@ public enum GroupStateLayout {
 
     public static let healthFields = ["health", "healthMax", "incomingHeals", "healAbsorbs"]
     public static let legacyPlayerDebuffFields = ["playerDebuff1", "playerDebuff2", "playerDebuff3"]
-    public static let supportedFields: [String] = healthFields + ["role"] + GroupDispelCatalog.entries.map(\.configName) + ["class"]
-    public static let legacyFields: [String] = healthFields + ["role", "dispel", "class"] + GroupDispelCatalog.entries.map(\.configName)
+    public static let supportedFields: [String] = healthFields + ["role"] + GroupDispelCatalog.entries.map(\.configName) + ["class", "assistable"]
+    public static let legacyFields: [String] = healthFields + ["role", "dispel", "class"] + GroupDispelCatalog.entries.map(\.configName) + ["assistable"]
     public static let requiredFields: [String] = healthFields + ["role"]
 
     public static func isHealthRowField(_ field: String) -> Bool {
@@ -236,9 +236,14 @@ public enum GroupStateLayout {
         case "role": return "职责"
         case "dispel": return "驱散"
         case "class": return "职业"
+        case "assistable": return "可协助"
         default:
             return GroupDispelCatalog.entries.first { $0.configName == field }?.fieldName ?? field
         }
+    }
+
+    public static func fieldType(_ field: String) -> String {
+        field == "assistable" ? "bool" : "int"
     }
 
     public static func debuffSlotLabel(rank: Int) -> String { "减益\(rank)" }

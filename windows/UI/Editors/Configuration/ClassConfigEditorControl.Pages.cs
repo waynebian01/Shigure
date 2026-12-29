@@ -1405,7 +1405,7 @@ public sealed partial class ClassConfigEditorControl
                 UpdateGroupEditorsEnabled();
             }
         };
-        foreach (var box in new[] { _groupHasHealthBox, _groupHasRoleBox, _groupHasClassBox }.Concat(_groupDispelBoxes.Values))
+        foreach (var box in new[] { _groupHasHealthBox, _groupHasRoleBox, _groupHasClassBox, _groupHasAssistableBox }.Concat(_groupDispelBoxes.Values))
         {
             box.Text = "启用";
             UiTheme.StyleCheckBox(box, UiTheme.SurfaceRaised);
@@ -1430,6 +1430,11 @@ public sealed partial class ClassConfigEditorControl
         foreach (var entry in GroupDispelCatalog.Entries)
             groupCards.Add(CreateGroupCard(entry.Name, _groupDispelBoxes[entry.ConfigName], 120));
         groupCards.Add(CreateGroupCard("职业", _groupHasClassBox));
+        const string groupAssistableHint = "队友可协助状态（UnitCanAssist）；队友不在视野（inSight = false）时也为 false。";
+        _toolTip.SetToolTip(_groupHasAssistableBox, groupAssistableHint);
+        var assistableCard = CreateGroupCard("可协助", _groupHasAssistableBox);
+        _toolTip.SetToolTip(assistableCard, groupAssistableHint);
+        groupCards.Add(assistableCard);
         foreach (var card in groupCards)
         {
             fields.Controls.Add(card);

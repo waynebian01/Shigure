@@ -863,7 +863,7 @@ public enum YonaguniConfigConverter {
                 continue
             }
             fieldCount += 1
-            groupJson[GroupStateLayout.displayName(f)] = .object(field(step: fieldCount, type: "int"))
+            groupJson[GroupStateLayout.displayName(f)] = .object(field(step: fieldCount, type: GroupStateLayout.fieldType(f)))
         }
         if !healthRowFields.isEmpty {
             var hr = JSONObject()

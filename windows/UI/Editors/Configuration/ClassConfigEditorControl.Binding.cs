@@ -821,6 +821,7 @@ public sealed partial class ClassConfigEditorControl
             foreach (var (field, box) in _groupDispelBoxes)
                 box.Checked = group.State.Contains(field);
             _groupHasClassBox.Checked = group.State.Contains("class");
+            _groupHasAssistableBox.Checked = group.State.Contains("assistable");
             for (var i = 0; i < _groupDebuffBoxes.Length; i++)
             {
                 var slot = group.Debuffs.GetValueOrDefault(i + 1);
@@ -851,6 +852,7 @@ public sealed partial class ClassConfigEditorControl
             _groupHasRoleBox.Checked = false;
             foreach (var box in _groupDispelBoxes.Values) box.Checked = false;
             _groupHasClassBox.Checked = false;
+            _groupHasAssistableBox.Checked = false;
             foreach (var (remaining, total, icon, player) in _groupDebuffBoxes)
             {
                 remaining.Checked = false;
@@ -872,6 +874,7 @@ public sealed partial class ClassConfigEditorControl
         _groupHasRoleBox.Enabled = false;
         foreach (var box in _groupDispelBoxes.Values) box.Enabled = enabled;
         _groupHasClassBox.Enabled = enabled;
+        _groupHasAssistableBox.Enabled = enabled;
         foreach (var (remaining, total, icon, player) in _groupDebuffBoxes)
         {
             remaining.Enabled = enabled;
@@ -892,7 +895,9 @@ public sealed partial class ClassConfigEditorControl
             return;
         }
         var fields = (_groupHasRoleBox.Checked ? 1 : 0)
-            + _groupDispelBoxes.Values.Count(box => box.Checked) + (_groupHasClassBox.Checked ? 1 : 0);
+            + _groupDispelBoxes.Values.Count(box => box.Checked)
+            + (_groupHasClassBox.Checked ? 1 : 0)
+            + (_groupHasAssistableBox.Checked ? 1 : 0);
         foreach (var (remaining, total, icon, _) in _groupDebuffBoxes)
         {
             if (remaining.Checked) fields++;

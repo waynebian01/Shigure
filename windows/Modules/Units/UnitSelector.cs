@@ -394,6 +394,7 @@ public static class UnitSelector
                     or CountConditionFieldKind.HealingAbsorb
                     or CountConditionFieldKind.Role
                     or CountConditionFieldKind.Class
+                    or CountConditionFieldKind.Assistable
                     or CountConditionFieldKind.Aura
                     || GroupDispelCatalog.Find(condition.Field) is not null;
             if (condition.ValueKind == CountConditionValueKind.Constant
@@ -418,6 +419,7 @@ public static class UnitSelector
                         or CountConditionComparisonKind.NotIn)
                 || (condition.Field is CountConditionFieldKind.Role
                         or CountConditionFieldKind.Class
+                        or CountConditionFieldKind.Assistable
                         or CountConditionFieldKind.ImprovedGarrote
                         or CountConditionFieldKind.Combat)
                     && condition.Comparison is not (CountConditionComparisonKind.Equal
@@ -425,6 +427,7 @@ public static class UnitSelector
                 || condition.ValueKind == CountConditionValueKind.StateField
                     && (condition.Field is CountConditionFieldKind.Role
                             or CountConditionFieldKind.Class
+                            or CountConditionFieldKind.Assistable
                             or CountConditionFieldKind.ImprovedGarrote
                             or CountConditionFieldKind.Combat
                         || string.IsNullOrWhiteSpace(condition.ValueField)))
@@ -582,6 +585,23 @@ public static class UnitSelector
         {
             value = GetField(data, "战斗") is bool inCombat && inCombat ? 1 : 0;
             return true;
+        }
+
+        if (condition.Field == CountConditionFieldKind.Assistable)
+        {
+            var rawAssistable = GetField(data, "可协助");
+            if (rawAssistable is bool canAssist)
+            {
+                value = canAssist ? 1 : 0;
+                return true;
+            }
+            if (TryNumber(rawAssistable, out var numericAssist))
+            {
+                value = numericAssist != 0 ? 1 : 0;
+                return true;
+            }
+            value = 0;
+            return false;
         }
 
         var field = condition.Field switch

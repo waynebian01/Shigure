@@ -215,7 +215,7 @@ public enum UnitSelector {
         }
 
         guard let leftVal = readFieldValue(cond, from: member) else { return false }
-        if cond.field == .combat {
+        if cond.field == .combat || cond.field == .assistable {
             let lhsBool = leftVal.boolValue ?? (leftVal.doubleValue.map { $0 != 0 } ?? false)
             let rhsBool = abs(rhs) > 1e-9
             return cond.comparison == .notEqual ? (lhsBool != rhsBool) : (lhsBool == rhsBool)
@@ -232,6 +232,7 @@ public enum UnitSelector {
         case .range: return member["距离"] ?? nil
         case .combat: return member["战斗"] ?? nil
         case .wowClass: return member["职业"] ?? nil
+        case .assistable: return member["可协助"] ?? nil
         case .improvedGarrote: return member[NameplateStateLayout.improvedGarroteField] ?? nil
         case .threat: return member[NameplateStateLayout.threatField] ?? nil
         case .castSpell: return member[NameplateStateLayout.castSpellField] ?? nil

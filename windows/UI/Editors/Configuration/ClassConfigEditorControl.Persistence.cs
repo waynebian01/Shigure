@@ -627,7 +627,8 @@ public sealed partial class ClassConfigEditorControl
             ["incomingHeals"] = true,
             ["healAbsorbs"] = true,
             ["role"] = true,
-            ["class"] = _groupHasClassBox.Checked
+            ["class"] = _groupHasClassBox.Checked,
+            ["assistable"] = _groupHasAssistableBox.Checked
         };
         foreach (var (field, box) in _groupDispelBoxes) enabledFields[field] = box.Checked;
         // 保留配置中的 state 顺序；新启用的字段追加到末尾。

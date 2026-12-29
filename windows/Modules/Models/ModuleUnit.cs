@@ -111,6 +111,7 @@ public enum CountConditionFieldKind
     DispelPoison = 15,
     DispelBleed = 16,
     Target = 17,
+    Assistable = 18,
 }
 
 /// <summary>数量筛选的比较方式。</summary>

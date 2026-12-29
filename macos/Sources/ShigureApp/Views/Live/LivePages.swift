@@ -607,6 +607,7 @@ struct PartyPage: View {
         let health: String
         let role: String
         let className: String
+        let assistable: String
         let extra: String
     }
 
@@ -616,13 +617,14 @@ struct PartyPage: View {
             TableColumn("生命值", value: \.health).width(min: 110, ideal: 150, max: 200)
             TableColumn("职责", value: \.role).width(min: 52, ideal: 68, max: 96)
             TableColumn("职业", value: \.className).width(min: 56, ideal: 76, max: 110)
+            TableColumn("可协助", value: \.assistable).width(min: 48, ideal: 56, max: 80)
             TableColumn("驱散 / 减益 / 光环", value: \.extra)
         }
     }
 
     private var rows: [Row] {
         guard let state = model.snapshot.state else {
-            return [Row(id: 0, unit: String(localized: "队伍"), health: "-", role: "-", className: "-", extra: String(localized: "无队伍数据"))]
+            return [Row(id: 0, unit: String(localized: "队伍"), health: "-", role: "-", className: "-", assistable: "-", extra: String(localized: "无队伍数据"))]
         }
         let count = max(
             state.getInt("队伍人数"),
@@ -631,11 +633,11 @@ struct PartyPage: View {
             }.max() ?? 0
         )
         guard count > 0 else {
-            return [Row(id: 0, unit: String(localized: "队伍"), health: "-", role: "-", className: "-", extra: String(localized: "无队伍数据"))]
+            return [Row(id: 0, unit: String(localized: "队伍"), health: "-", role: "-", className: "-", assistable: "-", extra: String(localized: "无队伍数据"))]
         }
         return (1...min(count, GroupStateLayout.slotCount)).map { i in
             guard let member = state.group[String(i)] else {
-                return Row(id: i, unit: "Unit \(i)", health: "-", role: "-", className: "-", extra: "-")
+                return Row(id: i, unit: "Unit \(i)", health: "-", role: "-", className: "-", assistable: "-", extra: "-")
             }
             let hpPct = (member["生命值"] ?? nil)?.displayText ?? "-"
             let hpCur = (member["当前生命值"] ?? nil)?.displayText
@@ -659,6 +661,13 @@ struct PartyPage: View {
 
             let classVal = (member["职业"] ?? nil)?.intValue
             let classText = (classVal.flatMap { $0 > 0 ? ClassNames.className($0) : nil }) ?? (classVal.map { $0 > 0 ? String($0) : "-" } ?? "-")
+
+            let assistableText: String
+            if let assistVal = member["可协助"] ?? nil {
+                assistableText = (assistVal.boolValue ?? (assistVal.intValue.map { $0 != 0 } ?? false)) ? "是" : "否"
+            } else {
+                assistableText = "-"
+            }
 
             var parts: [String] = []
             // 治疗预估 / 吸收（仅非 0 显示）
@@ -712,6 +721,7 @@ struct PartyPage: View {
                 health: healthText,
                 role: roleText,
                 className: classText,
+                assistable: assistableText,
                 extra: parts.isEmpty ? "-" : parts.joined(separator: "  ")
             )
         }

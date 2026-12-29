@@ -148,6 +148,7 @@ public enum ModuleJSON {
             case "DispelPoison": return .dispelPoison
             case "DispelBleed": return .dispelBleed
             case "Target": return .target
+            case "Assistable": return .assistable
             default: break
             }
         }

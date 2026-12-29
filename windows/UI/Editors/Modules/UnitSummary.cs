@@ -109,6 +109,7 @@ internal static class UnitSummary
             CountConditionFieldKind.HealingAbsorb => "治疗吸收",
             CountConditionFieldKind.Role => "职责",
             CountConditionFieldKind.Class => "职业",
+            CountConditionFieldKind.Assistable => "可协助",
             CountConditionFieldKind.Range => "距离",
             CountConditionFieldKind.Combat => "战斗",
             CountConditionFieldKind.ImprovedGarrote => "强化锁喉",
@@ -141,6 +142,7 @@ internal static class UnitSummary
             CountConditionFieldKind.Class => ClassNames.GetClassAndSpecName((int)condition.Value, null).ClassName
                 ?? condition.Value.ToString(),
             CountConditionFieldKind.Combat => condition.Value == 0 ? "不在战斗中" : "战斗中",
+            CountConditionFieldKind.Assistable => condition.Value == 0 ? "不可协助" : "可协助",
             CountConditionFieldKind.ImprovedGarrote => condition.Value switch
             {
                 0 => "无锁喉 (0)",

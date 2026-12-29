@@ -103,6 +103,7 @@ public sealed partial class ClassConfigEditorControl : UserControl
     private readonly Dictionary<string, CheckBox> _groupDispelBoxes = GroupDispelCatalog.Entries
         .ToDictionary(entry => entry.ConfigName, _ => new CheckBox());
     private readonly CheckBox _groupHasClassBox = new();
+    private readonly CheckBox _groupHasAssistableBox = new();
     private readonly (CheckBox RemainingDuration, CheckBox TotalDuration, CheckBox Icon, CheckBox IsPlayer)[] _groupDebuffBoxes =
         new (CheckBox, CheckBox, CheckBox, CheckBox)[GroupStateLayout.DebuffSlotCount];
     private readonly DataGridView _groupAurasGrid = new UiThemedDataGridView();

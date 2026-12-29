@@ -594,7 +594,7 @@ internal static partial class YonaguniConfigConverter
                 healthRowFields.Add(field);
                 continue;
             }
-            AddGroupOffset(groupJson, ++groupFieldCount, GroupStateLayout.DisplayName(field));
+            AddGroupOffset(groupJson, ++groupFieldCount, GroupStateLayout.DisplayName(field), GroupStateLayout.FieldType(field));
         }
         if (healthRowFields.Count > 0)
         {
@@ -1028,14 +1028,14 @@ internal static partial class YonaguniConfigConverter
             ? "bool" : TimeValueEncoding.StateType(name) ?? "int", classification);
     }
 
-    private static void AddGroupOffset(JsonObject groupJson, double? offset, string name)
+    private static void AddGroupOffset(JsonObject groupJson, double? offset, string name, string type = "int")
     {
         if (offset is null)
         {
             return;
         }
 
-        groupJson[name] = Field((int)offset.Value, "int");
+        groupJson[name] = Field((int)offset.Value, type);
     }
 
     private static JsonObject Field(int step, string type, string? classification = null)

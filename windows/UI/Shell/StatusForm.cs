@@ -601,7 +601,7 @@ public sealed partial class StatusForm : Form
             new UiTheme.ListColumn("值", 64, 2000, FixedWidth: true, RemainingWidthWeight: 1));
 
         // 基础信息列默认紧凑，允许拖动加宽并复用列宽缓存；光环占用剩余空间。
-        _partyList = UiTheme.CreateListView(Font, "status-party-v6",
+        _partyList = UiTheme.CreateListView(Font, "status-party-v7",
             new UiTheme.ListColumn("单位", 48, 2000, FixedWidth: true),
             new UiTheme.ListColumn("生命值", 48, 2000, FixedWidth: true),
             new UiTheme.ListColumn("当前生命值", 68, 2000, FixedWidth: true),
@@ -610,6 +610,7 @@ public sealed partial class StatusForm : Form
             new UiTheme.ListColumn("治疗吸收", 64, 2000, FixedWidth: true),
             new UiTheme.ListColumn("职责", 40, 2000, FixedWidth: true),
             new UiTheme.ListColumn("职业", 64, 2000, FixedWidth: true),
+            new UiTheme.ListColumn("可协助", 52, 2000, FixedWidth: true),
             new UiTheme.ListColumn("魔法", 40, 48),
             new UiTheme.ListColumn("诅咒", 40, 48),
             new UiTheme.ListColumn("疾病", 40, 48),

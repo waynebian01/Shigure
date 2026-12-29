@@ -34,6 +34,7 @@ local CREATURE_TYPE_UNIT_CATEGORIES = {
 local LEGACY_GROUP_STATE_ORDER = {
     "health", "healthMax", "incomingHeals", "healAbsorbs", "role", "dispel", "class",
     "dispelMagic", "dispelCurse", "dispelDisease", "dispelPoison", "dispelBleed",
+    "assistable",
 }
 
 local GROUP_HEALTH_ROW_FIELDS = {
@@ -50,6 +51,7 @@ local GROUP_DISPEL_FIELDS = {
 local GROUP_SUPPORTED_FIELDS = {
     role = true,
     class = true,
+    assistable = true,
     dispelMagic = true,
     dispelCurse = true,
     dispelDisease = true,

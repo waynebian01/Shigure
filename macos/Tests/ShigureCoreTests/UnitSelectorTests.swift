@@ -4,10 +4,15 @@ import Testing
 
 @Suite("动态单位、队友/敌人数量、平均血量与动态队友调整")
 struct UnitSelectorTests {
-    static func stateWithGroup(_ members: [Int: [String: StateValue?]], plates: [Int: [String: StateValue?]] = [:]) -> GameState {
+    static func stateWithGroup(
+        _ members: [Int: [String: StateValue?]],
+        partySize: Int? = nil,
+        plates: [Int: [String: StateValue?]] = [:]
+    ) -> GameState {
         var s = GameState()
+        s.values["队伍人数"] = .int(partySize ?? members.count)
         for i in 1...40 {
-            s.group[String(i)] = members[i] ?? ["生命值": .int(0), "职责": .int(0), "治疗吸收": .int(0), "魔法": .int(0), "auras.17.value": .int(0)]
+            s.group[String(i)] = members[i] ?? ["生命值": .int(0), "职责": .int(0), "可协助": .bool(false), "治疗吸收": .int(0), "魔法": .int(0), "auras.17.value": .int(0)]
         }
         for (slot, plate) in plates {
             s.nameplates[String(slot)] = plate
@@ -15,8 +20,8 @@ struct UnitSelectorTests {
         return s
     }
 
-    static func member(hp: Int, role: Int = 3, magic: Int = 0, absorb: Int = 0, aura17: Int = 0) -> [String: StateValue?] {
-        ["生命值": .int(hp), "职责": .int(role), "魔法": .int(magic), "治疗吸收": .int(absorb), "auras.17.value": .int(aura17)]
+    static func member(hp: Int, role: Int = 3, assistable: Bool = true, magic: Int = 0, absorb: Int = 0, aura17: Int = 0) -> [String: StateValue?] {
+        ["生命值": .int(hp), "职责": .int(role), "可协助": .bool(assistable), "魔法": .int(magic), "治疗吸收": .int(absorb), "auras.17.value": .int(aura17)]
     }
 
     static func enemy(hp: Int, range: Int = 10, combat: Bool = true, threat: Int = 3, castSpell: Int = 0, aura99: Int = 0) -> [String: StateValue?] {
@@ -31,16 +36,16 @@ struct UnitSelectorTests {
         ]
     }
 
-    @Test("动态队友单位：血量最低/最高、筛选条件组、光环与五类驱散")
+    @Test("动态队友单位：不因职责/可协助为 0 跳过，按队伍人数限制槽位，支持筛选条件组、光环与五类驱散")
     func dynamicUnitSelection() {
         let s = Self.stateWithGroup([
-            1: Self.member(hp: 30, role: 0), // 无效职责
+            1: Self.member(hp: 30, role: 0, assistable: false), // 职责和可协助为 0 也不自动跳过
             2: Self.member(hp: 45, role: 3, magic: 4, aura17: 5),
             3: Self.member(hp: 60, role: 1, absorb: 25, aura17: 12),
             4: Self.member(hp: 85, role: 2, magic: 9, aura17: 0)
         ])
 
-        // 血量最低且 < 80
+        // 血量最低且 < 80：不再跳过职责为 0 的 1 号位，且不误选 5..40 空槽位
         let lowUnit = ModuleUnit(
             name: "最低",
             valueName: "最低血",
@@ -51,8 +56,26 @@ struct UnitSelectorTests {
             selectionMode: .lowest
         )
         let slot = UnitSelector.resolve(lowUnit, in: s)
-        #expect(slot == "2")
-        #expect(UnitSelector.resolveValue(lowUnit, slot: slot, in: s) == .int(45))
+        #expect(slot == "1")
+        #expect(UnitSelector.resolveValue(lowUnit, slot: slot, in: s) == .int(30))
+
+        // 由用户自行按职责 != 0 且可协助 == 1 过滤时，选中 2 号位
+        let filteredLowUnit = ModuleUnit(
+            name: "可协助最低",
+            valueName: "可协助最低血",
+            filterGroups: [ModuleCountConditionGroup(mode: .all, conditions: [
+                ModuleCountCondition(field: .role, comparison: .notEqual, value: 0),
+                ModuleCountCondition(field: .assistable, comparison: .equal, value: 1),
+                ModuleCountCondition(field: .health, comparison: .lessThan, value: 80)
+            ])],
+            targetField: .health,
+            selectionMode: .lowest
+        )
+        #expect(UnitSelector.resolve(filteredLowUnit, in: s) == "2")
+
+        // 单人（队伍人数 == 0）包含 1 号位（自己），跳过 2..40 空槽位
+        let solo = Self.stateWithGroup([1: Self.member(hp: 75, role: 0)], partySize: 0)
+        #expect(UnitSelector.resolve(lowUnit, in: solo) == "1")
 
         // 光环 17 剩余最久
         let auraUnit = ModuleUnit(
@@ -83,7 +106,7 @@ struct UnitSelectorTests {
                 1: Self.member(hp: 40, role: 3),
                 2: Self.member(hp: 60, role: 3),
                 3: Self.member(hp: 100, role: 1),
-                4: Self.member(hp: 20, role: 0) // 职责 0 跳过
+                4: Self.member(hp: 20, role: 0, assistable: false) // 职责和可协助为 0 也不跳过
             ],
             plates: [
                 1: Self.enemy(hp: 30, range: 8, combat: true, castSpell: 555),
@@ -98,7 +121,7 @@ struct UnitSelectorTests {
                 ModuleCountCondition(field: .health, comparison: .lessThan, value: 80)
             ])]
         )
-        #expect(UnitSelector.resolve(lowAllies, in: s) == 2)
+        #expect(UnitSelector.resolve(lowAllies, in: s) == 3)
 
         let nearbyCastingEnemies = ModuleEnemyCountField(
             name: "近战施法敌数",
@@ -110,7 +133,7 @@ struct UnitSelectorTests {
         #expect(UnitSelector.resolve(nearbyCastingEnemies, in: s, numberArrays: ["打断表": [555]]) == 1)
 
         let avgAllies = ModuleAverageHealthField(name: "队友均血", target: .allies)
-        #expect(UnitSelector.resolve(avgAllies, in: s) == 67) // (40+60+100)/3 = 66.67 -> 67
+        #expect(UnitSelector.resolve(avgAllies, in: s) == 55) // (40+60+100+20)/4 = 55
 
         let avgNearEnemies = ModuleAverageHealthField(
             name: "近敌均血",

@@ -123,7 +123,7 @@ end
 function Yonaguni:RefreshGroupMemberValidity(unit)
     local obj = self.group[unit]
     if not obj then return end
-    obj.valid = not obj.isDead and obj.canAssist and obj.inSight
+    obj.valid = not obj.isDead and obj.canAssist
     self:RefreshGroupMemberAssistable(unit)
 end
 
@@ -152,7 +152,7 @@ function Yonaguni:RefreshNextGroupMemberState()
     local index = blocks.groups.start + (obj.index - 1) * blocks.groups.num + blocks.groups.role
     obj.isDead = UnitIsDeadOrGhost(unit)
     obj.canAssist = UnitCanAssist("player", unit)
-    obj.valid = not obj.isDead and obj.canAssist and obj.inSight
+    obj.valid = not obj.isDead and obj.canAssist
     if obj.valid then
         local inRange = UnitIsUnit(unit, "player") and true or UnitInRange(unit)
         local trueValue = roleColors[obj.role] or unknownRoleColor

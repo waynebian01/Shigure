@@ -1413,6 +1413,7 @@ public sealed partial class ClassConfigEditorControl
         }
         _groupHasHealthBox.Text = "必选";
         _groupHasRoleBox.Text = "必选";
+        _groupHasAssistableBox.Text = "必选";
         _groupPixelSummary.AutoSize = false;
         _groupPixelSummary.Dock = DockStyle.Fill;
         _groupPixelSummary.ForeColor = UiTheme.Text;
@@ -1420,21 +1421,21 @@ public sealed partial class ClassConfigEditorControl
         _groupPixelSummary.TextAlign = ContentAlignment.MiddleRight;
         _groupPixelSummary.Margin = Padding.Empty;
         _groupPixelSummary.Padding = new Padding(0, 0, 8, 0);
+        const string groupAssistableHint = "队友可协助状态（UnitCanAssist）；队友不在视野（inSight = false）时也为 false。";
+        _toolTip.SetToolTip(_groupHasAssistableBox, groupAssistableHint);
+        var assistableCard = CreateGroupCard("可协助", _groupHasAssistableBox);
+        _toolTip.SetToolTip(assistableCard, groupAssistableHint);
         var groupCards = new List<Control>
         {
             CreateGroupCard("GROUP", _groupEnabledBox),
             CreateGroupCard("生命值(4项)", _groupHasHealthBox),
-            CreateGroupCard("职责", _groupHasRoleBox)
+            CreateGroupCard("职责", _groupHasRoleBox),
+            assistableCard
         };
         // 五种驱散各自占一张卡片，没有共用的“启用驱散”开关。
         foreach (var entry in GroupDispelCatalog.Entries)
             groupCards.Add(CreateGroupCard(entry.Name, _groupDispelBoxes[entry.ConfigName], 120));
         groupCards.Add(CreateGroupCard("职业", _groupHasClassBox));
-        const string groupAssistableHint = "队友可协助状态（UnitCanAssist）；队友不在视野（inSight = false）时也为 false。";
-        _toolTip.SetToolTip(_groupHasAssistableBox, groupAssistableHint);
-        var assistableCard = CreateGroupCard("可协助", _groupHasAssistableBox);
-        _toolTip.SetToolTip(assistableCard, groupAssistableHint);
-        groupCards.Add(assistableCard);
         foreach (var card in groupCards)
         {
             fields.Controls.Add(card);

@@ -3086,6 +3086,10 @@
         "step": 1,
         "type": "int"
       },
+      "可协助": {
+        "step": 2,
+        "type": "bool"
+      },
       "healthRow": {
         "health": true,
         "healthMax": true,
@@ -3093,7 +3097,7 @@
         "healAbsorbs": true,
         "type": "health256ToK"
       },
-      "num": 1
+      "num": 2
     }
   },
   "3": {

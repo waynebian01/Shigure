@@ -2049,6 +2049,10 @@
         "step": 7,
         "type": "int"
       },
+      "可协助": {
+        "step": 8,
+        "type": "bool"
+      },
       "healthRow": {
         "health": true,
         "healthMax": true,
@@ -2057,7 +2061,7 @@
         "type": "health256ToK"
       },
       "auras.194384.value": {
-        "step": 8,
+        "step": 9,
         "type": "int",
         "displayName": "救赎",
         "spellId": 194384,
@@ -2068,7 +2072,7 @@
         ]
       },
       "auras.17.value": {
-        "step": 9,
+        "step": 10,
         "type": "int",
         "displayName": "真言术：盾",
         "spellId": 17,
@@ -2079,7 +2083,7 @@
           1253593
         ]
       },
-      "num": 9
+      "num": 10
     }
   },
   "2": {
@@ -3870,6 +3874,10 @@
         "step": 6,
         "type": "int"
       },
+      "可协助": {
+        "step": 7,
+        "type": "bool"
+      },
       "healthRow": {
         "health": true,
         "healthMax": true,
@@ -3878,7 +3886,7 @@
         "type": "health256ToK"
       },
       "auras.139.value": {
-        "step": 7,
+        "step": 8,
         "type": "int",
         "displayName": "恢复",
         "spellId": 139,
@@ -3889,7 +3897,7 @@
         ]
       },
       "auras.41635.value": {
-        "step": 8,
+        "step": 9,
         "type": "int",
         "displayName": "愈合祷言",
         "spellId": 41635,
@@ -3899,7 +3907,7 @@
           41635
         ]
       },
-      "num": 8
+      "num": 9
     }
   },
   "3": {

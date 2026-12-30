@@ -200,9 +200,9 @@ public enum GroupStateLayout {
 
     public static let healthFields = ["health", "healthMax", "incomingHeals", "healAbsorbs"]
     public static let legacyPlayerDebuffFields = ["playerDebuff1", "playerDebuff2", "playerDebuff3"]
-    public static let supportedFields: [String] = healthFields + ["role"] + GroupDispelCatalog.entries.map(\.configName) + ["class", "assistable"]
+    public static let supportedFields: [String] = healthFields + ["role", "assistable"] + GroupDispelCatalog.entries.map(\.configName) + ["class"]
     public static let legacyFields: [String] = healthFields + ["role", "dispel", "class"] + GroupDispelCatalog.entries.map(\.configName) + ["assistable"]
-    public static let requiredFields: [String] = healthFields + ["role"]
+    public static let requiredFields: [String] = healthFields + ["role", "assistable"]
 
     public static func isHealthRowField(_ field: String) -> Bool {
         healthFields.contains(field)

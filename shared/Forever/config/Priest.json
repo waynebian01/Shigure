@@ -49,6 +49,7 @@
     "46": 15407,
     "47": 18137,
     "48": 401859,
+    "49": 401937,
     "50": 401946,
     "51": 401955,
     "52": 401977,
@@ -592,26 +593,26 @@
       "pixelFormat": "rgb24",
       "payloadStep": 123
     },
-    "鱼竿": {
-      "step": 205,
-      "type": "int",
-      "category": "物品",
-      "itemId": 6256,
-      "isEquipped": true
-    },
     "夜色虫": {
-      "step": 206,
+      "step": 205,
       "type": "int",
       "category": "物品",
       "itemId": 6530,
       "isEquipped": false
     },
     "明亮的小珠": {
-      "step": 207,
+      "step": 206,
       "type": "int",
       "category": "物品",
       "itemId": 6532,
       "isEquipped": false
+    },
+    "祝福": {
+      "step": 207,
+      "type": "int",
+      "category": "物品",
+      "itemId": 19990,
+      "isEquipped": true
     },
     "装备.1.itemId": {
       "step": 208,
@@ -2139,6 +2140,10 @@
         "step": 2,
         "type": "int"
       },
+      "可协助": {
+        "step": 3,
+        "type": "bool"
+      },
       "healthRow": {
         "health": true,
         "healthMax": true,
@@ -2146,19 +2151,49 @@
         "healAbsorbs": true,
         "type": "int"
       },
-      "减益1 最大时间": {
-        "step": 3,
-        "type": "int"
-      },
-      "减益2 最大时间": {
+      "减益1 剩余时间": {
         "step": 4,
         "type": "int"
       },
-      "减益3 最大时间": {
+      "减益1 最大时间": {
         "step": 5,
         "type": "int"
       },
-      "num": 5
+      "减益1 图标顶部": {
+        "step": 6,
+        "type": "int",
+        "pixelFormat": "rgb24",
+        "payloadStep": 7
+      },
+      "减益2 剩余时间": {
+        "step": 8,
+        "type": "int"
+      },
+      "减益2 最大时间": {
+        "step": 9,
+        "type": "int"
+      },
+      "减益2 图标顶部": {
+        "step": 10,
+        "type": "int",
+        "pixelFormat": "rgb24",
+        "payloadStep": 11
+      },
+      "减益3 剩余时间": {
+        "step": 12,
+        "type": "int"
+      },
+      "减益3 最大时间": {
+        "step": 13,
+        "type": "int"
+      },
+      "减益3 图标顶部": {
+        "step": 14,
+        "type": "int",
+        "pixelFormat": "rgb24",
+        "payloadStep": 15
+      },
+      "num": 15
     }
   }
 }

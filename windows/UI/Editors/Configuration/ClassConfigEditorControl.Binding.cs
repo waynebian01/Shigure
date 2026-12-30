@@ -818,10 +818,10 @@ public sealed partial class ClassConfigEditorControl
             _groupEnabledBox.Checked = group.GroupSwitch;
             _groupHasHealthBox.Checked = true;
             _groupHasRoleBox.Checked = true;
+            _groupHasAssistableBox.Checked = true;
             foreach (var (field, box) in _groupDispelBoxes)
                 box.Checked = group.State.Contains(field);
             _groupHasClassBox.Checked = group.State.Contains("class");
-            _groupHasAssistableBox.Checked = group.State.Contains("assistable");
             for (var i = 0; i < _groupDebuffBoxes.Length; i++)
             {
                 var slot = group.Debuffs.GetValueOrDefault(i + 1);
@@ -870,11 +870,12 @@ public sealed partial class ClassConfigEditorControl
         var enabled = _groupEnabledBox.Checked;
         _groupHasHealthBox.Checked = enabled;
         _groupHasRoleBox.Checked = enabled;
+        _groupHasAssistableBox.Checked = enabled;
         _groupHasHealthBox.Enabled = false;
         _groupHasRoleBox.Enabled = false;
+        _groupHasAssistableBox.Enabled = false;
         foreach (var box in _groupDispelBoxes.Values) box.Enabled = enabled;
         _groupHasClassBox.Enabled = enabled;
-        _groupHasAssistableBox.Enabled = enabled;
         foreach (var (remaining, total, icon, player) in _groupDebuffBoxes)
         {
             remaining.Enabled = enabled;

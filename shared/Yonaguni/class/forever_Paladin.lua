@@ -449,6 +449,7 @@ Yonaguni.ClassBlocks = {
                 incomingHeals = true,
                 healAbsorbs = true,
                 role = true,
+                assistable = true,
                 dispelMagic = false,
                 dispelCurse = false,
                 dispelDisease = false,

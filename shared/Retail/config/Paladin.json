@@ -1906,6 +1906,10 @@
         "step": 7,
         "type": "int"
       },
+      "可协助": {
+        "step": 8,
+        "type": "bool"
+      },
       "healthRow": {
         "health": true,
         "healthMax": true,
@@ -1914,7 +1918,7 @@
         "type": "health256ToK"
       },
       "auras.53563.value": {
-        "step": 8,
+        "step": 9,
         "type": "int",
         "displayName": "圣光道标",
         "spellId": 53563,
@@ -1927,7 +1931,7 @@
         ]
       },
       "auras.156322.value": {
-        "step": 9,
+        "step": 10,
         "type": "int",
         "displayName": "永恒之火",
         "spellId": 156322,
@@ -1937,7 +1941,7 @@
           156322
         ]
       },
-      "num": 9
+      "num": 10
     }
   },
   "2": {
@@ -3811,6 +3815,10 @@
         "step": 1,
         "type": "int"
       },
+      "可协助": {
+        "step": 2,
+        "type": "bool"
+      },
       "healthRow": {
         "health": true,
         "healthMax": true,
@@ -3818,7 +3826,7 @@
         "healAbsorbs": true,
         "type": "health256ToK"
       },
-      "num": 1
+      "num": 2
     }
   },
   "3": {
@@ -5283,6 +5291,10 @@
         "step": 1,
         "type": "int"
       },
+      "可协助": {
+        "step": 2,
+        "type": "bool"
+      },
       "healthRow": {
         "health": true,
         "healthMax": true,
@@ -5290,7 +5302,7 @@
         "healAbsorbs": true,
         "type": "health256ToK"
       },
-      "num": 1
+      "num": 2
     }
   }
 }

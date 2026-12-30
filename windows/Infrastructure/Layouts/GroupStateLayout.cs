@@ -22,14 +22,14 @@ internal static class GroupStateLayout
 
     public static readonly string[] HealthFields = ["health", "healthMax", "incomingHeals", "healAbsorbs"];
     private static readonly string[] LegacyPlayerDebuffFields = ["playerDebuff1", "playerDebuff2", "playerDebuff3"];
-    public static readonly string[] SupportedFields = [.. HealthFields, "role", .. GroupDispelCatalog.Entries.Select(entry => entry.ConfigName), "class", "assistable"];
+    public static readonly string[] SupportedFields = [.. HealthFields, "role", "assistable", .. GroupDispelCatalog.Entries.Select(entry => entry.ConfigName), "class"];
     public static readonly string[] LegacyFields = ["health", "healthMax", "incomingHeals", "healAbsorbs", "role", "dispel", "class", .. GroupDispelCatalog.Entries.Select(entry => entry.ConfigName), "assistable"];
-    public static readonly string[] RequiredFields = [.. HealthFields, "role"];
+    public static readonly string[] RequiredFields = [.. HealthFields, "role", "assistable"];
 
     public static bool IsHealthRowField(string field)
         => HealthFields.Contains(field, StringComparer.Ordinal);
 
-    // 显式 state 优先（支持英文布尔表与旧数组格式）；旧配置只在缺少 state 时迁移。启用 group 后 4 项生命字段与职责始终启用。
+    // 显式 state 优先（支持英文布尔表与旧数组格式）；旧配置只在缺少 state 时迁移。启用 group 后 4 项生命字段、职责与可协助始终启用。
     public static List<string> Read(TableValue group)
     {
         if (group.GetTable("state") is { } states)

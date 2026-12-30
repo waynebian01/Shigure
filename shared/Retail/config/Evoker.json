@@ -3439,6 +3439,10 @@
         "step": 6,
         "type": "int"
       },
+      "可协助": {
+        "step": 7,
+        "type": "bool"
+      },
       "healthRow": {
         "health": true,
         "healthMax": true,
@@ -3447,7 +3451,7 @@
         "type": "health256ToK"
       },
       "auras.366155.value": {
-        "step": 7,
+        "step": 8,
         "type": "int",
         "displayName": "逆转",
         "spellId": 366155,
@@ -3458,7 +3462,7 @@
         ]
       },
       "auras.364343.value": {
-        "step": 8,
+        "step": 9,
         "type": "int",
         "displayName": "回响",
         "spellId": 364343,
@@ -3469,7 +3473,7 @@
         ]
       },
       "auras.355941.value": {
-        "step": 9,
+        "step": 10,
         "type": "int",
         "displayName": "梦境吐息",
         "spellId": 355941,
@@ -3479,7 +3483,7 @@
           355941
         ]
       },
-      "num": 9
+      "num": 10
     }
   },
   "3": {
@@ -5038,6 +5042,10 @@
         "step": 1,
         "type": "int"
       },
+      "可协助": {
+        "step": 2,
+        "type": "bool"
+      },
       "healthRow": {
         "health": true,
         "healthMax": true,
@@ -5045,7 +5053,7 @@
         "healAbsorbs": true,
         "type": "health256ToK"
       },
-      "num": 1
+      "num": 2
     }
   }
 }

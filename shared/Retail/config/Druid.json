@@ -5900,6 +5900,10 @@
         "step": 7,
         "type": "int"
       },
+      "可协助": {
+        "step": 8,
+        "type": "bool"
+      },
       "healthRow": {
         "health": true,
         "healthMax": true,
@@ -5908,7 +5912,7 @@
         "type": "health256ToK"
       },
       "auras.33763.value": {
-        "step": 8,
+        "step": 9,
         "type": "int",
         "displayName": "生命绽放",
         "spellId": 33763,
@@ -5919,7 +5923,7 @@
         ]
       },
       "auras.774.value": {
-        "step": 9,
+        "step": 10,
         "type": "int",
         "displayName": "回春术",
         "spellId": 774,
@@ -5930,7 +5934,7 @@
         ]
       },
       "auras.155777.value": {
-        "step": 10,
+        "step": 11,
         "type": "int",
         "displayName": "萌芽",
         "spellId": 155777,
@@ -5941,7 +5945,7 @@
         ]
       },
       "auras.8936.value": {
-        "step": 11,
+        "step": 12,
         "type": "int",
         "displayName": "愈合",
         "spellId": 8936,
@@ -5952,7 +5956,7 @@
         ]
       },
       "auras.48438.value": {
-        "step": 12,
+        "step": 13,
         "type": "int",
         "displayName": "野性成长",
         "spellId": 48438,
@@ -5962,7 +5966,7 @@
           48438
         ]
       },
-      "num": 12
+      "num": 13
     }
   }
 }

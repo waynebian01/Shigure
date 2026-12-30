@@ -2355,6 +2355,10 @@
         "step": 2,
         "type": "int"
       },
+      "可协助": {
+        "step": 3,
+        "type": "bool"
+      },
       "healthRow": {
         "health": true,
         "healthMax": true,
@@ -2362,7 +2366,7 @@
         "healAbsorbs": true,
         "type": "health256ToK"
       },
-      "num": 2
+      "num": 3
     }
   },
   "2": {
@@ -5948,6 +5952,10 @@
         "step": 6,
         "type": "int"
       },
+      "可协助": {
+        "step": 7,
+        "type": "bool"
+      },
       "healthRow": {
         "health": true,
         "healthMax": true,
@@ -5956,7 +5964,7 @@
         "type": "health256ToK"
       },
       "auras.61295.value": {
-        "step": 7,
+        "step": 8,
         "type": "int",
         "displayName": "激流",
         "spellId": 61295,
@@ -5967,7 +5975,7 @@
         ]
       },
       "auras.974.value": {
-        "step": 8,
+        "step": 9,
         "type": "int",
         "displayName": "大地之盾",
         "spellId": 974,
@@ -5978,7 +5986,7 @@
           383648
         ]
       },
-      "num": 8
+      "num": 9
     }
   }
 }

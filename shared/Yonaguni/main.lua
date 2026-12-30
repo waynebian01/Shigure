@@ -930,7 +930,7 @@ local function LoadGroupBlocks(self, group, blocks)
         end
     end
     for _, field in ipairs(stateFields) do AddGroupStateField(field) end
-    -- 队伍启用时 4 项生命字段（独立行）与职责（主行）始终启用；与 config 转换器保持一致。
+    -- 队伍启用时 4 项生命字段（独立行）与职责、可协助（队伍行）始终启用；与 config 转换器保持一致。
     groups.health = true
     groups.healthMax = true
     groups.incomingHeals = true
@@ -938,6 +938,10 @@ local function LoadGroupBlocks(self, group, blocks)
     if not groups.role then
         groups.num = groups.num + 1
         groups.role = groups.num
+    end
+    if not groups.assistable then
+        groups.num = groups.num + 1
+        groups.assistable = groups.num
     end
     -- 兼容旧的 [4]/[5] 光环键；按配置顺序压紧，不依赖键值作为像素偏移。
     local auraKeys = {}

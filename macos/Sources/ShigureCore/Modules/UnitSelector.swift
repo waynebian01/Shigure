@@ -2,14 +2,10 @@ import Foundation
 
 /// 动态队友单位、队友数量、敌人数量、平均血量筛选器及动态队友数值调整（完整对齐 Shigure-Forever v1.2.4.1）。
 public enum UnitSelector {
-    /// 有效队伍单位：职责不为 0 且可协助不为 false/0（未配置对应字段时按有效处理）。
+    /// 有效队伍单位：职责不为 0（未配置职责时按有效处理）。
     public static func isValidTeammate(_ member: [String: StateValue?]) -> Bool {
-        if let rawRole = member["职责"] ?? nil, let role = rawRole.intValue, role == 0 {
-            return false
-        }
-        if let rawAssist = member["可协助"] ?? nil {
-            if let canAssist = rawAssist.boolValue { return canAssist }
-            if let num = rawAssist.intValue { return num != 0 }
+        if let rawRole = member["职责"] ?? nil, let role = rawRole.intValue {
+            return role != 0
         }
         return true
     }

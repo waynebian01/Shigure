@@ -327,7 +327,9 @@ Yonaguni.ClassBlocks = {
             player = {
                 helpful = {
                     { name = "正义圣印", spellIds = { 20154, 21084, 20287 }, isPlayer = true, },
-                    { name = "命令圣印", spellIds = { 20375 }, isPlayer = true, },
+                    { name = "命令圣印", spellIds = { 20375, 20915, 20918, 20919, 20920 }, isPlayer = true, },
+                    { name = "十字军圣印", spellIds = { 21082, 20162, 20305, 20306, 20307, 20308 }, isPlayer = true, },
+                    { name = "智慧圣印", spellIds = { 20166, 20356, 20357 }, isPlayer = true, },
                 },
             },
         },
@@ -667,11 +669,11 @@ Yonaguni.spellsList = {
     [415072]  = { index = 16, name = "驱邪术", Rank = 5 },
     [10314]   = { index = 16, name = "驱邪术", Rank = 6 },
     [415073]  = { index = 16, name = "驱邪术", Rank = 6 },
-    [19977] = { index = 30, name = "光明祝福", Rank = 1 },
-    [19978] = { index = 30, name = "光明祝福", Rank = 2 },
-    [19979] = { index = 30, name = "光明祝福", Rank = 3 },
-    [25890] = { index = 38, name = "强效光明祝福", Rank = 1 },
-    [25895] = { index = 39, name = "强效拯救祝福", Rank = 1 },
-    [1038] = { index = 68, name = "拯救祝福", Rank = 1 },
+    [19977]   = { index = 30, name = "光明祝福", Rank = 1 },
+    [19978]   = { index = 30, name = "光明祝福", Rank = 2 },
+    [19979]   = { index = 30, name = "光明祝福", Rank = 3 },
+    [25890]   = { index = 38, name = "强效光明祝福", Rank = 1 },
+    [25895]   = { index = 39, name = "强效拯救祝福", Rank = 1 },
+    [1038]    = { index = 68, name = "拯救祝福", Rank = 1 },
 }
 Yonaguni.itemsList = {}

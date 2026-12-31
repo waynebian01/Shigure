@@ -329,6 +329,7 @@ public sealed partial class StatusForm
         {
             (string.Empty, "全部", 88),
             (LiveSkillQueueCategory, LiveSkillQueueCategory, 112),
+            (UsableSpellLayout.Category, UsableSpellLayout.Category, 112),
             (OverrideSpellLayout.Category, OverrideSpellLayout.Category, 96)
         };
 

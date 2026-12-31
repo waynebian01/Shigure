@@ -126,6 +126,7 @@ public enum CountConditionFieldKind: Int, Sendable, CaseIterable, Codable {
     case dispelPoison = 15
     case dispelBleed = 16
     case target = 17
+    case assistable = 18
 
     public var displayName: String {
         switch self {
@@ -146,6 +147,7 @@ public enum CountConditionFieldKind: Int, Sendable, CaseIterable, Codable {
         case .dispelPoison: return "中毒"
         case .dispelBleed: return "流血"
         case .target: return "目标"
+        case .assistable: return "可协助"
         }
     }
 
@@ -161,7 +163,7 @@ public enum CountConditionFieldKind: Int, Sendable, CaseIterable, Codable {
     }
 
     public static let allyFields: [CountConditionFieldKind] = [
-        .health, .healingAbsorb, .role, .wowClass,
+        .health, .healingAbsorb, .role, .wowClass, .assistable,
         .dispelMagic, .dispelCurse, .dispelDisease, .dispelPoison, .dispelBleed, .aura
     ]
 

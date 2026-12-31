@@ -34,6 +34,7 @@ local CREATURE_TYPE_UNIT_CATEGORIES = {
 local LEGACY_GROUP_STATE_ORDER = {
     "health", "healthMax", "incomingHeals", "healAbsorbs", "role", "dispel", "class",
     "dispelMagic", "dispelCurse", "dispelDisease", "dispelPoison", "dispelBleed",
+    "assistable",
 }
 
 local GROUP_HEALTH_ROW_FIELDS = {
@@ -50,6 +51,7 @@ local GROUP_DISPEL_FIELDS = {
 local GROUP_SUPPORTED_FIELDS = {
     role = true,
     class = true,
+    assistable = true,
     dispelMagic = true,
     dispelCurse = true,
     dispelDisease = true,
@@ -669,6 +671,45 @@ local function LoadCurrentSpellBlocks(current, blocks, index)
     return index
 end
 
+-- 技能可用：数字 ID 升序，名称按 UTF-8 字节顺序，必须与配置转换器一致。
+local function LoadUsableSpellBlocks(usable, blocks, index)
+    if type(usable) ~= "table" then return index end
+    local ids, names, flags = {}, {}, {}
+    for identifier, cfg in pairs(usable) do
+        local enabled = cfg == true or type(cfg) == "table"
+        if enabled then
+            local insufficientPower = type(cfg) == "table" and cfg.insufficientPower == true or false
+            if type(identifier) == "number" and identifier > 0 and identifier <= 9007199254740991 and identifier % 1 == 0 then
+                ids[#ids + 1] = identifier
+                flags[identifier] = insufficientPower
+            elseif type(identifier) == "string" and identifier ~= "" and not identifier:match("^%d+$") then
+                names[#names + 1] = identifier
+                flags[identifier] = insufficientPower
+            end
+        end
+    end
+    table.sort(ids)
+    table.sort(names, function(a, b)
+        local len = mathMin(#a, #b)
+        for i = 1, len do
+            local ab, bb = a:byte(i), b:byte(i)
+            if ab ~= bb then return ab < bb end
+        end
+        return #a < #b
+    end)
+    for _, list in ipairs({ ids, names }) do
+        for _, identifier in ipairs(list) do
+            blocks.usable[#blocks.usable + 1] = {
+                identifier = identifier,
+                insufficientPower = flags[identifier] == true,
+                index = index,
+            }
+            index = index + 1
+        end
+    end
+    return index
+end
+
 -- 时间轴位于替换技之后；关闭时不占像素（仅正式服）。
 local function LoadEncounterTimelineBlock(self, timeline, blocks, index)
     if self.isRetail and timeline == true and self.EncounterTimelinePixelCount then
@@ -1067,6 +1108,7 @@ local function ApplyLoadedBlocks(self, blocks, index)
     end
     self:RefreshOverrideSpells()
     self:RefreshCurrentSpells()
+    self:RefreshUsableSpells()
     self:RefreshEquippedItems()
     self:UpdateEquippedItemCooldowns()
     self:UpdateEquippedItemEnchants()
@@ -1154,6 +1196,7 @@ function Yonaguni:LoadPlayerBlocks(specIndex)
         traits = nil,
         overrides = {},
         current = {},
+        usable = {},
         counts = {},
         nameplates = nil,
     }
@@ -1165,6 +1208,7 @@ function Yonaguni:LoadPlayerBlocks(specIndex)
     index = LoadTalentBlocks(t.talents, blocks, index)
     index = LoadOverrideBlocks(t.override, blocks, index)
     index = LoadCurrentSpellBlocks(t.current, blocks, index)
+    index = LoadUsableSpellBlocks(t.usable, blocks, index)
     if self.isRetail then
         index = LoadEncounterTimelineBlock(self, t.timeline, blocks, index)
     end

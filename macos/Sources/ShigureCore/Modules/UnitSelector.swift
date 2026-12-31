@@ -2,12 +2,14 @@ import Foundation
 
 /// 动态队友单位、队友数量、敌人数量、平均血量筛选器及动态队友数值调整（完整对齐 Shigure-Forever v1.2.4.1）。
 public enum UnitSelector {
-    /// 有效队伍单位：职责不为 0（未配置职责时按有效处理）。
-    public static func isValidTeammate(_ member: [String: StateValue?]) -> Bool {
-        if let rawRole = member["职责"] ?? nil, let role = rawRole.intValue {
-            return role != 0
+    /// 按 队伍人数 限定当前遍历的队友槽位上限，单人（队伍人数 <= 0）时包含 1 号位（自己）。
+    /// 未配置 队伍人数 字段时回退为全部槽位（1..40）。
+    public static func teammateSlotCount(in state: GameState) -> Int {
+        guard !state.group.isEmpty else { return 0 }
+        if let partyCount = state.getValue("队伍人数")?.intValue {
+            return min(max(1, partyCount), GroupStateLayout.slotCount)
         }
-        return true
+        return GroupStateLayout.slotCount
     }
 
     /// 有效敌对姓名板：存在且距离 > 0。
@@ -20,10 +22,12 @@ public enum UnitSelector {
     // MARK: - 队友单位选择
 
     public static func resolve(_ unit: ModuleUnit, in state: GameState, numberArrays: [String: Set<Int64>] = [:]) -> String? {
+        let slotCount = teammateSlotCount(in: state)
+        guard slotCount > 0 else { return nil }
         var candidates: [(slot: Int, key: String, member: [String: StateValue?])] = []
-        for slot in 1...GroupStateLayout.slotCount {
+        for slot in 1...slotCount {
             let key = String(slot)
-            guard let member = state.group[key], isValidTeammate(member) else { continue }
+            guard let member = state.group[key] else { continue }
             guard matchesFilterGroups(unit.filterGroups, member: member, isEnemy: false, state: state, numberArrays: numberArrays) else { continue }
             candidates.append((slot, key, member))
         }
@@ -90,9 +94,11 @@ public enum UnitSelector {
     // MARK: - 队友数量 / 敌人数量 / 平均血量
 
     public static func resolve(_ count: ModuleCountField, in state: GameState, numberArrays: [String: Set<Int64>] = [:]) -> Int {
+        let slotCount = teammateSlotCount(in: state)
+        guard slotCount > 0 else { return 0 }
         var total = 0
-        for slot in 1...GroupStateLayout.slotCount {
-            guard let member = state.group[String(slot)], isValidTeammate(member) else { continue }
+        for slot in 1...slotCount {
+            guard let member = state.group[String(slot)] else { continue }
             if matchesFilterGroups(count.filterGroups, member: member, isEnemy: false, state: state, numberArrays: numberArrays) {
                 total += 1
             }
@@ -115,12 +121,15 @@ public enum UnitSelector {
         var sum = 0.0
         var count = 0
         if average.target == .allies {
-            for slot in 1...GroupStateLayout.slotCount {
-                guard let member = state.group[String(slot)], isValidTeammate(member) else { continue }
-                guard matchesFilterGroups(average.filterGroups, member: member, isEnemy: false, state: state, numberArrays: numberArrays) else { continue }
-                if let hp = (member["生命值"] ?? nil)?.doubleValue {
-                    sum += hp
-                    count += 1
+            let slotCount = teammateSlotCount(in: state)
+            if slotCount > 0 {
+                for slot in 1...slotCount {
+                    guard let member = state.group[String(slot)] else { continue }
+                    guard matchesFilterGroups(average.filterGroups, member: member, isEnemy: false, state: state, numberArrays: numberArrays) else { continue }
+                    if let hp = (member["生命值"] ?? nil)?.doubleValue {
+                        sum += hp
+                        count += 1
+                    }
                 }
             }
         } else {
@@ -215,7 +224,7 @@ public enum UnitSelector {
         }
 
         guard let leftVal = readFieldValue(cond, from: member) else { return false }
-        if cond.field == .combat {
+        if cond.field == .combat || cond.field == .assistable {
             let lhsBool = leftVal.boolValue ?? (leftVal.doubleValue.map { $0 != 0 } ?? false)
             let rhsBool = abs(rhs) > 1e-9
             return cond.comparison == .notEqual ? (lhsBool != rhsBool) : (lhsBool == rhsBool)
@@ -232,6 +241,7 @@ public enum UnitSelector {
         case .range: return member["距离"] ?? nil
         case .combat: return member["战斗"] ?? nil
         case .wowClass: return member["职业"] ?? nil
+        case .assistable: return member["可协助"] ?? nil
         case .improvedGarrote: return member[NameplateStateLayout.improvedGarroteField] ?? nil
         case .threat: return member[NameplateStateLayout.threatField] ?? nil
         case .castSpell: return member[NameplateStateLayout.castSpellField] ?? nil
@@ -286,7 +296,7 @@ public enum UnitSelector {
 
     public static func describe(_ count: ModuleCountField, auraNames: [Int64: String] = [:]) -> String {
         let filters = describeFilterGroups(count.filterGroups, auraNames: auraNames)
-        return filters.isEmpty ? "全部有效队友数量" : "队友数量 | \(filters)"
+        return filters.isEmpty ? "全部队友数量" : "队友数量 | \(filters)"
     }
 
     public static func describe(_ count: ModuleEnemyCountField, auraNames: [Int64: String] = [:]) -> String {
@@ -335,10 +345,12 @@ public enum TeammateValueAdjustment {
         adjustment: ModuleValueAdjustment,
         matched: Bool
     ) -> Bool {
+        let slotCount = UnitSelector.teammateSlotCount(in: state)
         guard let target = adjustment.teammateTarget,
               let slot = resolveTarget(state: state, target: target),
+              let slotIndex = Int(slot),
+              slotIndex >= 1 && slotIndex <= slotCount,
               var member = state.group[slot],
-              UnitSelector.isValidTeammate(member),
               member.keys.contains(adjustment.field),
               let operand = adjustment.parsedOperand() else {
             return false

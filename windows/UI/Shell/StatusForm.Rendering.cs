@@ -34,6 +34,7 @@ public sealed partial class StatusForm
                     || TraitsLayout.IsField(key)
                     || key.StartsWith("talent.", StringComparison.Ordinal)
                     || key.StartsWith(CurrentSpellLayout.Prefix, StringComparison.Ordinal)
+                    || key.StartsWith(UsableSpellLayout.Prefix, StringComparison.Ordinal)
                     || key.StartsWith(OverrideSpellLayout.Prefix, StringComparison.Ordinal)
                     || snapshot.State.ItemIds.ContainsKey(key))
                 {
@@ -83,6 +84,7 @@ public sealed partial class StatusForm
                     || PlayerStatLayout.IsField(key)
                     || TraitsLayout.IsField(key)
                     || key.StartsWith(CurrentSpellLayout.Prefix, StringComparison.Ordinal)
+                    || key.StartsWith(UsableSpellLayout.Prefix, StringComparison.Ordinal)
                     || key.StartsWith(OverrideSpellLayout.Prefix, StringComparison.Ordinal)
                     || key.StartsWith("talent.", StringComparison.Ordinal)
                     || snapshot.State.ItemIds.ContainsKey(key))
@@ -146,6 +148,26 @@ public sealed partial class StatusForm
                     {
                         Key = key,
                         Tag = LiveSkillQueueCategory
+                    });
+                }
+                else if (key.StartsWith(UsableSpellLayout.Prefix, StringComparison.Ordinal))
+                {
+                    if (!string.IsNullOrEmpty(_selectedSkillStateFilter)
+                        && !string.Equals(_selectedSkillStateFilter, UsableSpellLayout.Category, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    var rawId = key[UsableSpellLayout.Prefix.Length..];
+                    var displayName = long.TryParse(rawId, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var spellId)
+                        && Catalog.ResolveSuggestionName(spellId, null) is { } resolvedName
+                        ? $"{resolvedName} / {rawId}"
+                        : rawId;
+                    index++;
+                    items.Add(new StatusRow(new[] { index.ToString(), UsableSpellLayout.Category, displayName, UiTheme.FormatValue(value) })
+                    {
+                        Key = key,
+                        Tag = UsableSpellLayout.Category
                     });
                 }
                 else if (key.StartsWith(OverrideSpellLayout.Prefix, StringComparison.Ordinal))

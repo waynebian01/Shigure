@@ -224,6 +224,8 @@ struct ConfigEditorContent: View {
                 OverridesEditor(store: configStore)
             case .currentQueue:
                 CurrentQueueEditor(store: configStore)
+            case .usableSpells:
+                UsableSpellsEditor(store: configStore)
             case .timeline:
                 TimelineEditor(store: configStore)
             case .group:

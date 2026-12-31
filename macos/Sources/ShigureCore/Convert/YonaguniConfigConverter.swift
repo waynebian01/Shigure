@@ -317,6 +317,7 @@ public enum YonaguniConfigConverter {
         mainUsed += spec.talents.count
         mainUsed += spec.overrides.count
         mainUsed += spec.current.count
+        mainUsed += spec.usable.count
         if supportsTimeline && spec.timeline == true { mainUsed += EncounterTimelineStateLayout.pixelCount }
         mainUsed += spec.items.count
         let eqPixels = EquippedItemLayout.totalPixelCount(spec.equippedItems)
@@ -414,6 +415,7 @@ public enum YonaguniConfigConverter {
         try compileTalents(spec, into: &result, index: &index, label: label)
         try compileOverrides(spec, into: &result, index: &index)
         try compileCurrentSpells(spec, into: &result, index: &index, label: label)
+        try compileUsableSpells(spec, into: &result, index: &index, label: label)
         compileEncounterTimeline(spec, into: &result, index: &index, supported: supportsEncounterTimeline)
         compileItems(spec, into: &result, index: &index, warnings: &warnings, label: label)
         compileEquippedItems(spec, into: &result, index: &index)
@@ -696,6 +698,17 @@ public enum YonaguniConfigConverter {
         }
     }
 
+    private static func compileUsableSpells(_ spec: LuaTable, into result: inout JSONObject, index: inout Int, label: String) throws {
+        guard let table = spec.table("usable") else { return }
+        let items = try ClassBlocksStore.parseUsableSpells(table)
+        for entry in items {
+            let key = UsableSpellLayout.prefix + entry.identifier
+            if result.contains(key) { throw ConvertError("\(label): 技能可用字段“\(key)”与已有状态重复。") }
+            result[key] = .object(field(step: index, type: "bool", classification: UsableSpellLayout.category))
+            index += 1
+        }
+    }
+
     private static func compileEncounterTimeline(_ spec: LuaTable, into result: inout JSONObject, index: inout Int, supported: Bool) {
         guard supported, spec.bool("timeline") == true else { return }
         for slot in 1...EncounterTimelineStateLayout.slotCount {
@@ -850,7 +863,7 @@ public enum YonaguniConfigConverter {
                 continue
             }
             fieldCount += 1
-            groupJson[GroupStateLayout.displayName(f)] = .object(field(step: fieldCount, type: "int"))
+            groupJson[GroupStateLayout.displayName(f)] = .object(field(step: fieldCount, type: GroupStateLayout.fieldType(f)))
         }
         if !healthRowFields.isEmpty {
             var hr = JSONObject()

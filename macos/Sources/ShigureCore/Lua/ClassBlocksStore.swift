@@ -154,6 +154,7 @@ public enum ClassBlocksStore {
         public var talents: [TalentEntry] = []
         public var overrides: [OverrideEntry] = []
         public var current: [String] = []
+        public var usable: [UsableSpellLayout.Entry] = []
         public var timeline: Bool?
         public var items: [ItemEntry] = []
         public var equippedItems: [Int: EquippedItemSlot] = [:]
@@ -338,6 +339,7 @@ public enum ClassBlocksStore {
             || spec.table("items") != nil || spec.table("group") != nil || spec.table("nameplates") != nil
             || spec.table("talents") != nil || spec.table("override") != nil || spec.table("equippedItems") != nil
             || spec.table("totems") != nil || spec.table("stats") != nil || spec.table("traits") != nil
+            || spec.table("current") != nil || spec.table("usable") != nil
         if !isModern { return (result, false) }
 
         if let states = spec.table("states") {
@@ -437,6 +439,10 @@ public enum ClassBlocksStore {
 
         if let currentTable = spec.table("current") {
             result.current = try parseCurrentSpells(currentTable)
+        }
+
+        if let usable = spec.table("usable") {
+            result.usable = try parseUsableSpells(usable)
         }
 
         if let tl = spec.bool("timeline") {
@@ -584,6 +590,30 @@ public enum ClassBlocksStore {
             }
         }
         return try CurrentSpellLayout.validate(items)
+    }
+
+    static func parseUsableSpells(_ table: LuaTable) throws -> [UsableSpellLayout.Entry] {
+        var items: [UsableSpellLayout.Entry] = []
+        for entry in table.entries {
+            let insufficientPower: Bool
+            switch entry.value {
+            case .bool(true):
+                insufficientPower = false
+            case .table(let cfg):
+                insufficientPower = cfg.bool("insufficientPower") == true
+            default:
+                throw LuaStoreError("技能可用表的值必须为 true 或包含 insufficientPower 的表。")
+            }
+            switch entry.key {
+            case .int(let id) where id > 0:
+                items.append(UsableSpellLayout.Entry(identifier: String(id), insufficientPower: insufficientPower))
+            case .string(let name) where !name.isBlank:
+                items.append(UsableSpellLayout.Entry(identifier: name, insufficientPower: insufficientPower))
+            default:
+                throw LuaStoreError("技能可用键必须是正整数 ID 或非空技能名称。")
+            }
+        }
+        return try UsableSpellLayout.validate(items)
     }
 
     static func parseEquippedItems(_ table: LuaTable) -> [Int: EquippedItemSlot] {
@@ -799,6 +829,7 @@ public enum ClassBlocksStore {
             writeTalents(&sb, spec.talents)
             writeOverrides(&sb, spec.overrides)
             writeCurrentSpells(&sb, spec.current)
+            writeUsableSpells(&sb, spec.usable)
             if let tl = spec.timeline {
                 sb += "        timeline = \(tl ? "true" : "false"),\n"
             }
@@ -965,6 +996,21 @@ public enum ClassBlocksStore {
                 sb += "            [\(id)] = true,\n"
             } else {
                 sb += "            [\"\(escape(id))\"] = true,\n"
+            }
+        }
+        sb += "        },\n"
+    }
+
+    private static func writeUsableSpells(_ sb: inout String, _ usable: [UsableSpellLayout.Entry]) {
+        guard !usable.isEmpty else { return }
+        let sorted = (try? UsableSpellLayout.validate(usable)) ?? usable
+        sb += "        usable = {\n"
+        for entry in sorted {
+            let key = UsableSpellLayout.isId(entry.identifier) ? entry.identifier : "\"\(escape(entry.identifier))\""
+            if entry.insufficientPower {
+                sb += "            [\(key)] = { insufficientPower = true },\n"
+            } else {
+                sb += "            [\(key)] = true,\n"
             }
         }
         sb += "        },\n"

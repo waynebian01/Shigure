@@ -182,6 +182,40 @@ public sealed partial class ClassConfigEditorControl
         return panel;
     }
 
+    private Control BuildUsableSpellsPage()
+    {
+        var panel = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            BackColor = UiTheme.Surface,
+            Margin = Padding.Empty
+        };
+        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+        panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        panel.Controls.Add(CreateFieldCaption("技能可用：输入技能 ID 或名称，可用为 1；勾选 insufficientPower 时，能量不足也视为 1。"), 0, 0);
+        ConfigureGrid(_usableGrid, "class-config-usable");
+        _usableGrid.Columns.Add(CreateSpellTextColumn("Identifier", "技能 ID 或名称", 150, fill: true));
+        _usableGrid.Columns.Add(CreateSpellCheckColumn("InsufficientPower", "insufficientPower", 150));
+        _usableGrid.Columns.Add(CreateDeleteColumn());
+        _usableGrid.CellContentClick += HandleDeleteClick;
+        _usableGrid.CurrentCellDirtyStateChanged += (_, _) =>
+        {
+            if (_usableGrid.IsCurrentCellDirty && _usableGrid.CurrentCell is DataGridViewCheckBoxCell)
+            {
+                _usableGrid.CommitEdit(DataGridViewDataErrorContexts.Commit);
+            }
+        };
+        _usableGrid.CellValueChanged += (_, _) => MarkDirty();
+        _usableGrid.UserAddedRow += (_, _) => MarkDirty();
+        _usableGrid.DataError += (_, e) => e.ThrowException = false;
+        _usableGrid.Dock = DockStyle.Fill;
+        panel.Controls.Add(_usableGrid, 0, 1);
+        return panel;
+    }
+
     private Control BuildStatesPage()
     {
         var panel = new UiCardPanel
@@ -1371,7 +1405,7 @@ public sealed partial class ClassConfigEditorControl
                 UpdateGroupEditorsEnabled();
             }
         };
-        foreach (var box in new[] { _groupHasHealthBox, _groupHasRoleBox, _groupHasClassBox }.Concat(_groupDispelBoxes.Values))
+        foreach (var box in new[] { _groupHasHealthBox, _groupHasRoleBox, _groupHasClassBox, _groupHasAssistableBox }.Concat(_groupDispelBoxes.Values))
         {
             box.Text = "启用";
             UiTheme.StyleCheckBox(box, UiTheme.SurfaceRaised);
@@ -1396,6 +1430,11 @@ public sealed partial class ClassConfigEditorControl
         foreach (var entry in GroupDispelCatalog.Entries)
             groupCards.Add(CreateGroupCard(entry.Name, _groupDispelBoxes[entry.ConfigName], 120));
         groupCards.Add(CreateGroupCard("职业", _groupHasClassBox));
+        const string groupAssistableHint = "队友可协助状态（UnitCanAssist）；队友不在视野（inSight = false）时也为 false。";
+        _toolTip.SetToolTip(_groupHasAssistableBox, groupAssistableHint);
+        var assistableCard = CreateGroupCard("可协助", _groupHasAssistableBox);
+        _toolTip.SetToolTip(assistableCard, groupAssistableHint);
+        groupCards.Add(assistableCard);
         foreach (var card in groupCards)
         {
             fields.Controls.Add(card);

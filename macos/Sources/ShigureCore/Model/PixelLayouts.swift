@@ -200,8 +200,8 @@ public enum GroupStateLayout {
 
     public static let healthFields = ["health", "healthMax", "incomingHeals", "healAbsorbs"]
     public static let legacyPlayerDebuffFields = ["playerDebuff1", "playerDebuff2", "playerDebuff3"]
-    public static let supportedFields: [String] = healthFields + ["role"] + GroupDispelCatalog.entries.map(\.configName) + ["class"]
-    public static let legacyFields: [String] = healthFields + ["role", "dispel", "class"] + GroupDispelCatalog.entries.map(\.configName)
+    public static let supportedFields: [String] = healthFields + ["role"] + GroupDispelCatalog.entries.map(\.configName) + ["class", "assistable"]
+    public static let legacyFields: [String] = healthFields + ["role", "dispel", "class"] + GroupDispelCatalog.entries.map(\.configName) + ["assistable"]
     public static let requiredFields: [String] = healthFields + ["role"]
 
     public static func isHealthRowField(_ field: String) -> Bool {
@@ -236,9 +236,14 @@ public enum GroupStateLayout {
         case "role": return "职责"
         case "dispel": return "驱散"
         case "class": return "职业"
+        case "assistable": return "可协助"
         default:
             return GroupDispelCatalog.entries.first { $0.configName == field }?.fieldName ?? field
         }
+    }
+
+    public static func fieldType(_ field: String) -> String {
+        field == "assistable" ? "bool" : "int"
     }
 
     public static func debuffSlotLabel(rank: Int) -> String { "减益\(rank)" }
@@ -421,6 +426,63 @@ public enum CurrentSpellLayout {
             if aId != bId { return aId }
             if aId { return (Int64(a) ?? 0) < (Int64(b) ?? 0) }
             return a.utf8.lexicographicallyPrecedes(b.utf8)
+        }
+        return result
+    }
+}
+
+/// 技能可用（`C_Spell.IsSpellUsable`）。
+public enum UsableSpellLayout {
+    public struct Entry: Sendable, Equatable, Codable {
+        public var identifier: String
+        public var insufficientPower: Bool
+
+        public init(identifier: String, insufficientPower: Bool = false) {
+            self.identifier = identifier
+            self.insufficientPower = insufficientPower
+        }
+    }
+
+    public static let category = "技能可用"
+    public static let prefix = "技能可用."
+    private static let maxId: Int64 = 9_007_199_254_740_991
+
+    public static func isId(_ value: String) -> Bool {
+        !value.isEmpty && value.allSatisfy { $0.isASCII && $0.isNumber }
+    }
+
+    public static func normalize(_ value: String) throws -> String {
+        if value.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) {
+            throw LuaStoreError("技能可用标识不能为空或包含控制字符。")
+        }
+        let trimmed = value.trimmed()
+        guard !trimmed.isEmpty else { throw LuaStoreError("技能可用标识不能为空或包含控制字符。") }
+        if trimmed.count > 1, (trimmed.hasPrefix("+") || trimmed.hasPrefix("-")),
+           trimmed.dropFirst().allSatisfy({ $0.isASCII && $0.isNumber }) {
+            throw LuaStoreError("技能可用 ID 必须是有效的正整数。")
+        }
+        if isId(trimmed) {
+            guard let id = Int64(trimmed), id > 0, id <= maxId else {
+                throw LuaStoreError("技能可用 ID 必须是有效的正整数。")
+            }
+            return String(id)
+        }
+        return trimmed
+    }
+
+    public static func validate(_ entries: [Entry]) throws -> [Entry] {
+        var result: [Entry] = []
+        var seen = Set<String>()
+        for entry in entries {
+            let norm = try normalize(entry.identifier)
+            guard seen.insert(norm).inserted else { throw LuaStoreError("技能可用标识“\(norm)”重复。") }
+            result.append(Entry(identifier: norm, insufficientPower: entry.insufficientPower))
+        }
+        result.sort { a, b in
+            let aId = isId(a.identifier), bId = isId(b.identifier)
+            if aId != bId { return aId }
+            if aId { return (Int64(a.identifier) ?? 0) < (Int64(b.identifier) ?? 0) }
+            return a.identifier.utf8.lexicographicallyPrecedes(b.identifier.utf8)
         }
         return result
     }

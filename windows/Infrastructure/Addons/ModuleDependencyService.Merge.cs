@@ -157,6 +157,15 @@ internal sealed partial class ModuleDependencyService
                 local.Current.Add(identifier);
                 counters.ConfigAdded++;
             }
+        foreach (var entry in UsableSpellLayout.Validate((incoming.Usable ?? [])
+                     .Select(item => new UsableSpellLayout.Entry(item?.Identifier ?? "", item?.InsufficientPower == true))))
+        {
+            if (!local.Usable.Any(existing => string.Equals(existing.Identifier, entry.Identifier, StringComparison.Ordinal)))
+            {
+                local.Usable.Add(entry);
+                counters.ConfigAdded++;
+            }
+        }
         if (local.Timeline is null && incoming.Timeline is { } timeline)
         {
             local.Timeline = timeline;

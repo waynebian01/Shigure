@@ -61,6 +61,7 @@ public sealed class ModuleSpecSnapshot
     public List<ModuleTalentSnapshot> Talents { get; set; } = new();
     public List<ModuleOverrideSnapshot> Overrides { get; set; } = new();
     public List<string> Current { get; set; } = new();
+    public List<ModuleUsableSpellSnapshot> Usable { get; set; } = new();
     public ModuleGroupSnapshot? Group { get; set; }
     public ModuleNameplateSnapshot? Nameplates { get; set; }
 
@@ -93,6 +94,7 @@ public sealed class ModuleSpecSnapshot
         Talents = (Talents ?? []).Where(entry => entry is not null).Select(entry => entry.Clone()).ToList(),
         Overrides = (Overrides ?? []).Where(entry => entry is not null).Select(entry => entry.Clone()).ToList(),
         Current = new List<string>(Current ?? []),
+        Usable = (Usable ?? []).Where(entry => entry is not null).Select(entry => entry.Clone()).ToList(),
         Group = Group?.Clone(),
         Nameplates = Nameplates?.Clone()
     };
@@ -180,6 +182,14 @@ public sealed class ModuleOverrideSnapshot
         OriginalId = OriginalId,
         TargetIds = (long?[])(TargetIds ?? []).Clone()
     };
+}
+
+public sealed class ModuleUsableSpellSnapshot
+{
+    public string Identifier { get; set; } = string.Empty;
+    public bool InsufficientPower { get; set; }
+
+    public ModuleUsableSpellSnapshot Clone() => (ModuleUsableSpellSnapshot)MemberwiseClone();
 }
 
 public sealed class ModuleSpellSnapshot

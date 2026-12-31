@@ -43,6 +43,7 @@ public struct ModuleSpecSnapshot: Sendable, Equatable {
     public var talents: [ModuleTalentSnapshot] = []
     public var overrides: [ModuleOverrideSnapshot] = []
     public var current: [String] = []
+    public var usable: [UsableSpellLayout.Entry] = []
     public var group: ModuleGroupSnapshot?
     public var nameplates: ModuleNameplateSnapshot?
 

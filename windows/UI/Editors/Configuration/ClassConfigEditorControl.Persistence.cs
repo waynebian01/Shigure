@@ -627,7 +627,8 @@ public sealed partial class ClassConfigEditorControl
             ["incomingHeals"] = true,
             ["healAbsorbs"] = true,
             ["role"] = true,
-            ["class"] = _groupHasClassBox.Checked
+            ["class"] = _groupHasClassBox.Checked,
+            ["assistable"] = _groupHasAssistableBox.Checked
         };
         foreach (var (field, box) in _groupDispelBoxes) enabledFields[field] = box.Checked;
         // 保留配置中的 state 顺序；新启用的字段追加到末尾。
@@ -756,7 +757,7 @@ public sealed partial class ClassConfigEditorControl
             _equippedItemsGrid.EndEdit();
             _totemsGrid.EndEdit();
             _statsGrid.EndEdit();
-            if (!TryCommitTalents() || !TryCommitOverrides() || !TryCommitCurrent()) return;
+            if (!TryCommitTalents() || !TryCommitOverrides() || !TryCommitCurrent() || !TryCommitUsable()) return;
             if (!TryValidateSpellsList(out var validationError))
             {
                 UiContentDialog.Show(validationError, "技能列表", MessageBoxButtons.OK, MessageBoxIcon.Warning);

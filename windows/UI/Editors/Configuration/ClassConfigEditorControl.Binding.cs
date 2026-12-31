@@ -18,6 +18,7 @@ public sealed partial class ClassConfigEditorControl
             FillTalentsGrid();
             FillOverridesGrid();
             FillCurrentGrid();
+            FillUsableGrid();
             FillTimelineEditors();
             FillItemsGrid();
             FillEquippedItemsGrid();
@@ -514,6 +515,45 @@ public sealed partial class ClassConfigEditorControl
         }
     }
 
+    private void FillUsableGrid()
+    {
+        _usableGrid.Rows.Clear();
+        if (_currentSpec is null) return;
+        foreach (var entry in UsableSpellLayout.Validate(_currentSpec.Usable))
+        {
+            UiEditorHelpers.AddRowByColumnNames(
+                _usableGrid,
+                ("Identifier", entry.Identifier),
+                ("InsufficientPower", entry.InsufficientPower),
+                ("Delete", "×"));
+        }
+    }
+
+    private bool TryCommitUsable()
+    {
+        if (_currentSpec is null || _currentDocument?.IsModernFormat != true) return true;
+        _usableGrid.EndEdit();
+        try
+        {
+            var values = _usableGrid.Rows.Cast<DataGridViewRow>()
+                .Where(row => !row.IsNewRow)
+                .Select(row => new UsableSpellLayout.Entry(
+                    row.Cells["Identifier"].Value?.ToString()?.Trim() ?? "",
+                    row.Cells["InsufficientPower"].Value is true))
+                .Where(entry => entry.Identifier.Length > 0);
+            var entries = UsableSpellLayout.Validate(values);
+            _currentSpec.Usable.Clear();
+            _currentSpec.Usable.AddRange(entries);
+            return true;
+        }
+        catch (InvalidDataException ex)
+        {
+            _statusLabel.Text = ex.Message;
+            UiContentDialog.Show(ex.Message, "技能可用", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return false;
+        }
+    }
+
     private void FillOverridesGrid()
     {
         _overridesGrid.Rows.Clear();
@@ -781,6 +821,7 @@ public sealed partial class ClassConfigEditorControl
             foreach (var (field, box) in _groupDispelBoxes)
                 box.Checked = group.State.Contains(field);
             _groupHasClassBox.Checked = group.State.Contains("class");
+            _groupHasAssistableBox.Checked = group.State.Contains("assistable");
             for (var i = 0; i < _groupDebuffBoxes.Length; i++)
             {
                 var slot = group.Debuffs.GetValueOrDefault(i + 1);
@@ -811,6 +852,7 @@ public sealed partial class ClassConfigEditorControl
             _groupHasRoleBox.Checked = false;
             foreach (var box in _groupDispelBoxes.Values) box.Checked = false;
             _groupHasClassBox.Checked = false;
+            _groupHasAssistableBox.Checked = false;
             foreach (var (remaining, total, icon, player) in _groupDebuffBoxes)
             {
                 remaining.Checked = false;
@@ -832,6 +874,7 @@ public sealed partial class ClassConfigEditorControl
         _groupHasRoleBox.Enabled = false;
         foreach (var box in _groupDispelBoxes.Values) box.Enabled = enabled;
         _groupHasClassBox.Enabled = enabled;
+        _groupHasAssistableBox.Enabled = enabled;
         foreach (var (remaining, total, icon, player) in _groupDebuffBoxes)
         {
             remaining.Enabled = enabled;
@@ -852,7 +895,9 @@ public sealed partial class ClassConfigEditorControl
             return;
         }
         var fields = (_groupHasRoleBox.Checked ? 1 : 0)
-            + _groupDispelBoxes.Values.Count(box => box.Checked) + (_groupHasClassBox.Checked ? 1 : 0);
+            + _groupDispelBoxes.Values.Count(box => box.Checked)
+            + (_groupHasClassBox.Checked ? 1 : 0)
+            + (_groupHasAssistableBox.Checked ? 1 : 0);
         foreach (var (remaining, total, icon, _) in _groupDebuffBoxes)
         {
             if (remaining.Checked) fields++;

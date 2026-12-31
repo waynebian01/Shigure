@@ -3,7 +3,7 @@ namespace Core;
 /// <summary>
 /// 把 <see cref="ModuleUnit"/> / <see cref="ModuleCountField"/> 定义在当前 group 状态下解析为
 /// 单位槽位或数量。
-/// 队友单位：职责 != 0 → 条件组筛选 → 按目标字段唯一选取；并列取最小槽位。
+/// 队友单位：1..max(1, 队伍人数) → 条件组筛选 → 按目标字段唯一选取；并列取最小槽位。
 /// </summary>
 public static class UnitSelector
 {
@@ -35,12 +35,12 @@ public static class UnitSelector
             return null;
         }
 
+        var slotCount = GetTeammateSlotCount(state);
         var candidates = new List<(string Key, IReadOnlyDictionary<string, object?> Data)>();
-        for (var i = 1; i <= GroupStateLayout.SlotCount; i++)
+        for (var i = 1; i <= slotCount; i++)
         {
             var key = SlotKey(i);
             if (!state.Group.TryGetValue(key, out var data)
-                || !RoleNotZero(data)
                 || !MatchesCountFilterGroups(data, state, unit.FilterGroups))
             {
                 continue;
@@ -220,7 +220,7 @@ public static class UnitSelector
     public static int Resolve(ModuleCountField count, GameState state)
     {
         return IsValidCountFilterConfiguration(count.FilterGroups, enemy: false)
-            ? CountUnits(state.Group, data => MatchesCountFilterGroups(data, state, count.FilterGroups))
+            ? CountUnits(state, data => MatchesCountFilterGroups(data, state, count.FilterGroups))
             : 0;
     }
 
@@ -287,12 +287,12 @@ public static class UnitSelector
             return 0;
         }
 
+        var slotCount = GetTeammateSlotCount(state);
         long total = 0;
         var count = 0;
-        for (var i = 1; i <= GroupStateLayout.SlotCount; i++)
+        for (var i = 1; i <= slotCount; i++)
         {
             if (!state.Group.TryGetValue(SlotKey(i), out var data)
-                || !RoleNotZero(data)
                 || !MatchesCountFilterGroups(data, state, field.FilterGroups)
                 || !TryInt(GetField(data, "生命值"), out var health))
             {
@@ -357,15 +357,17 @@ public static class UnitSelector
         return true;
     }
 
-    /// <summary>统计职责 != 0 且满足 predicate 的单位数量。</summary>
+    /// <summary>统计当前队伍范围内（1..max(1, 队伍人数)）满足 predicate 的单位数量。</summary>
     private static int CountUnits(
-        IReadOnlyDictionary<string, IReadOnlyDictionary<string, object?>> group,
+        GameState state,
         Func<IReadOnlyDictionary<string, object?>, bool> predicate)
     {
+        var group = state.Group;
+        var slotCount = GetTeammateSlotCount(state);
         var count = 0;
-        for (var i = 1; i <= GroupStateLayout.SlotCount; i++)
+        for (var i = 1; i <= slotCount; i++)
         {
-            if (group.TryGetValue(SlotKey(i), out var data) && RoleNotZero(data) && predicate(data))
+            if (group.TryGetValue(SlotKey(i), out var data) && predicate(data))
             {
                 count++;
             }
@@ -394,6 +396,7 @@ public static class UnitSelector
                     or CountConditionFieldKind.HealingAbsorb
                     or CountConditionFieldKind.Role
                     or CountConditionFieldKind.Class
+                    or CountConditionFieldKind.Assistable
                     or CountConditionFieldKind.Aura
                     || GroupDispelCatalog.Find(condition.Field) is not null;
             if (condition.ValueKind == CountConditionValueKind.Constant
@@ -418,6 +421,7 @@ public static class UnitSelector
                         or CountConditionComparisonKind.NotIn)
                 || (condition.Field is CountConditionFieldKind.Role
                         or CountConditionFieldKind.Class
+                        or CountConditionFieldKind.Assistable
                         or CountConditionFieldKind.ImprovedGarrote
                         or CountConditionFieldKind.Combat)
                     && condition.Comparison is not (CountConditionComparisonKind.Equal
@@ -425,6 +429,7 @@ public static class UnitSelector
                 || condition.ValueKind == CountConditionValueKind.StateField
                     && (condition.Field is CountConditionFieldKind.Role
                             or CountConditionFieldKind.Class
+                            or CountConditionFieldKind.Assistable
                             or CountConditionFieldKind.ImprovedGarrote
                             or CountConditionFieldKind.Combat
                         || string.IsNullOrWhiteSpace(condition.ValueField)))
@@ -584,6 +589,23 @@ public static class UnitSelector
             return true;
         }
 
+        if (condition.Field == CountConditionFieldKind.Assistable)
+        {
+            var rawAssistable = GetField(data, "可协助");
+            if (rawAssistable is bool canAssist)
+            {
+                value = canAssist ? 1 : 0;
+                return true;
+            }
+            if (TryNumber(rawAssistable, out var numericAssist))
+            {
+                value = numericAssist != 0 ? 1 : 0;
+                return true;
+            }
+            value = 0;
+            return false;
+        }
+
         var field = condition.Field switch
         {
             CountConditionFieldKind.Health => "生命值",
@@ -623,18 +645,23 @@ public static class UnitSelector
     private static double GetAuraDuration(IReadOnlyDictionary<string, object?> data, long auraSpellId)
         => TryNumber(GetField(data, SpellFieldKey.AuraMember(auraSpellId)), out var duration) ? duration : 0;
 
-    // 职责为 None/无法解析时视为不跳过(返回 true), 与 utils.py 的 _role_not_zero 一致。
-    internal static bool IsValidTeammate(IReadOnlyDictionary<string, object?> data) => RoleNotZero(data);
-
-    private static bool RoleNotZero(IReadOnlyDictionary<string, object?> data)
+    /// <summary>
+    /// 按 队伍人数 限定队友遍历槽位上限，单人（队伍人数 &lt;= 0）时包含 1 号位（自己）。
+    /// 未配置 队伍人数 字段时回退为全部槽位（1..40）。
+    /// </summary>
+    internal static int GetTeammateSlotCount(GameState state)
     {
-        var role = GetField(data, "职责");
-        if (role is null)
+        if (state.Group.Count == 0)
         {
-            return true;
+            return 0;
         }
 
-        return !TryInt(role, out var r) || r != 0;
+        if (TryInt(state.GetValue("队伍人数"), out var partyCount))
+        {
+            return Math.Clamp(Math.Max(1, partyCount), 1, GroupStateLayout.SlotCount);
+        }
+
+        return GroupStateLayout.SlotCount;
     }
 
     private static bool GroupContainsAuraField(

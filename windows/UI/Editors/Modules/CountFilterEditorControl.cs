@@ -44,6 +44,11 @@ internal sealed class CountFilterEditorControl : UserControl
         new("战斗中", 1),
         new("不在战斗中", 0)
     ];
+    private static readonly ValueOption[] AssistableValues =
+    [
+        new("可协助", 1),
+        new("不可协助", 0)
+    ];
     private static readonly ValueOption[] ImprovedGarroteValues =
     [
         new("无锁喉 (0)", 0),
@@ -342,7 +347,8 @@ internal sealed class CountFilterEditorControl : UserControl
                 new("生命值", CountConditionFieldKind.Health),
                 new("治疗吸收", CountConditionFieldKind.HealingAbsorb),
                 new("职责", CountConditionFieldKind.Role),
-                new("职业", CountConditionFieldKind.Class)
+                new("职业", CountConditionFieldKind.Class),
+                new("可协助", CountConditionFieldKind.Assistable)
             };
         if (!_enemy)
         {
@@ -938,6 +944,7 @@ internal sealed class CountFilterEditorControl : UserControl
                 var option = ParseFieldKey(row.Cells[FieldColumn].Value?.ToString());
                 var restricted = option.Kind is CountConditionFieldKind.Role
                     or CountConditionFieldKind.Class
+                    or CountConditionFieldKind.Assistable
                     or CountConditionFieldKind.Combat
                     or CountConditionFieldKind.ImprovedGarrote;
                 var previousComparison = seed?.Comparison
@@ -973,6 +980,7 @@ internal sealed class CountFilterEditorControl : UserControl
                 {
                     CountConditionFieldKind.Role => CreateValueComboCell(RoleValues),
                     CountConditionFieldKind.Class => CreateValueComboCell(ClassValues),
+                    CountConditionFieldKind.Assistable => CreateValueComboCell(AssistableValues),
                     CountConditionFieldKind.Combat => CreateValueComboCell(CombatValues),
                     CountConditionFieldKind.ImprovedGarrote => CreateValueComboCell(ImprovedGarroteValues),
                     _ => new FormulaValueCell()
@@ -1304,6 +1312,7 @@ internal sealed class CountFilterEditorControl : UserControl
             {
                 CountConditionFieldKind.Role => 1,
                 CountConditionFieldKind.Class => 1,
+                CountConditionFieldKind.Assistable => 1,
                 CountConditionFieldKind.Combat => 1,
                 CountConditionFieldKind.ImprovedGarrote => 1,
                 _ => "0"

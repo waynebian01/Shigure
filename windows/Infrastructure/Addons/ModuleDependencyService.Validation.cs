@@ -24,6 +24,8 @@ internal sealed partial class ModuleDependencyService
             }));
 
         CurrentSpellLayout.Validate(snapshot.Config.Spec.Current ?? []);
+        UsableSpellLayout.Validate((snapshot.Config.Spec.Usable ?? [])
+            .Select(entry => new UsableSpellLayout.Entry(entry?.Identifier ?? "", entry?.InsufficientPower == true)));
         var talentIds = new HashSet<long>();
         var talentNames = new HashSet<string>(StringComparer.Ordinal);
         foreach (var talent in snapshot.Config.Spec.Talents ?? [])

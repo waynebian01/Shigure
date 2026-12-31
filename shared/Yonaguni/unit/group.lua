@@ -26,6 +26,7 @@ local roleMap = Yonaguni.roleMap
 local raidTokens = Yonaguni.unitTokens.raid
 local partyTokens = Yonaguni.unitTokens.party
 local ColorValue0 = CreateColor(0, 0, 0, 1)
+local ColorValue1 = CreateColor(0, 0, 1 / 255, 1)
 local roleColors = {}
 for role, value in pairs(roleMap) do roleColors[role] = CreateColor(0, 0, value / 255, 1) end
 local unknownRoleColor = CreateColor(0, 0, 5 / 255, 1)
@@ -105,10 +106,25 @@ function Yonaguni:RefreshGroupMemberClass(unit)
     self:SetGroupTexture(index, (classId or 0) / 255)
 end
 
+function Yonaguni:RefreshGroupMemberAssistable(unit)
+    local groups = self.blocks and self.blocks.groups
+    local obj = self.group[unit]
+    if not groups or not groups.assistable or not obj then return end
+    local index = groups.start + (obj.index - 1) * groups.num + groups.assistable
+    if not obj.inSight then
+        self:SetGroupTexture(index, 0)
+        return
+    end
+    local color = EvaluateColorFromBoolean(obj.canAssist, ColorValue1, ColorValue0)
+    local _, _, b = color:GetRGB()
+    self:SetGroupTexture(index, b)
+end
+
 function Yonaguni:RefreshGroupMemberValidity(unit)
     local obj = self.group[unit]
     if not obj then return end
-    obj.valid = not obj.isDead and obj.canAssist and obj.inSight
+    obj.valid = not obj.isDead and obj.canAssist
+    self:RefreshGroupMemberAssistable(unit)
 end
 
 function Yonaguni:RefreshNextGroupMemberState()
@@ -136,7 +152,7 @@ function Yonaguni:RefreshNextGroupMemberState()
     local index = blocks.groups.start + (obj.index - 1) * blocks.groups.num + blocks.groups.role
     obj.isDead = UnitIsDeadOrGhost(unit)
     obj.canAssist = UnitCanAssist("player", unit)
-    obj.valid = not obj.isDead and obj.canAssist and obj.inSight
+    obj.valid = not obj.isDead and obj.canAssist
     if obj.valid then
         local inRange = UnitIsUnit(unit, "player") and true or UnitInRange(unit)
         local trueValue = roleColors[obj.role] or unknownRoleColor
@@ -146,6 +162,7 @@ function Yonaguni:RefreshNextGroupMemberState()
     else
         self:SetGroupTexture(index, 0)
     end
+    self:RefreshGroupMemberAssistable(unit)
     self:RefreshGroupMemberHealth(unit)
 
     updateIndex = updateIndex % numUnits + 1

@@ -45,8 +45,11 @@ internal static class TeammateValueAdjustment
     internal static bool Apply(ModuleDefinition module, GameState state, ModuleValueAdjustment adjustment, bool matched)
     {
         var slot = ResolveTarget(state, adjustment.TeammateTarget!);
-        if (slot is null || !state.Group.TryGetValue(slot, out var member)
-            || !UnitSelector.IsValidTeammate(member)
+        var slotCount = UnitSelector.GetTeammateSlotCount(state);
+        if (slot is null
+            || !int.TryParse(slot, NumberStyles.Integer, CultureInfo.InvariantCulture, out var slotIndex)
+            || slotIndex < 1 || slotIndex > slotCount
+            || !state.Group.TryGetValue(slot, out var member)
             || !member.TryGetValue(adjustment.Field, out var current)
             || !adjustment.TryGetOperand(out var operand)) return false;
 

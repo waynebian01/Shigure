@@ -22,8 +22,8 @@ internal static class GroupStateLayout
 
     public static readonly string[] HealthFields = ["health", "healthMax", "incomingHeals", "healAbsorbs"];
     private static readonly string[] LegacyPlayerDebuffFields = ["playerDebuff1", "playerDebuff2", "playerDebuff3"];
-    public static readonly string[] SupportedFields = [.. HealthFields, "role", .. GroupDispelCatalog.Entries.Select(entry => entry.ConfigName), "class"];
-    public static readonly string[] LegacyFields = ["health", "healthMax", "incomingHeals", "healAbsorbs", "role", "dispel", "class", .. GroupDispelCatalog.Entries.Select(entry => entry.ConfigName)];
+    public static readonly string[] SupportedFields = [.. HealthFields, "role", .. GroupDispelCatalog.Entries.Select(entry => entry.ConfigName), "class", "assistable"];
+    public static readonly string[] LegacyFields = ["health", "healthMax", "incomingHeals", "healAbsorbs", "role", "dispel", "class", .. GroupDispelCatalog.Entries.Select(entry => entry.ConfigName), "assistable"];
     public static readonly string[] RequiredFields = [.. HealthFields, "role"];
 
     public static bool IsHealthRowField(string field)
@@ -136,7 +136,10 @@ internal static class GroupStateLayout
         "role" => "职责",
         "dispel" => "驱散",
         "class" => "职业",
+        "assistable" => "可协助",
         _ => GroupDispelCatalog.Entries.FirstOrDefault(entry => entry.ConfigName == field)?.FieldName
             ?? throw new ArgumentOutOfRangeException(nameof(field))
     };
+
+    public static string FieldType(string field) => field == "assistable" ? "bool" : "int";
 }

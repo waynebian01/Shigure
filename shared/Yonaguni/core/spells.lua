@@ -4,6 +4,7 @@ local GetSpellCooldown = C_Spell.GetSpellCooldown
 local GetSpellChargeDuration = C_Spell.GetSpellChargeDuration
 local GetSpellCooldownDuration = C_Spell.GetSpellCooldownDuration
 local IsCurrentSpell = C_Spell.IsCurrentSpell
+local IsSpellUsable = C_Spell and C_Spell.IsSpellUsable or IsUsableSpell
 local EvaluateColorFromBoolean = C_CurveUtil.EvaluateColorFromBoolean
 local IsSpellKnown = C_SpellBook.IsSpellKnown
 local IsSpellInSpellBook = C_SpellBook.IsSpellInSpellBook
@@ -226,6 +227,24 @@ function Yonaguni:RefreshCurrentSpells()
     if not current then return end
     for _, entry in ipairs(current) do
         local color = EvaluateColorFromBoolean(IsCurrentSpell(entry.identifier), currentTrueColor, currentFalseColor)
+        local _, _, blue = color:GetRGB()
+        self:CreateTexture(entry.index, blue)
+    end
+end
+
+-- 技能可用：秘密布尔值不参与 Lua 逻辑判断，勾选 insufficientPower 时通过嵌套 EvaluateColorFromBoolean 实现 isUsable 或 insufficientPower。
+function Yonaguni:RefreshUsableSpells()
+    local usable = self.blocks and self.blocks.usable
+    if not usable or not IsSpellUsable then return end
+    for _, entry in ipairs(usable) do
+        local isUsable, insufficientPower = IsSpellUsable(entry.identifier)
+        local color
+        if entry.insufficientPower then
+            local fallback = EvaluateColorFromBoolean(insufficientPower, currentTrueColor, currentFalseColor)
+            color = EvaluateColorFromBoolean(isUsable, currentTrueColor, fallback)
+        else
+            color = EvaluateColorFromBoolean(isUsable, currentTrueColor, currentFalseColor)
+        end
         local _, _, blue = color:GetRGB()
         self:CreateTexture(entry.index, blue)
     end

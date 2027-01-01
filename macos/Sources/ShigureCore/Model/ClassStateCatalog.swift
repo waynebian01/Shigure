@@ -44,7 +44,8 @@ public enum ClassStateCatalog {
             "施法(正计时)", "施法(倒计时)", "引导", "蓄力", "蓄力层数",
             "上个技能", "公共冷却", "公共冷却max", "自动射击", "自动攻击",
             "主手攻击剩余时间", "副手攻击剩余时间", "自动射击剩余时间",
-            "魔法", "诅咒", "疾病", "中毒", "流血"
+            "魔法", "诅咒", "疾病", "中毒", "流血",
+            "失控技能ID", "失控剩余时间"
         ]),
         (categorySpecial, [
             "计时器", "循环计时器", "战斗计时(秒)",
@@ -255,6 +256,8 @@ public enum ClassStateCatalog {
         "疾病": "dispelDisease",
         "中毒": "dispelPoison",
         "流血": "dispelBleed",
+        "失控技能ID": "lossOfControlSpellId",
+        "失控剩余时间": "lossOfControlRemaining",
         // special
         "计时器": "timer",
         "循环计时器": "loopTimer",

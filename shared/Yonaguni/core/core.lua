@@ -181,6 +181,8 @@ function Yonaguni:OnEnable()
     self:RegisterEvent("STOP_MOVIE")
     self:RegisterEvent("START_PLAYER_COUNTDOWN")
     self:RegisterEvent("CANCEL_PLAYER_COUNTDOWN")
+    self:TryRegisterEvent("LOSS_OF_CONTROL_ADDED")
+    self:TryRegisterEvent("LOSS_OF_CONTROL_UPDATE")
     if self.isRetail and self.EnableEncounterTimeline then
         self:EnableEncounterTimeline()
     end

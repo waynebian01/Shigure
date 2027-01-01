@@ -14,6 +14,8 @@ local UnitHealth = UnitHealth
 local UnitHealthMax = UnitHealthMax
 local UnitGetIncomingHeals = UnitGetIncomingHeals
 local UnitGetTotalHealAbsorbs = UnitGetTotalHealAbsorbs
+local C_LossOfControl = C_LossOfControl
+local C_DurationUtil = C_DurationUtil
 local pcall = pcall
 local type = type
 local pairs = pairs
@@ -29,6 +31,77 @@ local focus = Yonaguni.focus
 local mouseover = Yonaguni.mouseover
 local pet = Yonaguni.pet
 local boss = Yonaguni.boss
+local lossOfControlDurationObj = nil
+
+local function GetLossOfControlData1()
+    if not C_LossOfControl
+        or not C_LossOfControl.GetActiveLossOfControlDataCount
+        or not C_LossOfControl.GetActiveLossOfControlData then
+        return nil, false
+    end
+    local count = C_LossOfControl.GetActiveLossOfControlDataCount()
+    if not isSec(count) and (type(count) ~= "number" or count < 1) then
+        return nil, false
+    end
+    local ok, data = pcall(C_LossOfControl.GetActiveLossOfControlData, 1)
+    if ok and type(data) == "table" then
+        return data, true
+    end
+    return nil, false
+end
+
+local function GetLossOfControlRemainingPixel(self, data)
+    if not data then
+        return 0
+    end
+    if C_LossOfControl and C_LossOfControl.GetActiveLossOfControlDuration then
+        local ok, durObj = pcall(C_LossOfControl.GetActiveLossOfControlDuration, "player", 1)
+        if not ok or not durObj then
+            ok, durObj = pcall(C_LossOfControl.GetActiveLossOfControlDuration, 1)
+        end
+        if ok and durObj and durObj.EvaluateRemainingDuration then
+            local ok2, color = pcall(durObj.EvaluateRemainingDuration, durObj, self.castCurve)
+            if ok2 and color and color.GetRGB then
+                local _, _, b = color:GetRGB()
+                return b
+            end
+        end
+    end
+    if (isSec(data.startTime) or data.startTime ~= nil)
+        and (isSec(data.duration) or data.duration ~= nil)
+        and C_DurationUtil and C_DurationUtil.CreateDuration then
+        if not lossOfControlDurationObj then
+            local ok, created = pcall(C_DurationUtil.CreateDuration)
+            if ok and created then
+                lossOfControlDurationObj = created
+            end
+        end
+        local durObj = lossOfControlDurationObj
+        if durObj and durObj.SetTimeFromStart and durObj.EvaluateRemainingDuration then
+            local okSet = pcall(durObj.SetTimeFromStart, durObj, data.startTime, data.duration)
+            if okSet then
+                local okEval, color = pcall(durObj.EvaluateRemainingDuration, durObj, self.castCurve)
+                if okEval and color and color.GetRGB then
+                    local _, _, b = color:GetRGB()
+                    return b
+                end
+            end
+        end
+    end
+    local remaining = data.timeRemaining
+    if remaining ~= nil and not isSec(remaining) and type(remaining) == "number" then
+        if remaining <= 0 then return 0 end
+        return mathMin(255, mathFloor(remaining * 10 + 0.5)) / 255
+    end
+    if (isSec(remaining) or remaining ~= nil) and self.castCurve and self.castCurve.Evaluate then
+        local ok, color = pcall(self.castCurve.Evaluate, self.castCurve, remaining)
+        if ok and color and color.GetRGB then
+            local _, _, b = color:GetRGB()
+            return b
+        end
+    end
+    return 0
+end
 
 -- 先检查秘密标记，避免对秘密像素值执行 or 判断；普通空值仍回退为 0。
 local function GetSafeChannel(value)
@@ -249,6 +322,11 @@ local stateBlockGetters = {
         ["主手攻击剩余时间"] = function(self) return self.GetSwingRemainingPixel and self:GetSwingRemainingPixel(0) or 0 end,
         ["副手攻击剩余时间"] = function(self) return self.GetSwingRemainingPixel and self:GetSwingRemainingPixel(1) or 0 end,
         ["自动射击剩余时间"] = function(self) return self.GetSwingRemainingPixel and self:GetSwingRemainingPixel(2) or 0 end,
+        ["失控剩余时间"] = function(self)
+            local data, active = GetLossOfControlData1()
+            state.lossOfControlActive = active
+            return GetLossOfControlRemainingPixel(self, data)
+        end,
 
         -- 配置开关
         ["爆发开关"] = function(self) return GetConfigPixel(self, "cooldowns") end,
@@ -448,6 +526,29 @@ local function WriteRawRgbNumber(self, index, value)
     end
 end
 
+function Yonaguni:RefreshLossOfControlState()
+    local blocks = self.blocks and self.blocks.state
+    local spellIndex = blocks and blocks["失控技能ID"]
+    local remainingIndex = blocks and blocks["失控剩余时间"]
+    if not spellIndex and not remainingIndex then
+        state.lossOfControlActive = false
+        return
+    end
+    local data, active = GetLossOfControlData1()
+    state.lossOfControlActive = active
+    if spellIndex then
+        local spellId = data and data.spellID
+        if isSec(spellId) or spellId ~= nil then
+            WriteRawRgbNumber(self, spellIndex, spellId)
+        else
+            WriteRawRgbNumber(self, spellIndex, 0)
+        end
+    end
+    if remainingIndex then
+        self:CreateTexture(remainingIndex, GetLossOfControlRemainingPixel(self, data))
+    end
+end
+
 function Yonaguni:UpdateStateBlock(category, name)
     if self.isForever then
         local unit = category == "能量" and "player" or healthRgbUnits[category]
@@ -492,6 +593,20 @@ function Yonaguni:UpdateStateBlock(category, name)
     if category == "状态" and name == "战斗时间" then
         local index = self.blocks and self.blocks.state and self.blocks.state[name]
         if index then self:CreateNumberTexture(index, state.combatTime or 0) end
+        return
+    end
+    if category == "状态" and name == "失控技能ID" then
+        local index = self.blocks and self.blocks.state and self.blocks.state[name]
+        if index then
+            local data, active = GetLossOfControlData1()
+            state.lossOfControlActive = active
+            local spellId = data and data.spellID
+            if isSec(spellId) or spellId ~= nil then
+                WriteRawRgbNumber(self, index, spellId)
+            else
+                WriteRawRgbNumber(self, index, 0)
+            end
+        end
         return
     end
     if category == "特殊" and (name == "计时器" or name == "循环计时器" or name == "战斗计时(秒)") then

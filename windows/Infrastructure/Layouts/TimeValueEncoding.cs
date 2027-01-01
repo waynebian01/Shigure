@@ -17,7 +17,7 @@ internal static class TimeValueEncoding
             : name.EndsWith("施法(正计时)", StringComparison.Ordinal)
                 || name.EndsWith("施法(倒计时)", StringComparison.Ordinal)
                 || name.EndsWith("引导", StringComparison.Ordinal)
-                || name is "主手攻击剩余时间" or "副手攻击剩余时间" or "自动射击剩余时间" or "雄鹰时间"
+                || name is "主手攻击剩余时间" or "副手攻击剩余时间" or "自动射击剩余时间" or "雄鹰时间" or "失控剩余时间"
                 || name == "蓄力" ? Deciseconds : null;
 
     public static object Decode(int raw, string? type) => type switch

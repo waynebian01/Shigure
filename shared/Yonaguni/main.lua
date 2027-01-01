@@ -82,6 +82,7 @@ function Yonaguni:RefreshPlayerState()
     self:UpdateStateBlock("状态", "自动射击")
     self:UpdateStateBlock("状态", "自动攻击")
     self:RefreshPlayerCastStateBlocks()
+    self:RefreshLossOfControlState()
     self:UpdatePlayerHealth()
     self:RefreshAssistedCombatSuggestion()
     self:RefreshTrackedUnitIdentityStates()
@@ -209,6 +210,8 @@ local STATE_FIELD_ORDER = {
         { en = "dispelDisease", zh = "疾病" },
         { en = "dispelPoison", zh = "中毒" },
         { en = "dispelBleed", zh = "流血" },
+        { en = "lossOfControlSpellId", zh = "失控技能ID" },
+        { en = "lossOfControlRemaining", zh = "失控剩余时间" },
     },
     special = {
         { en = "timer", zh = "计时器" },
@@ -395,7 +398,7 @@ local function AppendStateEntry(self, blocks, category, name, index)
     blocks.state[key] = index
     local rgbState = ((name == "当前生命值" or name == "最大生命值" or name == "治疗预估" or name == "治疗吸收")
         and (category == "状态" or category == "目标" or category == "焦点" or category == "鼠标" or category == "宠物" or category:match("^首领[1-5]$")))
-        or (category == "状态" and name == "战斗时间")
+        or (category == "状态" and (name == "战斗时间" or name == "失控技能ID"))
         or (self.isForever and (name == "当前法力值" or name == "最大法力值") and category == "能量")
         or (category == "特殊" and (name == "主手临时附魔" or name == "副手临时附魔"
             or name == "计时器" or name == "循环计时器" or name == "战斗计时(秒)"))
@@ -456,7 +459,7 @@ local function LoadStateBlocks(self, states, blocks, index)
                 local isTwoCell = (self.isForever and name == "目标NPCID")
                     or name == "地图" or name == "首领战"
                     or name == "大秘境时间(秒)" or name == "首领战时间(秒)"
-                    or name == "战斗时间" or name == "计时器" or name == "循环计时器" or name == "战斗计时(秒)"
+                    or name == "战斗时间" or name == "失控技能ID" or name == "计时器" or name == "循环计时器" or name == "战斗计时(秒)"
                     or name == "主手临时附魔" or name == "副手临时附魔"
                     or name:match("基础恢复$") or name:match("施法恢复$")
                 index = index + (isTwoCell and 2 or 1)

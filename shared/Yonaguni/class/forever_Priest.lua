@@ -49,6 +49,8 @@ Yonaguni.ClassBlocks = {
                 dispelDisease = false,
                 dispelPoison = true,
                 dispelBleed = false,
+                lossOfControlSpellId = true,
+                lossOfControlRemaining = true,
             },
             special = {
                 timer = false,

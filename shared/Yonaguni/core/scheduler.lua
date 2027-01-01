@@ -74,6 +74,7 @@ function Yonaguni:RebuildPixelUpdateNeeds()
     end
     needs.gcd = fields["公共冷却"] ~= nil
     needs.gcdMax = fields["公共冷却max"] ~= nil
+    needs.lossOfControl = Any("", { "失控技能ID", "失控剩余时间" })
     if self.isForever then
         needs.eagleCountIndex = fields["雄鹰数量"]
         needs.eagleTimeIndex = fields["雄鹰时间"]
@@ -245,6 +246,9 @@ function Yonaguni:OnUpdate(elapsed)
         if not needs or needs.autoAttack then
             RunUpdateSafely(self, "UpdateStateBlock", "状态", "自动攻击")
         end
+        if not needs or needs.lossOfControl then
+            RunUpdateSafely(self, "RefreshLossOfControlState")
+        end
         if self.isForever then
             if not needs or needs.targetNpcId then
                 RunUpdateSafely(self, "UpdateStateBlock", "目标", "NPCID")
@@ -312,6 +316,9 @@ function Yonaguni:OnUpdate(elapsed)
 
     if (not needs or needs.playerCast) and (state.casting or state.channeling or (self.isRetail and state.empowering)) then
         RunUpdateSafely(self, "RefreshPlayerCastStateBlocks")
+    end
+    if (not needs or needs.lossOfControl) and state.lossOfControlActive then
+        RunUpdateSafely(self, "RefreshLossOfControlState")
     end
     for i = 1, #COMBAT_UNIT_REFRESH_ORDER do
         local unit = COMBAT_UNIT_REFRESH_ORDER[i]

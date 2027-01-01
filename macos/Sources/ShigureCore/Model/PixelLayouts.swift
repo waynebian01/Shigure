@@ -55,6 +55,7 @@ public enum TimeValueEncoding {
             || name == "副手攻击剩余时间"
             || name == "自动射击剩余时间"
             || name == "雄鹰时间"
+            || name == "失控剩余时间"
             || name == "蓄力"
         {
             return deciseconds

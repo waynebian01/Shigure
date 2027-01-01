@@ -289,6 +289,9 @@ public enum YonaguniConfigConverter {
             for raw in spec.flatStates {
                 let name = normalizeStateName(raw)
                 let rgb = name == "目标NPCID" || name == "地图" || name == "首领战"
+                    || name == "失控技能ID" || name == "战斗时间"
+                    || name == "大秘境时间(秒)" || name == "首领战时间(秒)"
+                    || name == "计时器" || name == "循环计时器" || name == "战斗计时(秒)"
                     || isPowerRegenState(name) || isWeaponEnchantState(name)
                 mainUsed += rgb ? 2 : 1
             }
@@ -494,6 +497,9 @@ public enum YonaguniConfigConverter {
                 let cat = ClassStateCatalog.findCategory(of: stateName) ?? ClassStateCatalog.categoryState
                 addStateField(&result, name: stateName, step: index, skipCommon: true, classification: cat)
                 if (stateName == "目标NPCID" || stateName == "地图" || stateName == "首领战"
+                    || stateName == "失控技能ID" || stateName == "战斗时间"
+                    || stateName == "大秘境时间(秒)" || stateName == "首领战时间(秒)"
+                    || stateName == "计时器" || stateName == "循环计时器" || stateName == "战斗计时(秒)"
                     || isPowerRegenState(stateName) || isWeaponEnchantState(stateName)),
                    case .object(var rgbField) = result[stateName] {
                     if stateName == "目标NPCID" { rgbField["category"] = .string(ClassStateCatalog.categoryTarget) }
@@ -1051,7 +1057,7 @@ public enum YonaguniConfigConverter {
 
     private static func isRgbState(category: String, stateName: String) -> Bool {
         if isHealthRgbState(category: category, stateName: stateName) { return true }
-        if stateName == "战斗时间" && category == ClassStateCatalog.categoryState { return true }
+        if (stateName == "战斗时间" || stateName == "失控技能ID") && category == ClassStateCatalog.categoryState { return true }
         if (stateName == "当前法力值" || stateName == "最大法力值") && category == ClassStateCatalog.categoryResource { return true }
         if category == ClassStateCatalog.categorySpecial && (isWeaponEnchantState(stateName)
             || stateName == "计时器" || stateName == "循环计时器" || stateName == "战斗计时(秒)") { return true }

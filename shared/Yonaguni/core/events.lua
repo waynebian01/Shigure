@@ -800,3 +800,11 @@ function Yonaguni:INSTANCE_ENCOUNTER_ENGAGE_UNIT()
     self:RefreshBossUnitStates()
     self:RefreshBossAuraContainers()
 end
+
+function Yonaguni:LOSS_OF_CONTROL_ADDED()
+    self:RefreshLossOfControlState()
+end
+
+function Yonaguni:LOSS_OF_CONTROL_UPDATE()
+    self:RefreshLossOfControlState()
+end

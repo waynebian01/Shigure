@@ -136,7 +136,7 @@ function Yonaguni:OnEnable()
         self:RegisterEvent("UNIT_SPELLCAST_EMPOWER_STOP")
     end
     self:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
-    self:RegisterEvent("UNIT_POWER_UPDATE")
+    self:RegisterEvent("UNIT_POWER_FREQUENT")
     self:RegisterEvent("UNIT_MAXPOWER")
     if self.isRetail then
         self:RegisterEvent("UNIT_POWER_POINT_CHARGE")

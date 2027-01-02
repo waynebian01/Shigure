@@ -623,7 +623,7 @@ function Yonaguni:UNIT_HEAL_PREDICTION(_, unit)
     end
 end
 
-function Yonaguni:UNIT_POWER_UPDATE(_, unit, powerType)
+function Yonaguni:UNIT_POWER_FREQUENT(_, unit, powerType)
     if unit == "player" then
         self:UpdatePlayerPower(powerType)
         if self.isRetail and powerType == "COMBO_POINTS" then
